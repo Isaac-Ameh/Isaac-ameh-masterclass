@@ -1,0 +1,6 @@
+{
+  "name": "Blueprint Academy",
+  "description": "Interactive educational platform for learning how to plan, design, build, and deploy professional websites with AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

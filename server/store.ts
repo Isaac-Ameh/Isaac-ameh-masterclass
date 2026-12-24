@@ -25,6 +25,7 @@ import type {
   PublicCourseData,
   PublicModule,
   UserProfile,
+  WorkshopSubmission,
 } from '../src/types/course.ts';
 
 export interface StoredUser extends UserProfile {
@@ -58,7 +59,7 @@ interface PersistedState {
   claimedAdminEmail?: string;
 }
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const STORE_FILE = path.join(DATA_DIR, 'academy-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -169,18 +170,32 @@ class AcademyStore {
         const raw = fs.readFileSync(STORE_FILE, 'utf-8');
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
         if (parsed && Array.isArray(parsed.modules) && parsed.pricing) {
-          // Upgrade seamlessly from v1 store to v2 Isaac Ameh Masterclass enriched curriculum & verified videos
+          const normalizedUsers: StoredUser[] = Array.isArray(parsed.users)
+            ? parsed.users.map((u) => ({
+                ...u,
+                completedLessonIds: Array.isArray(u.completedLessonIds) ? u.completedLessonIds : [],
+                projectChecklistProgress: u.projectChecklistProgress && typeof u.projectChecklistProgress === 'object' ? u.projectChecklistProgress : {},
+                workshopProgress: u.workshopProgress && typeof u.workshopProgress === 'object' ? u.workshopProgress : {},
+                workshopSubmissions: u.workshopSubmissions && typeof u.workshopSubmissions === 'object' ? u.workshopSubmissions : {},
+              }))
+            : [];
+
+          // Upgrade seamlessly to v3 preserving users, claimed instructor credentials, coupons, payments, and pricing
           if ((parsed.schemaVersion ?? 1) < CURRENT_SCHEMA_VERSION) {
             const upgraded: PersistedState = {
               ...this.createDefaultState(),
-              users: Array.isArray(parsed.users) ? parsed.users : [],
+              users: normalizedUsers,
               payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+              coupons: Array.isArray(parsed.coupons) && parsed.coupons.length > 0 ? parsed.coupons : structuredClone(INITIAL_COUPONS),
               pricing: { ...DEFAULT_PRICING, ...parsed.pricing },
+              ...(parsed.claimedAdminHash ? { claimedAdminHash: parsed.claimedAdminHash } : {}),
+              ...(parsed.claimedAdminSalt ? { claimedAdminSalt: parsed.claimedAdminSalt } : {}),
+              ...(parsed.claimedAdminEmail ? { claimedAdminEmail: parsed.claimedAdminEmail } : {}),
             };
             this.saveState(upgraded);
             return upgraded;
           }
-          return parsed as PersistedState;
+          return { ...(parsed as PersistedState), users: normalizedUsers };
         }
       }
     } catch (err) {
@@ -237,6 +252,8 @@ class AcademyStore {
         accessNote: 'Masterclass Instructor & Admin',
         completedLessonIds: [],
         projectChecklistProgress: {},
+        workshopProgress: {},
+        workshopSubmissions: {},
         createdAt: new Date().toISOString(),
         passwordHash: hash,
         passwordSalt: salt,
@@ -295,6 +312,8 @@ class AcademyStore {
         accessNote: 'Masterclass Instructor & Admin',
         completedLessonIds: [],
         projectChecklistProgress: {},
+        workshopProgress: {},
+        workshopSubmissions: {},
         createdAt: new Date().toISOString(),
         passwordHash: hash,
         passwordSalt: salt,
@@ -315,7 +334,7 @@ class AcademyStore {
     const cleanEmail = email.trim().toLowerCase();
     if (cleanEmail === INSTRUCTOR_ADMIN_EMAIL) {
       throw new Error(
-        `This email (${INSTRUCTOR_ADMIN_EMAIL}) is reserved for Instructor Admin access. Switch to the Instructor tab to sign in or set your admin password.`,
+        `This email (${INSTRUCTOR_ADMIN_EMAIL}) is reserved for Instructor access. Please use the Sign In tab instead.`,
       );
     }
     const cleanName = name.trim();
@@ -332,6 +351,8 @@ class AcademyStore {
       accessSource: 'free',
       completedLessonIds: [],
       projectChecklistProgress: {},
+      workshopProgress: {},
+      workshopSubmissions: {},
       createdAt: new Date().toISOString(),
       passwordHash: hash,
       passwordSalt: salt,
@@ -405,8 +426,10 @@ class AcademyStore {
       hasPremiumAccess: u.hasPremiumAccess || u.role === 'admin',
       accessSource: u.accessSource,
       accessNote: u.accessNote,
-      completedLessonIds: [...u.completedLessonIds],
-      projectChecklistProgress: { ...u.projectChecklistProgress },
+      completedLessonIds: [...(u.completedLessonIds || [])],
+      projectChecklistProgress: { ...(u.projectChecklistProgress || {}) },
+      workshopProgress: structuredClone(u.workshopProgress || {}),
+      workshopSubmissions: structuredClone(u.workshopSubmissions || {}),
       lastLessonId: u.lastLessonId,
       createdAt: u.createdAt,
     };
@@ -536,6 +559,83 @@ class AcademyStore {
       : [...current, checkIndex].sort((a, b) => a - b);
 
     user.projectChecklistProgress[projectId] = next;
+    this.saveState();
+    return this.toPublicUser(user);
+  }
+
+  public toggleWorkshopStep(userId: string, lessonId: string, stepKey: string): UserProfile | null {
+    const user = this.state.users.find((u) => u.id === userId);
+    if (!user) return null;
+    const lesson = this.findLessonRaw(lessonId);
+    if (!lesson || !lesson.content?.workshop) return null;
+    if (!lesson.isFree && !user.hasPremiumAccess && user.role !== 'admin') {
+      throw new Error('Full Masterclass access is required to track progress in this workshop.');
+    }
+    const cleanKey = stepKey.trim();
+    if (!/^[a-zA-Z0-9_-]{2,48}$/.test(cleanKey)) {
+      throw new Error('Invalid workshop step key.');
+    }
+
+    if (!user.workshopProgress) {
+      user.workshopProgress = {};
+    }
+    const current = user.workshopProgress[lessonId] || [];
+    user.workshopProgress[lessonId] = current.includes(cleanKey)
+      ? current.filter((k) => k !== cleanKey)
+      : [...current, cleanKey];
+    user.lastLessonId = lessonId;
+    this.saveState();
+    return this.toPublicUser(user);
+  }
+
+  public saveWorkshopSubmission(
+    userId: string,
+    lessonId: string,
+    payload: Omit<WorkshopSubmission, 'updatedAt'>,
+  ): UserProfile | null {
+    const user = this.state.users.find((u) => u.id === userId);
+    if (!user) return null;
+    const lesson = this.findLessonRaw(lessonId);
+    if (!lesson || !lesson.content?.workshop) return null;
+    if (!lesson.isFree && !user.hasPremiumAccess && user.role !== 'admin') {
+      throw new Error('Full Masterclass access is required to save submissions for this workshop.');
+    }
+
+    const rawUrl = (payload.liveUrl || '').trim();
+    let safeUrl = '';
+    if (rawUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        throw new Error('Please enter a valid live website URL starting with https:// or http://.');
+      }
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        throw new Error('Only https:// or http:// website links are allowed.');
+      }
+      safeUrl = parsed.toString().slice(0, 300);
+    }
+
+    const allowedMoods = ['dark-luxury', 'warm-editorial', 'crisp-minimal', 'bold-vibrant'] as const;
+    const safeMood =
+      payload.designMood && (allowedMoods as readonly string[]).includes(payload.designMood)
+        ? payload.designMood
+        : lesson.content.workshop.defaultDesignMood;
+
+    if (!user.workshopSubmissions) {
+      user.workshopSubmissions = {};
+    }
+    user.workshopSubmissions[lessonId] = {
+      liveUrl: safeUrl,
+      notes: (payload.notes || '').trim().slice(0, 1200),
+      brandName: (payload.brandName || lesson.content.workshop.defaultBrandName).trim().slice(0, 100),
+      location: (payload.location || lesson.content.workshop.defaultLocation).trim().slice(0, 100),
+      signatureOffer: (payload.signatureOffer || lesson.content.workshop.defaultSignatureOffer).trim().slice(0, 160),
+      designMood: safeMood,
+      customTaste: (payload.customTaste || '').trim().slice(0, 260),
+      updatedAt: new Date().toISOString(),
+    };
+    user.lastLessonId = lessonId;
     this.saveState();
     return this.toPublicUser(user);
   }
@@ -1046,6 +1146,8 @@ class AcademyStore {
       accessSource: 'free',
       completedLessonIds: [],
       projectChecklistProgress: {},
+      workshopProgress: {},
+      workshopSubmissions: {},
       createdAt: new Date().toISOString(),
       passwordHash: hash,
       passwordSalt: salt,

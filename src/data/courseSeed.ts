@@ -6,6 +6,13 @@ import type {
   PracticalProject,
   PromptTemplate,
 } from '../types/course.ts';
+import {
+  BARBING_SALON_WORKSHOP,
+  CLIENT_MANAGEMENT_APP_WORKSHOP,
+  PORTFOLIO_ASSIGNMENT_WORKSHOP,
+  PRIVATE_SCHOOL_WORKSHOP,
+  RESTAURANT_WORKSHOP,
+} from './workshopsData.ts';
 
 export const INSTRUCTOR_ADMIN_EMAIL = 'mularn622@gmail.com';
 export const MASTERCLASS_NAME = 'Isaac Ameh Masterclass';
@@ -157,12 +164,12 @@ export const INITIAL_MODULES: Module[] = [
     title: 'Understanding the Itty-Gritty of Website Development with AI',
     subtitle: 'Orientation, mental models, realistic AI strengths, security honesty, and the role of the human builder.',
     description:
-      'Before writing a single prompt, master how websites work, what separates a brochure website from a real web application, where AI gives you 10x leverage, and when an experienced engineer must review high-risk systems.',
+      'Before writing a single prompt, see the full Isaac Ameh Masterclass roadmap: master core web foundations and full-experience ideation across Modules 1–7, execute 4 deep 6-stage guided client builds in Module 8 (Barbing Salon, Restaurant, Private School Portal, Client Management App), and graduate with your independent Personal Portfolio Assignment in Module 9.',
     learningObjectives: [
+      'Map the complete 9-module Masterclass journey from Core Foundations to 4 Guided Client Builds and your Capstone Portfolio Assignment.',
       'Distinguish clearly between an informational website and a database-backed web application.',
-      'Explain all 6 stages of the website development lifecycle from client brief to handover.',
+      'Explain all 6 stages of the website development lifecycle from ChatGPT ideation and Google Stitch design to Google AI Studio, Supabase/Paystack, and GitHub launch.',
       'Identify where AI-assisted building excels and where senior software engineering is mandatory.',
-      'Avoid the top 5 beginner traps that make AI-built websites look generic or break in production.',
     ],
     videos: [
       {
@@ -428,6 +435,17 @@ export const INITIAL_MODULES: Module[] = [
           'See how browsers send GET/POST requests, headers, and status codes (200, 401, 404, 500) to servers in real life.',
         verified: true,
       },
+      {
+        id: 'vid-m1-2',
+        moduleId: 'mod-1-foundations',
+        title: 'What is an API? (in 3 minutes)',
+        creator: 'MuleSoft Videos',
+        youtubeUrl: 'https://www.youtube.com/watch?v=s7wmiS2mSXY',
+        videoId: 's7wmiS2mSXY',
+        whatYouWillLearn:
+          'The clearest 3-minute restaurant-waiter analogy for how browsers, servers, and APIs exchange structured data.',
+        verified: true,
+      },
     ],
     lessons: [
       {
@@ -659,21 +677,23 @@ export const INITIAL_MODULES: Module[] = [
       {
         id: 'vid-m2-1',
         moduleId: 'mod-2-building-blocks',
-        title: 'What is an API? (in 3 minutes)',
-        creator: 'MuleSoft Videos',
-        youtubeUrl: 'https://www.youtube.com/watch?v=s7wmiS2mSXY',
-        videoId: 's7wmiS2mSXY',
-        whatYouWillLearn: 'The clearest 3-minute restaurant-waiter analogy for how APIs connect apps and services.',
+        title: 'HTML Crash Course For Absolute Beginners',
+        creator: 'Traversy Media',
+        youtubeUrl: 'https://www.youtube.com/watch?v=UB1O30fR-EE',
+        videoId: 'UB1O30fR-EE',
+        whatYouWillLearn:
+          'Understand semantic headings, sections, links, forms, and buttons so you can direct AI accurately when structuring pages.',
         verified: true,
       },
       {
         id: 'vid-m2-2',
         moduleId: 'mod-2-building-blocks',
-        title: 'APIs for Beginners - How to use an API (Full Course / Tutorial)',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=GZvSYJDk-us',
-        videoId: 'GZvSYJDk-us',
-        whatYouWillLearn: 'Practical walkthrough of REST endpoints, JSON payloads, headers, and real-world API integration.',
+        title: 'Learn CSS in 20 Minutes',
+        creator: 'Web Dev Simplified',
+        youtubeUrl: 'https://www.youtube.com/watch?v=1PnVor36_40',
+        videoId: '1PnVor36_40',
+        whatYouWillLearn:
+          'A fast visual tour of spacing, layout grids, colours, and responsive breakpoints without memorising syntax.',
         verified: true,
       },
       {
@@ -683,7 +703,19 @@ export const INITIAL_MODULES: Module[] = [
         creator: 'Programming with Mosh',
         youtubeUrl: 'https://www.youtube.com/watch?v=SqcY0GlETPk',
         videoId: 'SqcY0GlETPk',
-        whatYouWillLearn: 'Understand why modern AI builders generate modular React components instead of giant HTML pages.',
+        whatYouWillLearn:
+          'Understand why modern AI builders generate modular React components instead of giant HTML files.',
+        verified: true,
+      },
+      {
+        id: 'vid-m2-4',
+        moduleId: 'mod-2-building-blocks',
+        title: 'How to build a REST API with Node js & Express',
+        creator: 'Programming with Mosh',
+        youtubeUrl: 'https://www.youtube.com/watch?v=pKd0Rpw7O48',
+        videoId: 'pKd0Rpw7O48',
+        whatYouWillLearn:
+          'See how Express backend routes receive frontend requests, validate data, and return clean JSON responses.',
         verified: true,
       },
     ],
@@ -978,6 +1010,128 @@ export const INITIAL_MODULES: Module[] = [
           ],
         },
       },
+      {
+        id: 'les-3-3',
+        moduleId: 'mod-3-prompting',
+        order: 3,
+        title: 'Full-Experience Ideation: Planning Navbar, Dedicated Pages, Matching Hero Imagery, Scroll Animations & Footer',
+        description:
+          'Before touching Google Stitch or Google AI Studio, plan the entire premium user experience—every nav link, inner page hero photograph, scroll-triggered list animation, footer column, and customizable design taste.',
+        durationMinutes: 22,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Architect the complete site skeleton in ChatGPT or Claude before generating a single screen: Navbar, Homepage cadence, Dedicated Inner Pages, and Footer.',
+          'Specify domain-authentic photography for every page’s hero backdrop (e.g., real plated Nigerian/continental food for restaurants, master barber studio shots for salons, campus architecture for schools).',
+          'Plan tactile motion polish—such as smooth scroll-triggered staggered upward reveals for lists, menus, and service cards.',
+          'Understand that every visual mood preset in this course is customizable to your own aesthetic taste or your client’s brand identity.',
+        ],
+        content: {
+          summary:
+            'Why do some AI-assisted websites immediately look like a ₦500,000 studio production while others look like a rushed 1-page template? Because great builders plan the ENTIRE experience during ideation—not just "make a homepage." In ChatGPT or Claude, you deliberately specify: (1) every item in the Navigation Bar, (2) the exact section-by-section Homepage story, (3) every Dedicated Inner Page and its matching full-bleed hero photograph, (4) subtle scroll-triggered upward animations as lists and cards enter the viewport, and (5) a clean multi-column Footer. Best of all, every design direction you learn here is a flexible blueprint—you can adapt colours, light vs. dark theme, typography, and imagery freely to match your taste or your client’s brand.',
+          philosophy: {
+            whatItIs:
+              'Full-Experience Ideation is designing the entire visitor journey on paper (inside ChatGPT or Claude) before visual or code generation: Navbar structure, Homepage narrative flow, Dedicated Pages with domain-matched hero photography, Scroll-Reveal motion choreography, and Footer utility.',
+            whyItMatters:
+              'If you omit inner pages, photography direction, or scroll animations during ideation, AI falls back to a flat single page with generic stock icons and lifeless static blocks. Clients immediately feel the difference when every dedicated page (Menu, Admissions, Services, Contact) opens with a crisp, domain-matching hero photograph and smooth scroll-up reveals.',
+            howItWorks:
+              'In ChatGPT or Claude, prompt for a 6-part Experience Specification: (1) Brand & Customizable Visual Taste, (2) Single-row Navbar links & single CTA, (3) Homepage section cadence, (4) Dedicated Inner Pages + matching hero photo subject for each page, (5) Motion rules (staggered upward scroll reveals for lists/cards + subtle image zoom), and (6) Grounded Footer architecture.',
+            whereItIsUsed:
+              'Every single client build in Module 8 (Barbing Salon, Restaurant, Private School Portal, Management App) and your Module 9 Personal Portfolio Assignment.',
+            howAiHelps:
+              'ChatGPT and Claude excel at turning a 5-line client brief into a rich, structured Experience Specification you can hand directly to Google Stitch (for visual design) and Google AI Studio (for live build).',
+            whatCanGoWrong:
+              'Over-animating every paragraph with bouncy spin effects, putting 9 links in a crowded navbar, or using random unrelated stock photos (like a European café photo on a Lagos smokehouse menu).',
+            howToEvaluate:
+              'Read your Experience Specification aloud: Can you picture the exact hero photo on EVERY page? Does the navbar stay calm with 3–5 links? Do scroll animations feel refined and readable on a smartphone? And does the visual palette fit THIS client’s taste rather than a rigid cookie-cutter theme?',
+            whenToUse:
+              'At Stage 1 of every project—before opening Google Stitch or Google AI Studio.',
+          },
+          keyConcepts: [
+            {
+              term: 'Matching Page-by-Page Hero Photography',
+              definition:
+                'Every dedicated page receives its own full-bleed atmospheric backdrop matching that exact page’s topic—e.g., for a Restaurant: sizzling signature plated dishes on the Menu page, dining ambiance on Reserve a Table, chef craftsmanship on Our Story.',
+              analogy:
+                'Walking from a restaurant’s illuminated entrance into the warm dining room and open kitchen—each space feels intentional and connected.',
+            },
+            {
+              term: 'Scroll-Up Staggered List Choreography',
+              definition:
+                'As a visitor scrolls down, list rows, service prices, menu dishes, or project cards gently fade in and glide upward (`translateY(16px -> 0)`, 60–90ms stagger) with GPU-friendly transitions—giving tactile life without distracting bounce.',
+            },
+            {
+              term: 'Customizable Design Taste Principle',
+              definition:
+                'Dark obsidian & gold is just ONE premium aesthetic. A restaurant might prefer Warm Editorial Cream, a school might choose Crisp Architectural Ivory & Navy, or a modern creative brand might use Bold High-Contrast Minimalism. Every workshop in Module 8 lets you switch or write your own visual taste live!',
+            },
+            {
+              term: 'Complete Footer Architecture',
+              definition:
+                'A trustworthy footer never ends abruptly: include Brand summary, Quick Page Links, Physical Address + Opening Hours, Direct Phone/WhatsApp/Email, and Copyright line.',
+            },
+          ],
+          workflowSteps: [
+            {
+              step: 1,
+              title: 'Lock the Single-Row Navbar (3–5 Links + 1 Primary CTA)',
+              description:
+                'Define exact navigation labels before designing—e.g., Home, Menu, Gallery, Our Story, Contact + [Reserve a Table]. Never let AI cram 9 links into a header.',
+            },
+            {
+              step: 2,
+              title: 'Plan Dedicated Inner Pages & Their Matching Hero Backdrops',
+              description:
+                'List every inner page and specify the exact real-world photographic subject for its hero banner (e.g., real plated Jollof, suya grills, and cocktails for a restaurant Menu page; real grooming fades for a Salon Services page).',
+            },
+            {
+              step: 3,
+              title: 'Specify Interactive Scroll Animations & Micro-Feedback',
+              description:
+                'Instruct AI to animate list items and cards gently upward on scroll (`IntersectionObserver` / Motion `whileInView`) with clean 60–90ms stagger, smooth tab transitions, and crisp hover polish.',
+            },
+            {
+              step: 4,
+              title: 'Choose or Customize Your Visual Taste',
+              description:
+                'Explicitly state your preferred palette mood (Dark Luxury, Warm Editorial Cream, Crisp Minimal, or Client Brand Colours), typography pairing, and spacing rhythm—adapting freely to your learner or client preference.',
+            },
+            {
+              step: 5,
+              title: 'Design the Grounded Footer & Carry Into Google Stitch',
+              description:
+                'Define the exact 3- or 4-column footer contents so every page closes with authority, then paste this complete Experience Spec into Google Stitch (Module 4) and Google AI Studio (Module 5).',
+            },
+          ],
+          promptComparison: {
+            title: 'Basic Prompt vs. Full-Experience Ideation Prompt (Restaurant Example)',
+            weakPrompt: 'Plan a restaurant website with a homepage, menu, and reservation form.',
+            weakOutcome:
+              'Gives a shallow bullet outline with no navbar discipline, zero photography guidance, static flat lists, and a 1-line placeholder footer.',
+            strongPrompt:
+              'Act as a creative director and product architect. Plan a complete multi-page website experience for [MY RESTAURANT NAME] in [CITY]. Specify: (1) Single-row Navbar links + 1 primary CTA, (2) Homepage section cadence with full-bleed hero, signature dishes, atmosphere, and booking CTA, (3) Dedicated inner pages (Menu, Gallery, Our Story, Reserve a Table) with exact matching real-food hero photography subjects for EACH page, (4) Refined scroll-triggered staggered upward list animations as menu rows and cards enter view, (5) 4-column Footer with address, hours, phone, and links, and (6) Visual taste notes adapted to my chosen aesthetic: [Warm Editorial Cream OR Dark Culinary Obsidian].',
+            strongOutcome:
+              'Produces an agency-grade multi-page architecture brief ready to paste straight into Google Stitch and Google AI Studio—complete with real-food photography direction and tactile scroll choreography.',
+            whyItWorks:
+              'By specifying navigation, inner-page hero imagery, scroll motion, footer structure, and customizable visual taste upfront, neither Stitch nor AI Studio has to guess.',
+          },
+          practicalExercise: {
+            title: 'Practical Checkpoint: Draft Your Build 1 or Build 2 Experience Spec Now',
+            instructions: [
+              'Open ChatGPT or Claude and pick either a Barbing Salon (Build 1) or a Modern Restaurant (Build 2) using your own invented or real local client brand name.',
+              'Specify your preferred visual taste (Dark Luxury, Warm Editorial Cream, Crisp Minimal, or Bold Brand Colours)—remember, you never have to copy one rigid palette!',
+              'Generate the 6-part Full-Experience Spec covering Navbar, Homepage sections, Dedicated Pages + matching hero photography subjects, Scroll-up list animations, and Footer.',
+              'Save this output—you will carry it directly into Module 4 (Google Stitch) and then execute the full 6-stage interactive workshop in Module 8.',
+            ],
+            expectedResult:
+              'A rich, personalized multi-page Experience Specification ready for visual design in Google Stitch.',
+          },
+          takeaways: [
+            'Always plan Navbar, Homepage, Dedicated Inner Pages, Matching Real Hero Photography, Scroll-Up List Animations, and Footer during Ideation.',
+            'Every visual aesthetic in this masterclass is a customizable starting concept—tailor colours, mood, and layout freely to match your taste or client brand.',
+          ],
+        },
+      },
     ],
   },
   {
@@ -985,36 +1139,47 @@ export const INITIAL_MODULES: Module[] = [
     number: 4,
     code: 'Module 4',
     title: 'Website Design with Google Stitch',
-    subtitle: 'UI vs. UX, visual hierarchy, typography, 60-30-10 colour craft, layout rhythm, and Stitch-to-AI Studio handoff.',
+    subtitle: 'UI vs. UX, visual hierarchy, customizable design taste, Google Stitch generation, and 5-step Stitch-to-AI Studio export.',
     description:
-      'Train an unmistakable creative director’s eye—without memorising CSS syntax. Learn why luxury sites feel effortless immediately and how to generate and critique bespoke visual references in Google Stitch before writing code.',
+      'Train an unmistakable creative director’s eye—without memorising CSS syntax. Generate bespoke desktop and mobile UI screens directly inside Google Stitch, customize aesthetics to your client’s taste, and export clean design references and code into Google AI Studio.',
     learningObjectives: [
       'Explain UI (visual polish) vs. UX (effortless user flow) with real examples.',
-      'Direct visual hierarchy, typography pairings, spacing, and 60-30-10 colour restraint.',
-      'Avoid generic AI template layouts (cluttered pill badges, boxy split clichés, neon noise).',
-      'Create design references in Google Stitch and transfer them accurately into Google AI Studio.',
+      'Direct visual hierarchy, typography pairings, spacing, and 60-30-10 colour restraint across any custom visual taste.',
+      'Avoid generic AI template layouts (cluttered pill badges, boxy left/right split clichés, neon noise).',
+      'Execute the exact 5-step Google Stitch → Google AI Studio export and design-token handoff workflow.',
     ],
     videos: [
       {
         id: 'vid-m4-1',
         moduleId: 'mod-4-design-stitch',
-        title: 'UI / UX Design Tutorial – Wireframe, Mockup & Design in Figma',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=c9Wg6Cb_YlU',
-        videoId: 'c9Wg6Cb_YlU',
+        title: 'Google Stitch Tutorial for Beginners: Create AI UI Designs Step by Step',
+        creator: 'TechPP',
+        youtubeUrl: 'https://www.youtube.com/watch?v=o6Gr7X9erF8',
+        videoId: 'o6Gr7X9erF8',
         whatYouWillLearn:
-          'Visual hierarchy, alignment grids, spacing rhythm, and wireframing fundamentals that directly sharpen your Google Stitch prompts.',
+          'Step-by-step walkthrough of generating clean, structured AI UI layouts directly inside Google Stitch.',
         verified: true,
       },
       {
         id: 'vid-m4-2',
         moduleId: 'mod-4-design-stitch',
-        title: 'Learn CSS in 20 Minutes',
-        creator: 'Web Dev Simplified',
-        youtubeUrl: 'https://www.youtube.com/watch?v=1PnVor36_40',
-        videoId: '1PnVor36_40',
+        title: 'Build Any UI/UX Design for FREE Using Google Stitch (Full Tutorial)',
+        creator: 'Web Tech Knowledge',
+        youtubeUrl: 'https://www.youtube.com/watch?v=CFUHICe53vw',
+        videoId: 'CFUHICe53vw',
         whatYouWillLearn:
-          'A light conceptual peek at spacing, colours, and layout rules so you can communicate visual tweaks clearly.',
+          'Prompting multi-screen web UI designs in Google Stitch, iterating visual styles, and exporting clean layout structure.',
+        verified: true,
+      },
+      {
+        id: 'vid-m4-3',
+        moduleId: 'mod-4-design-stitch',
+        title: 'Google Stitch Tutorial: How to Design a Mobile App with AI in Minutes',
+        creator: 'Blog With Ben',
+        youtubeUrl: 'https://www.youtube.com/watch?v=gOmw6gH2b28',
+        videoId: 'gOmw6gH2b28',
+        whatYouWillLearn:
+          'Designing crisp mobile viewports in Google Stitch so your client websites feel effortless on smartphones.',
         verified: true,
       },
     ],
@@ -1096,13 +1261,49 @@ export const INITIAL_MODULES: Module[] = [
             },
           ],
           workflowSteps: [
-            { step: 1, title: 'Define Mood & Composition', description: 'Specify dark editorial vs. light gallery, full-bleed hero vs. asymmetric bento, and 1 accent colour.' },
-            { step: 2, title: 'Generate Key Screens in Stitch', description: 'Generate Hero, Services/Curriculum, and Mobile Navigation references first.' },
-            { step: 3, title: 'Critique & Subtract Clutter', description: 'Remove redundant pills, tighten headlines, and check mobile readability.' },
-            { step: 4, title: 'Handoff to Google AI Studio', description: 'Attach or describe the exact Stitch tokens (palette hexes, font pairings, section order) alongside functional requirements.' },
+            {
+              step: 1,
+              title: 'Paste Your Experience Spec & Choose Your Custom Aesthetic',
+              description:
+                'Open stitch.withgoogle.com, choose Desktop Web first, and paste the visual direction + page list from Module 3—customizing palette mood (Dark Luxury, Warm Cream, Crisp Minimal, or Client Brand Colours) to fit your exact taste.',
+            },
+            {
+              step: 2,
+              title: 'Generate Key Desktop & Mobile Screens',
+              description:
+                'Generate your Homepage Hero, primary inner page (e.g., Filterable Menu or Services Pricing), and Mobile view so every breakpoint shares one cohesive visual language.',
+            },
+            {
+              step: 3,
+              title: 'Run Subtractive Critique Inside Stitch',
+              description:
+                'Ask Stitch to remove unnecessary floating pill badges, enforce full-bleed hero photography with a legible dark/light scrim, align numeric prices cleanly, and keep the single-row navbar calm.',
+            },
+            {
+              step: 4,
+              title: 'Export Both Visual Screenshots AND Front-End HTML/Tailwind Code',
+              description:
+                'In Google Stitch, download crisp PNG screenshots of your approved Desktop + Mobile screens AND click "View Code / Copy HTML" (or Export) so you capture exact hex colours, spacing scale, and typography hierarchy.',
+            },
+            {
+              step: 5,
+              title: 'Hand Off Cleanly to Google AI Studio',
+              description:
+                'Open Google AI Studio, attach your Stitch PNG screenshots (or paste the exported Stitch HTML structure + hex/font tokens), and pair them with your functional React/TypeScript build prompt—instructing AI Studio to preserve the exact Stitch visual craft while wiring real navigation, scroll-up animations, and backend routes.',
+            },
+          ],
+          officialDocs: [
+            {
+              tool: 'Google Stitch',
+              logoKey: 'stitch',
+              title: 'Google Stitch Official Workspace',
+              description: 'Generate bespoke desktop and mobile UI designs from text prompts and export code/screens directly for Google AI Studio.',
+              url: 'https://stitch.withgoogle.com',
+            },
           ],
           takeaways: [
-            'Design first in Google Stitch, implement second in Google AI Studio.',
+            'Design first in Google Stitch, export both visual screenshots and exact design tokens, then build real functionality in Google AI Studio.',
+            'Remember: design moods are customizable concepts—adapt Stitch palettes and typography freely to match your or your client’s preference.',
           ],
         },
       },
@@ -1115,32 +1316,45 @@ export const INITIAL_MODULES: Module[] = [
     title: 'Building Websites with Google AI Studio',
     subtitle: 'Starting projects cleanly, staged builds, managing context, debugging errors, avoiding rewrites, and mobile QA.',
     description:
-      'Turn your approved plan and Stitch visual direction into a real, responsive, error-free website inside Google AI Studio—maintaining complete control across dozens of iterations.',
+      'Turn your approved ChatGPT plan and exported Google Stitch visual direction into a real, responsive, error-free website inside Google AI Studio—maintaining complete control across dozens of iterations.',
     learningObjectives: [
-      'Kick off a Google AI Studio build with clean modular structure.',
-      'Add pages, forms, and interactive states step by step without breaking earlier work.',
-      'Interpret build errors calmly and give AI exact diagnostic context.',
-      'Run systematic desktop + mobile QA passes after every milestone.',
+      'Kick off a Google AI Studio build with clean modular React + TypeScript structure.',
+      'Import your Google Stitch screenshots and tokens cleanly so AI Studio preserves bespoke design craft.',
+      'Add pages, scroll animations, forms, and interactive states step by step without breaking earlier work.',
+      'Interpret build errors calmly and run systematic desktop + mobile QA passes after every milestone.',
     ],
     videos: [
       {
         id: 'vid-m5-1',
         moduleId: 'mod-5-ai-studio',
-        title: 'HTML Crash Course For Absolute Beginners',
-        creator: 'Traversy Media',
-        youtubeUrl: 'https://www.youtube.com/watch?v=UB1O30fR-EE',
-        videoId: 'UB1O30fR-EE',
-        whatYouWillLearn: 'Recognise semantic page blocks AI generates inside Google AI Studio so you can point to exact elements when requesting tweaks.',
+        title: 'Build & Deploy a REAL Web App with Google Ai Studio for Free',
+        creator: 'Yuri Souza',
+        youtubeUrl: 'https://www.youtube.com/watch?v=3GT96wBk_aU',
+        videoId: '3GT96wBk_aU',
+        whatYouWillLearn:
+          'Watch a complete real-world web app go from prompt to live deployed site directly inside Google AI Studio.',
         verified: true,
       },
       {
         id: 'vid-m5-2',
         moduleId: 'mod-5-ai-studio',
-        title: "React Course - Beginner's Tutorial for React JavaScript Library [2022]",
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=bMknfKXIFA8',
-        videoId: 'bMknfKXIFA8',
-        whatYouWillLearn: 'Understand props, state, and components at a high level so debugging AI Studio React builds feels natural.',
+        title: 'How to Build a Website with Google AI Studio (FASTEST Way - 2027)',
+        creator: 'Hostinger Academy',
+        youtubeUrl: 'https://www.youtube.com/watch?v=HjAeWHQjobs',
+        videoId: 'HjAeWHQjobs',
+        whatYouWillLearn:
+          'Clear step-by-step demonstration of building, previewing, and iterating a polished website inside Google AI Studio.',
+        verified: true,
+      },
+      {
+        id: 'vid-m5-3',
+        moduleId: 'mod-5-ai-studio',
+        title: 'NEW Google AI Studio Can Build ANYTHING!',
+        creator: 'Success With Sam',
+        youtubeUrl: 'https://www.youtube.com/watch?v=2C9S4TbgCIg',
+        videoId: '2C9S4TbgCIg',
+        whatYouWillLearn:
+          'Explore multi-turn iteration workflows, preview inspection, and practical capabilities inside Google AI Studio.',
         verified: true,
       },
     ],
@@ -1234,31 +1448,45 @@ export const INITIAL_MODULES: Module[] = [
       {
         id: 'vid-m6-1',
         moduleId: 'mod-6-backend-db',
-        title: 'Learn Supabase (Firebase Alternative) – Full Tutorial for Beginners',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=dU7GwCOgvNY',
-        videoId: 'dU7GwCOgvNY',
-        whatYouWillLearn: 'Hands-on walkthrough of Supabase PostgreSQL tables, Row-Level Security, and connecting web apps cleanly.',
+        title: 'Supabase Tutorial for Beginners: Keys, Roles and RLS Explained',
+        creator: 'Made Crystal Clear',
+        youtubeUrl: 'https://www.youtube.com/watch?v=HKVyIWxA0sw',
+        videoId: 'HKVyIWxA0sw',
+        whatYouWillLearn:
+          'Understand Supabase API keys (anon vs. service_role), PostgreSQL roles, and why Row-Level Security keeps client data protected.',
         verified: true,
       },
       {
         id: 'vid-m6-2',
         moduleId: 'mod-6-backend-db',
-        title: 'Learn PostgreSQL Tutorial - Full Course for Beginners',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=qw--VYLpxG4',
-        videoId: 'qw--VYLpxG4',
-        whatYouWillLearn: 'Understand tables, primary keys, foreign keys, and SQL querying fundamentals.',
+        title: 'React Authentication Tutorial: How to Use Clerk with Vite + React Router (Complete Guide)',
+        creator: 'Clerk',
+        youtubeUrl: 'https://www.youtube.com/watch?v=z7znlc85_mM',
+        videoId: 'z7znlc85_mM',
+        whatYouWillLearn:
+          'Official Clerk guide showing how to wire clean sign-in, sign-up, and protected routes inside a Vite React app.',
         verified: true,
       },
       {
         id: 'vid-m6-3',
         moduleId: 'mod-6-backend-db',
-        title: 'How to build a REST API with Node js & Express',
-        creator: 'Programming with Mosh',
-        youtubeUrl: 'https://www.youtube.com/watch?v=pKd0Rpw7O48',
-        videoId: 'pKd0Rpw7O48',
-        whatYouWillLearn: 'See how Express server routes receive requests, validate inputs, and send structured JSON responses.',
+        title: 'Integrate Paystack API into your Node.js Apps using express.js in Less than 20 Minutes',
+        creator: 'felix akingbulu',
+        youtubeUrl: 'https://www.youtube.com/watch?v=vZ4KJPFuse0',
+        videoId: 'vZ4KJPFuse0',
+        whatYouWillLearn:
+          'Practical server-side Paystack transaction initialization and verification inside Node.js + Express.',
+        verified: true,
+      },
+      {
+        id: 'vid-m6-4',
+        moduleId: 'mod-6-backend-db',
+        title: 'Send Emails in Node.js the EASY Way using Resend | Professional Email Service with Custom Domains',
+        creator: 'Adarsh',
+        youtubeUrl: 'https://www.youtube.com/watch?v=ZkyinRRU-QI',
+        videoId: 'ZkyinRRU-QI',
+        whatYouWillLearn:
+          'Send instant booking confirmations, payment receipts, and client lead notifications cleanly from your server using Resend.',
         verified: true,
       },
     ],
@@ -1420,21 +1648,23 @@ export const INITIAL_MODULES: Module[] = [
       {
         id: 'vid-m7-1',
         moduleId: 'mod-7-github-deploy',
-        title: 'Learn Git In 15 Minutes',
-        creator: 'Colt Steele',
-        youtubeUrl: 'https://www.youtube.com/watch?v=USjZcfj8yxE',
-        videoId: 'USjZcfj8yxE',
-        whatYouWillLearn: 'A fast, crystal-clear visual guide to commits, branches, and version safety in Git.',
+        title: 'Git and GitHub for Beginners - Crash Course',
+        creator: 'freeCodeCamp.org',
+        youtubeUrl: 'https://www.youtube.com/watch?v=RGOj5yH7evk',
+        videoId: 'RGOj5yH7evk',
+        whatYouWillLearn:
+          'Create repositories, save versioned commits, push safely to GitHub, and roll back any broken experiment cleanly.',
         verified: true,
       },
       {
         id: 'vid-m7-2',
         moduleId: 'mod-7-github-deploy',
-        title: 'Git and GitHub for Beginners - Crash Course',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=RGOj5yH7evk',
-        videoId: 'RGOj5yH7evk',
-        whatYouWillLearn: 'Push repositories safely to GitHub, manage updates, and collaborate professionally.',
+        title: 'How to Write Your First RLS Policy in Supabase (Full Tutorial 2026)',
+        creator: 'Money Tools Academy',
+        youtubeUrl: 'https://www.youtube.com/watch?v=5bMwH-t1Bw8',
+        videoId: '5bMwH-t1Bw8',
+        whatYouWillLearn:
+          'Lock down your live production Supabase tables with Row-Level Security policies before launching for paying clients.',
         verified: true,
       },
     ],
@@ -1516,26 +1746,37 @@ export const INITIAL_MODULES: Module[] = [
     id: 'mod-8-projects',
     number: 8,
     code: 'Module 8',
-    title: 'Professional Practical Projects',
-    subtitle: 'Five real-world client projects arranged from beginner business site to database-backed management app and portfolio.',
+    title: 'Guided Client Builds: 4 Deep 6-Stage Workshops',
+    subtitle: 'Hands-on participatory playbooks taking you from ChatGPT ideation → Google Stitch design & export → Google AI Studio build & iteration → Supabase/Clerk/Paystack/Resend → Live Launch.',
     description:
-      'Put every principle from Modules 1–7 into action across 5 complete client builds—each featuring a full 10-stage agency blueprint, copyable AI prompts, and interactive QA testing checklists.',
+      'Now put every skill from Modules 1–7 to work! Each of the 4 client builds below is an extensive, participatory 6-stage workshop with a live Brand & Visual Taste Customizer, exact copyable prompts, realistic Expected AI Outputs, 5-step Stitch-to-AI-Studio export guides, 4-prompt iteration/debugging packs, backend wiring, and saved live URL submissions.',
     learningObjectives: [
-      'Ship Project 1: Barbing Salon Website (mobile-responsive business site + booking request).',
-      'Ship Project 2: Restaurant Website (categorised menu + gallery + database-backed reservations).',
-      'Ship Project 3: School Website (admissions portal + protected Admin CMS for announcements).',
-      'Ship Project 4: Management Website (user auth, roles, searchable DB records & data charts).',
-      'Ship Final Project: Your independent Professional Portfolio Website.',
+      'Complete Build 1: Barbing Salon Booking Website (Full-experience ideation, Stitch export, AI Studio build, Supabase bookings & Resend notifications).',
+      'Complete Build 2: Modern Restaurant & Table Reservation Website (Real plated food hero photography, filterable menu with scroll-up animations, Supabase reservations & Paystack VIP deposit).',
+      'Complete Build 3: Private School Admissions & Campus Portal (Multi-page parent experience, Clerk staff authentication, and protected Admin Announcements CMS).',
+      'Complete Build 4: Full-Stack Client Management Web App (RBAC Admin vs. Staff roles, searchable CRUD, Paystack client invoicing, live charts & Resend email alerts).',
     ],
     videos: [
       {
         id: 'vid-m8-1',
         moduleId: 'mod-8-projects',
-        title: 'Git & GitHub Crash Course for Beginners [2026]',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=mAFoROnOfHs',
-        videoId: 'mAFoROnOfHs',
-        whatYouWillLearn: 'Organise all 5 portfolio projects in polished GitHub repositories ready to show prospective clients.',
+        title: 'How to Build & Launch REAL Web Apps (Google AI + Firebase)',
+        creator: 'Metics Media',
+        youtubeUrl: 'https://www.youtube.com/watch?v=DC4nSUX9pCc',
+        videoId: 'DC4nSUX9pCc',
+        whatYouWillLearn:
+          'Observe an end-to-end AI-assisted web app build workflow from initial prompt through iteration and live deployment.',
+        verified: true,
+      },
+      {
+        id: 'vid-m8-2',
+        moduleId: 'mod-8-projects',
+        title: 'Supabase Tutorial for Beginners 2026: How to Use Supabase',
+        creator: 'Mikey Vibe Coding',
+        youtubeUrl: 'https://www.youtube.com/watch?v=hVrSGKGU24g',
+        videoId: 'hVrSGKGU24g',
+        whatYouWillLearn:
+          'Connect your practical Google AI Studio client builds cleanly to real Supabase tables for persistent bookings and records.',
         verified: true,
       },
     ],
@@ -1544,25 +1785,165 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-8-1',
         moduleId: 'mod-8-projects',
         order: 1,
-        title: 'Executing Your 5 Capstone Client Projects Using the 10-Stage Playbook',
+        title: 'Build 1: Barbing Salon Booking Website (Full 6-Stage Workshop)',
         description:
-          'How to work through Projects 1 to 5 in the Projects workspace, tick off every QA check, and turn them into live client-winning case studies.',
-        durationMinutes: 12,
-        isFree: true,
+          'Plan the full grooming studio experience in ChatGPT, customize your design taste in Google Stitch, export into Google AI Studio, iterate cleanly, connect Supabase + Resend, and deploy live.',
+        durationMinutes: 45,
+        isFree: false,
         status: 'published',
         learningObjectives: [
-          'Follow the 10-stage delivery sequence cleanly on every project.',
-          'Track and verify every mobile, database, and security item in your Projects checklist.',
+          'Customize brand details, Naira grooming prices, and your preferred visual taste across all 6 stages.',
+          'Execute the 5-step Google Stitch → Google AI Studio export workflow cleanly.',
+          'Connect real booking persistence with Supabase and instant confirmation emails with Resend.',
         ],
         content: {
           summary:
-            'Open the **Projects** tab in the top navigation bar to access all 5 complete project briefs, copyable prompts, step-by-step build instructions, and saved interactive QA checklists.',
-          keyConcepts: [
-            { term: 'Progressive Mastery Track', definition: 'Business Website (Salon) → Database Forms (Restaurant) → Admin CMS (School) → Role-Based App (Management) → Independent Capstone (Portfolio).' },
-          ],
-          diagramType: 'dev-lifecycle',
+            'Welcome to Guided Build 1! Use the interactive Brand & Visual Taste Customizer below to set your own salon name, city, signature service, and preferred aesthetic—every prompt across all 6 stages updates automatically so your finished website is 100% uniquely yours.',
+          keyConcepts: [],
+          workshop: BARBING_SALON_WORKSHOP,
           takeaways: [
-            'By Project 5, you will have 4 deployed client-grade case studies inside your own live portfolio.',
+            'Save your live deployed URL at the bottom of the workshop so it appears automatically on your Student Dashboard and inside your Module 9 Portfolio Assignment.',
+          ],
+        },
+      },
+      {
+        id: 'les-8-2',
+        moduleId: 'mod-8-projects',
+        order: 2,
+        title: 'Build 2: Modern Restaurant & Table Reservation Website (Full 6-Stage Workshop)',
+        description:
+          'Plan real plated food hero backdrops for every inner page, scroll-up staggered menu animations, Google Stitch export, AI Studio iteration, Supabase table bookings, and optional Paystack VIP deposits.',
+        durationMinutes: 55,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Architect a multi-page culinary website with real-food photography direction on Home, Menu, Gallery, Our Story, and Reserve a Table.',
+          'Implement smooth filterable menu tabs and scroll-triggered upward list reveals.',
+          'Wire persistent Supabase reservations, server-side Paystack VIP table deposits, and Resend guest confirmations.',
+        ],
+        content: {
+          summary:
+            'Welcome to Guided Build 2! Restaurants win or lose on appetite appeal and effortless mobile booking. Customize your restaurant brand and visual mood below (try Warm Editorial Cream or Dark Culinary Obsidian, or type your own client palette), then walk step-by-step through all 6 stages.',
+          keyConcepts: [],
+          workshop: RESTAURANT_WORKSHOP,
+          takeaways: [
+            'Always run the Hard Refresh Test (Ctrl+Shift+R) on a newly submitted reservation to verify genuine PostgreSQL/Supabase persistence.',
+          ],
+        },
+      },
+      {
+        id: 'les-8-3',
+        moduleId: 'mod-8-projects',
+        order: 3,
+        title: 'Build 3: Private School Admissions & Campus Portal (Full 6-Stage Workshop)',
+        description:
+          'Build a credible multi-page school portal for prospective parents paired with a Clerk-authenticated Admin CMS where staff publish live term announcements and review admissions enquiries.',
+        durationMinutes: 60,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Design a calm, trustworthy institutional web presence with matching campus hero photography on Admissions, Academics, Campus Life, and News.',
+          'Implement Clerk authentication and server-verified Admin role enforcement for the School CMS.',
+          'Verify live announcements sync immediately from the Admin CMS to the public parent News feed.',
+        ],
+        content: {
+          summary:
+            'Welcome to Guided Build 3! Here you step up to a dual-audience system: a polished public parent portal combined with a protected Staff Admin CMS. Personalize your academy’s name, location, and institutional aesthetic below and follow all 6 stages.',
+          keyConcepts: [],
+          workshop: PRIVATE_SCHOOL_WORKSHOP,
+          takeaways: [
+            'Never rely on hiding CMS buttons in React—verify that unauthenticated requests to POST/DELETE `/api/admin/announcements` return HTTP 401/403.',
+          ],
+        },
+      },
+      {
+        id: 'les-8-4',
+        moduleId: 'mod-8-projects',
+        order: 4,
+        title: 'Build 4: Full-Stack Client Management Web App (Full 6-Stage Workshop)',
+        description:
+          'Deliver a production-grade internal operations & client management system with Clerk RBAC (Admin vs. Staff), Supabase PostgreSQL CRUD, instant search/filtering, Paystack invoice links, live analytics charts, and Resend alerts.',
+        durationMinutes: 70,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Architect a relational multi-table Supabase schema (`clients`, `projects`, `invoices`, `activity_logs`) with strict RLS.',
+          'Enforce Admin vs. Staff Role-Based Access Control on both UI and Express backend routes.',
+          'Connect Paystack server-verified client invoice payments and live KPI charts computed from real database rows.',
+        ],
+        content: {
+          summary:
+            'Welcome to Guided Build 4—your most powerful commercial web application! Businesses pay top retainers for clean operations software that replaces chaotic spreadsheets. Customize your workspace brand below and execute every stage from ideation to verified production launch.',
+          keyConcepts: [],
+          workshop: CLIENT_MANAGEMENT_APP_WORKSHOP,
+          takeaways: [
+            'With Builds 1–4 deployed and saved, you now have an undeniable 4-project commercial portfolio ready for Module 9.',
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: 'mod-9-portfolio-assignment',
+    number: 9,
+    code: 'Module 9 · Assignment',
+    title: 'Student Capstone Assignment: Personal Portfolio Website',
+    subtitle: 'Your independent graduation assignment — apply the entire ChatGPT → Stitch → AI Studio → Supabase/Resend → GitHub workflow solo to showcase Builds 1–4 and win real paying clients.',
+    description:
+      'This final module is YOUR practical solo assignment. Using everything mastered across Modules 0–8, plan, design in your own unmistakable visual taste, build, and deploy your live AI Web Builder Portfolio showcasing your 4 completed builds—then score yourself against the 8-Point Capstone Rubric and submit your live URL.',
+    learningObjectives: [
+      'Execute the full 6-stage agency workflow independently without relying on generic portfolio templates.',
+      'Craft persuasive Problem → Process → Outcome case studies linking directly to your 4 live Module 8 deployments.',
+      'Wire a real Client Project Enquiry form backed by Supabase and Resend email notifications.',
+      'Pass all 8 criteria on the Interactive Capstone Grading Rubric and submit your live Portfolio URL.',
+    ],
+    videos: [
+      {
+        id: 'vid-m9-1',
+        moduleId: 'mod-9-portfolio-assignment',
+        title: 'Google Stitch Tutorial: Design an App UI for Free',
+        creator: 'Smart Picks Daily',
+        youtubeUrl: 'https://www.youtube.com/watch?v=JrUKWY1IeNI',
+        videoId: 'JrUKWY1IeNI',
+        whatYouWillLearn:
+          'Spark fresh layout ideas in Google Stitch as you craft a distinctive visual identity for your own personal portfolio.',
+        verified: true,
+      },
+      {
+        id: 'vid-m9-2',
+        moduleId: 'mod-9-portfolio-assignment',
+        title: 'Sending email with resend',
+        creator: 'Hitesh Choudhary',
+        youtubeUrl: 'https://www.youtube.com/watch?v=8QB7ljww3mU',
+        videoId: '8QB7ljww3mU',
+        whatYouWillLearn:
+          'Wire instant Resend email notifications so every client lead submitted on your live portfolio lands straight in your inbox.',
+        verified: true,
+      },
+    ],
+    lessons: [
+      {
+        id: 'les-9-1',
+        moduleId: 'mod-9-portfolio-assignment',
+        order: 1,
+        title: 'Capstone Practice Assignment: Build & Submit Your Live Portfolio Website',
+        description:
+          'Customize your personal studio positioning and aesthetic taste, follow the 6-stage independent portfolio playbook, complete the 8-Point Portfolio Grading Rubric, and submit your live URL.',
+        durationMinutes: 65,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Define your authentic positioning statement and customize a signature visual aesthetic that feels unmistakably yours.',
+          'Showcase all 4 Module 8 client builds with real live URLs and concise Problem → Process → Outcome case studies.',
+          'Complete all 8 Portfolio Grading Rubric checks and submit your verified live portfolio URL.',
+        ],
+        content: {
+          summary:
+            'This is your graduation assignment for Isaac Ameh Masterclass. Your portfolio is the #1 asset that converts prospects into paying clients. Customize your studio name, city, niche offer, and aesthetic taste below, complete all 6 stages plus the 8-Point Grading Rubric, and submit your live deployed URL so it is recorded on your Student Dashboard.',
+          keyConcepts: [],
+          workshop: PORTFOLIO_ASSIGNMENT_WORKSHOP,
+          takeaways: [
+            'A real portfolio with 4 working, deployed builds beats a thousand certificates—share your live URL proudly with prospective clients!',
           ],
         },
       },
@@ -1573,9 +1954,10 @@ export const INITIAL_MODULES: Module[] = [
 export const INITIAL_PROJECTS: PracticalProject[] = [
   {
     id: 'proj-1-salon',
+    lessonId: 'les-8-1',
     order: 1,
     level: 'Beginner',
-    title: 'Project 1: Barbing Salon Website',
+    title: 'Build 1: Barbing Salon Website',
     subtitle: 'Luxury grooming studio website with transparent Naira pricing, craft story, and validated booking requests.',
     imageUrl: '/src/assets/images/project_barbing_salon_1798072657440.jpg',
     brief:
@@ -1638,9 +2020,10 @@ Validate customer name, phone number, selected service, and preferred date/time 
   },
   {
     id: 'proj-2-restaurant',
+    lessonId: 'les-8-2',
     order: 2,
     level: 'Intermediate',
-    title: 'Project 2: Restaurant Website',
+    title: 'Build 2: Restaurant Website',
     subtitle: 'Contemporary dining showcase with filterable menu, food gallery, and Supabase-backed table reservations.',
     imageUrl: '/src/assets/images/project_restaurant_bistro_1798072658303.jpg',
     brief:
@@ -1702,9 +2085,10 @@ Persist every booking cleanly, return a unique reservation confirmation code, an
   },
   {
     id: 'proj-3-school',
+    lessonId: 'les-8-3',
     order: 3,
     level: 'Intermediate',
-    title: 'Project 3: School Website',
+    title: 'Build 3: School Admissions & CMS Portal',
     subtitle: 'Public institutional portal paired with an authenticated Admin CMS for managing news and announcements.',
     imageUrl: '/src/assets/images/project_school_campus_1798072659147.jpg',
     brief:
@@ -1767,9 +2151,10 @@ Reflect changes immediately on the public News & Announcements feed.`,
   },
   {
     id: 'proj-4-management',
+    lessonId: 'les-8-4',
     order: 4,
     level: 'Advanced',
-    title: 'Project 4: Management Website',
+    title: 'Build 4: Client Management Web App',
     subtitle: 'Full-stack authenticated operations application with database records, search, filters, RBAC, and charts.',
     imageUrl: '/src/assets/images/project_management_workspace_1798072659391.jpg',
     brief:
@@ -1833,9 +2218,10 @@ Include:
   },
   {
     id: 'proj-5-portfolio',
+    lessonId: 'les-9-1',
     order: 5,
     level: 'Capstone',
-    title: 'Final Project: Professional Portfolio Website',
+    title: 'Capstone Assignment: Personal Portfolio Website',
     subtitle: 'Independently plan, design, build, and deploy your agency-grade AI Web Builder portfolio showcasing Projects 1–4.',
     imageUrl: '/src/assets/images/backdrop_portfolio_cinema_1798074833063.jpg',
     brief:

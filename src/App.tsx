@@ -14,12 +14,11 @@ import {
 } from './components/AuthAndCheckoutModals';
 import { HomepageView } from './components/HomepageView';
 import { LessonReaderView } from './components/LessonReaderView';
-import { ProjectsView } from './components/ProjectsView';
 import { StudentDashboardView } from './components/StudentDashboardView';
 import { api, setAuthToken } from './lib/api';
-import type { PublicCourseData, UserProfile } from './types/course';
+import type { PublicCourseData, UserProfile, WorkshopSubmission } from './types/course';
 
-type ViewKey = 'overview' | 'learn' | 'projects' | 'dashboard' | 'admin' | 'signin-gate';
+type ViewKey = 'overview' | 'learn' | 'dashboard' | 'admin' | 'signin-gate';
 
 interface PendingIntent {
   view: Exclude<ViewKey, 'overview' | 'signin-gate'>;
@@ -42,6 +41,10 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const isAuthorizedInstructor = Boolean(
+    user && user.role === 'admin' && user.email.toLowerCase() === adminEmail.toLowerCase(),
+  );
 
   const loadCourseAndSession = useCallback(async () => {
     const [courseData, me] = await Promise.all([api.getPublicCourse(), api.getMe()]);
@@ -90,9 +93,8 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (intent.view === 'admin' && user.role !== 'admin') {
-      setAuthModalMode('admin');
-      setAuthModalOpen(true);
+    if (intent.view === 'admin' && !isAuthorizedInstructor) {
+      setView('dashboard');
       return;
     }
     if (intent.lessonId) {
@@ -105,16 +107,19 @@ export default function App() {
   const handleAuthSuccess = async (authedUser: UserProfile) => {
     setUser(authedUser);
     await loadCourseAndSession();
+    const isAdminUser =
+      authedUser.role === 'admin' && authedUser.email.toLowerCase() === adminEmail.toLowerCase();
+
     if (pendingIntent) {
       const next = pendingIntent;
       setPendingIntent(null);
-      if (next.view === 'admin' && authedUser.role !== 'admin') {
+      if (next.view === 'admin' && !isAdminUser) {
         setView('dashboard');
       } else {
         if (next.lessonId) setActiveLessonId(next.lessonId);
         setView(next.view);
       }
-    } else if (authedUser.role === 'admin') {
+    } else if (isAdminUser) {
       setView('admin');
     } else if (view === 'signin-gate') {
       setView('learn');
@@ -139,8 +144,16 @@ export default function App() {
     setUser(res.user);
   };
 
-  const handleToggleProjectChecklist = async (projectId: string, checkIndex: number) => {
-    const res = await api.toggleProjectChecklist(projectId, checkIndex);
+  const handleToggleWorkshopStep = async (lessonId: string, stepKey: string) => {
+    const res = await api.toggleWorkshopStep(lessonId, stepKey);
+    setUser(res.user);
+  };
+
+  const handleSaveWorkshopSubmission = async (
+    lessonId: string,
+    payload: Omit<WorkshopSubmission, 'updatedAt'>,
+  ) => {
+    const res = await api.saveWorkshopSubmission(lessonId, payload);
     setUser(res.user);
   };
 
@@ -154,9 +167,51 @@ export default function App() {
 
   const firstLessonId = course.modules[0]?.lessons[0]?.id || '';
 
+  const navItems: { key: 'overview' | 'learn' | 'dashboard' | 'admin'; label: string; action: () => void }[] = [
+    {
+      key: 'overview',
+      label: 'Overview',
+      action: () => {
+        setView('overview');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    },
+    {
+      key: 'learn',
+      label: 'Learn',
+      action: () =>
+        navigateProtected({
+          view: 'learn',
+          lessonId: activeLessonId || firstLessonId,
+          label: 'the Masterclass Lesson & Practical Workspace',
+        }),
+    },
+    {
+      key: 'dashboard',
+      label: 'Dashboard',
+      action: () =>
+        navigateProtected({
+          view: 'dashboard',
+          label: 'your Student Dashboard',
+        }),
+    },
+    ...(isAuthorizedInstructor
+      ? [
+          {
+            key: 'admin' as const,
+            label: 'Admin',
+            action: () => {
+              setView('admin');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="min-h-screen bg-[#07090D] text-slate-100 flex flex-col">
-      {/* STRICT 3-ZONE DARK GLASS TOP BAR */}
+      {/* STRICT 3-ZONE DARK GLASS TOP BAR (Overview, Learn, Dashboard — Admin ONLY for mularn622@gmail.com) */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#07090D]/88 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Zone 1: Brand Wordmark */}
@@ -176,64 +231,16 @@ export default function App() {
             </span>
           </button>
 
-          {/* Zone 2: Primary Navigation (5 concise single-line links) */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-            {(
-              [
-                {
-                  key: 'overview',
-                  label: 'Overview',
-                  action: () => setView('overview'),
-                },
-                {
-                  key: 'learn',
-                  label: 'Learn',
-                  action: () =>
-                    navigateProtected({
-                      view: 'learn',
-                      lessonId: activeLessonId || firstLessonId,
-                      label: 'the Masterclass Lesson Workspace',
-                    }),
-                },
-                {
-                  key: 'projects',
-                  label: 'Projects',
-                  action: () =>
-                    navigateProtected({
-                      view: 'projects',
-                      label: 'the Practical Projects Lab',
-                    }),
-                },
-                {
-                  key: 'dashboard',
-                  label: 'Dashboard',
-                  action: () =>
-                    navigateProtected({
-                      view: 'dashboard',
-                      label: 'your Student Dashboard',
-                    }),
-                },
-                {
-                  key: 'admin',
-                  label: 'Admin',
-                  action: () => {
-                    if (user?.role === 'admin') {
-                      setView('admin');
-                    } else {
-                      setAuthModalMode('admin');
-                      setAuthModalOpen(true);
-                    }
-                  },
-                },
-              ] as const
-            ).map((nav) => {
+          {/* Zone 2: Clean 3-Link Primary Navigation */}
+          <nav className="hidden md:flex items-center gap-1.5 lg:gap-2">
+            {navItems.map((nav) => {
               const active = view === nav.key;
               return (
                 <button
                   key={nav.key}
                   type="button"
                   onClick={nav.action}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`px-4 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'text-[#E8C276] bg-[#D9AE5F]/10'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
@@ -287,56 +294,20 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Compact Nav */}
+      {/* Mobile Compact Nav (Mirrors exact authorized navItems) */}
       <div className="md:hidden border-b border-white/10 bg-[#0A0D14] px-3 py-2 flex items-center justify-around text-xs">
-        <button
-          type="button"
-          onClick={() => setView('overview')}
-          className={`px-2 py-1 ${view === 'overview' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            navigateProtected({
-              view: 'learn',
-              lessonId: activeLessonId || firstLessonId,
-              label: 'the Masterclass Lesson Workspace',
-            })
-          }
-          className={`px-2 py-1 ${view === 'learn' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
-        >
-          Learn
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateProtected({ view: 'projects', label: 'the Practical Projects Lab' })}
-          className={`px-2 py-1 ${view === 'projects' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
-        >
-          Projects
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateProtected({ view: 'dashboard', label: 'your Student Dashboard' })}
-          className={`px-2 py-1 ${view === 'dashboard' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
-        >
-          Dashboard
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (user?.role === 'admin') {
-              setView('admin');
-            } else {
-              setAuthModalMode('admin');
-              setAuthModalOpen(true);
-            }
-          }}
-          className={`px-2 py-1 ${view === 'admin' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
-        >
-          Admin
-        </button>
+        {navItems.map((nav) => (
+          <button
+            key={nav.key}
+            type="button"
+            onClick={nav.action}
+            className={`px-3 py-1 whitespace-nowrap shrink-0 ${
+              view === nav.key ? 'text-[#E8C276] font-semibold' : 'text-slate-400'
+            }`}
+          >
+            {nav.label}
+          </button>
+        ))}
       </div>
 
       {/* Global Notification Banner */}
@@ -380,18 +351,12 @@ export default function App() {
               })
             }
             onOpenCheckout={() => setCheckoutOpen(true)}
-            onOpenProjects={() =>
-              navigateProtected({
-                view: 'projects',
-                label: 'the 5 Client Projects Lab',
-              })
-            }
           />
         )}
 
         {view === 'signin-gate' && (
           <SignInGateView
-            initialMode={pendingIntent?.view === 'admin' ? 'admin' : 'register'}
+            initialMode="login"
             adminClaimed={adminClaimed}
             envAdminConfigured={envAdminConfigured}
             adminEmail={adminEmail}
@@ -414,15 +379,8 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onToggleComplete={handleToggleLessonComplete}
-            onOpenCheckout={() => setCheckoutOpen(true)}
-          />
-        )}
-
-        {view === 'projects' && user && (
-          <ProjectsView
-            projects={course.projects}
-            user={user}
-            onToggleChecklist={handleToggleProjectChecklist}
+            onToggleWorkshopStep={handleToggleWorkshopStep}
+            onSaveWorkshopSubmission={handleSaveWorkshopSubmission}
             onOpenCheckout={() => setCheckoutOpen(true)}
           />
         )}
@@ -436,12 +394,11 @@ export default function App() {
               setView('learn');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenProjects={() => setView('projects')}
             onOpenCheckout={() => setCheckoutOpen(true)}
           />
         )}
 
-        {view === 'admin' && user?.role === 'admin' && (
+        {view === 'admin' && isAuthorizedInstructor && (
           <AdminDashboardView
             supabaseConfigured={course.supabaseConfigured}
             clerkConfigured={course.clerkConfigured}
@@ -452,7 +409,7 @@ export default function App() {
         )}
       </div>
 
-      {/* Editorial Footer */}
+      {/* Clean Editorial Footer (Zero public Admin button) */}
       <footer className="border-t border-white/10 bg-[#05070B] py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2.5">
@@ -468,16 +425,6 @@ export default function App() {
               <ShieldCheck className="w-3.5 h-3.5 text-[#D9AE5F]" />
               Server-verified Paystack &amp; Coupons
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthModalMode('admin');
-                setAuthModalOpen(true);
-              }}
-              className="text-slate-400 hover:text-[#E8C276] cursor-pointer"
-            >
-              Instructor Studio
-            </button>
           </div>
         </div>
       </footer>
@@ -508,7 +455,7 @@ export default function App() {
           await loadCourseAndSession();
           setBanner({
             type: 'success',
-            text: 'Enrolment confirmed! All 8 modules and 5 practical client builds are now unlocked.',
+            text: 'Enrolment confirmed! All 9 modules, 4 guided client builds, and your Portfolio Assignment are now unlocked.',
           });
         }}
       />

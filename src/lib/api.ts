@@ -12,6 +12,7 @@ import type {
   UploadedDiagram,
   UserProfile,
   VideoResource,
+  WorkshopSubmission,
 } from '../types/course';
 
 // Auth Bearer token is intentionally stored in memory only (never localStorage or sessionStorage).
@@ -93,6 +94,18 @@ export const api = {
     apiFetch<{ user: UserProfile }>('/api/progress/project', {
       method: 'POST',
       body: JSON.stringify({ projectId, checkIndex }),
+    }),
+
+  toggleWorkshopStep: (lessonId: string, stepKey: string) =>
+    apiFetch<{ user: UserProfile }>('/api/progress/workshop-step', {
+      method: 'POST',
+      body: JSON.stringify({ lessonId, stepKey }),
+    }),
+
+  saveWorkshopSubmission: (lessonId: string, payload: Omit<WorkshopSubmission, 'updatedAt'>) =>
+    apiFetch<{ user: UserProfile }>('/api/progress/workshop-submission', {
+      method: 'POST',
+      body: JSON.stringify({ lessonId, ...payload }),
     }),
 
   validateCoupon: (code: string) =>

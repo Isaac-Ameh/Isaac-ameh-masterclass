@@ -28,6 +28,8 @@ export type ToolLogoKey =
   | 'mdn'
   | 'react';
 
+export type DesignMoodKey = 'dark-luxury' | 'warm-editorial' | 'crisp-minimal' | 'bold-vibrant';
+
 export interface ConceptItem {
   term: string;
   definition: string;
@@ -102,6 +104,63 @@ export interface UploadedDiagram {
   caption: string;
 }
 
+export interface WorkshopIterationPrompt {
+  id: string;
+  title: string;
+  scenario: string;
+  prompt: string;
+}
+
+export interface WorkshopDesignExperienceSpec {
+  navbarItems: string[];
+  dedicatedPages: string[];
+  heroImageryDirection: string;
+  scrollAnimations: string;
+  footerStructure: string;
+  customizationNote: string;
+}
+
+export interface WorkshopStage {
+  stageNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  title: string;
+  tool: string;
+  goal: string;
+  whyThisStageMatters: string;
+  stepByStepInstructions: string[];
+  designExperienceSpec?: WorkshopDesignExperienceSpec;
+  promptTemplate: string;
+  expectedAiOutput: string;
+  stitchExportSteps?: string[];
+  iterationPrompts?: WorkshopIterationPrompt[];
+  actionChecklist: string[];
+}
+
+export interface GuidedBuildWorkshop {
+  buildId: string;
+  buildOrder: number;
+  level: 'Beginner' | 'Intermediate' | 'Intermediate–Advanced' | 'Advanced' | 'Capstone Assignment';
+  isStudentAssignment?: boolean;
+  heroImageUrl: string;
+  defaultBrandName: string;
+  defaultLocation: string;
+  defaultSignatureOffer: string;
+  defaultDesignMood: DesignMoodKey;
+  clientBrief: string;
+  stages: WorkshopStage[];
+  assignmentRubric?: string[];
+}
+
+export interface WorkshopSubmission {
+  brandName: string;
+  location: string;
+  signatureOffer: string;
+  designMood: DesignMoodKey;
+  customTaste: string;
+  liveUrl: string;
+  notes: string;
+  updatedAt: string;
+}
+
 export interface LessonContent {
   summary: string;
   philosophy?: PhilosophyBreakdown;
@@ -126,6 +185,7 @@ export interface LessonContent {
     instructions: string[];
     expectedResult: string;
   };
+  workshop?: GuidedBuildWorkshop;
   knowledgeChecks?: KnowledgeCheck[];
   takeaways: string[];
 }
@@ -195,6 +255,7 @@ export interface PublicModule {
 
 export interface PracticalProject {
   id: string;
+  lessonId?: string;
   order: number;
   level: 'Beginner' | 'Intermediate' | 'Advanced' | 'Capstone';
   title: string;
@@ -260,6 +321,8 @@ export interface UserProfile {
   accessNote?: string;
   completedLessonIds: string[];
   projectChecklistProgress: Record<string, number[]>;
+  workshopProgress: Record<string, string[]>;
+  workshopSubmissions: Record<string, WorkshopSubmission>;
   lastLessonId?: string;
   createdAt: string;
 }

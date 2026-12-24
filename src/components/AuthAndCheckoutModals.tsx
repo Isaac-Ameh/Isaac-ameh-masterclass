@@ -13,7 +13,7 @@ import { api, setAuthToken } from '../lib/api';
 import type { CouponValidationResult, CoursePricing, UserProfile } from '../types/course';
 import { ImageWithFallback } from './ReusableBlocks';
 
-export type AuthMode = 'login' | 'register' | 'admin';
+export type AuthMode = 'login' | 'register';
 
 interface AuthFormProps {
   initialMode?: AuthMode;
@@ -34,7 +34,7 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
 }) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState(initialMode === 'admin' ? adminEmail : '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,23 +43,19 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
     setMode(initialMode);
     setError(null);
     setPassword('');
-    if (initialMode === 'admin') {
-      setEmail(adminEmail);
-      setName('Isaac Ameh');
-    }
-  }, [initialMode, adminEmail]);
+  }, [initialMode]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setError(null);
     setPassword('');
-    if (next === 'admin') {
-      setEmail(adminEmail);
-      setName('Isaac Ameh');
-    } else if (email === adminEmail) {
-      setEmail('');
-    }
   };
+
+  const isFirstTimeInstructorSetup =
+    mode === 'login' &&
+    email.trim().toLowerCase() === adminEmail.toLowerCase() &&
+    !adminClaimed &&
+    !envAdminConfigured;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,12 +66,10 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
       let res: { user: UserProfile; token: string };
       if (mode === 'register') {
         res = await api.register({ name, email, password });
-      } else if (mode === 'login') {
-        res = await api.login({ email, password });
-      } else if (!adminClaimed && !envAdminConfigured) {
-        res = await api.claimAdmin({ name: name || 'Isaac Ameh', email: adminEmail, password });
+      } else if (isFirstTimeInstructorSetup) {
+        res = await api.claimAdmin({ name: 'Isaac Ameh', email: adminEmail, password });
       } else {
-        res = await api.loginAdmin({ passcode: password, email: adminEmail });
+        res = await api.login({ email, password });
       }
 
       setAuthToken(res.token);
@@ -87,8 +81,6 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
     }
   };
 
-  const isFirstTimeAdminClaim = mode === 'admin' && !adminClaimed && !envAdminConfigured;
-
   return (
     <div className="space-y-6">
       <div>
@@ -98,28 +90,23 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
         <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white mt-1.5 tracking-tight">
           {mode === 'register'
             ? 'Create your student account'
-            : mode === 'admin'
-              ? isFirstTimeAdminClaim
-                ? 'Claim Instructor Studio'
-                : 'Instructor Studio Sign In'
+            : isFirstTimeInstructorSetup
+              ? 'Set your private account password'
               : 'Sign in to enter the studio'}
         </h2>
         <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
           {contextMessage ||
             (mode === 'register'
-              ? 'Free account required to open Module 0–1 foundation lessons, interactive labs, and track your progress.'
-              : mode === 'admin'
-                ? `Restricted exclusively to ${adminEmail} for curriculum, coupon, and student management.`
-                : 'Access your unlocked lessons, practical client projects, and progress tracker.')}
+              ? 'Create your free account to unlock Module 0–1 foundation lessons, interactive labs, and track your progress.'
+              : 'Sign in to continue your lessons, 6-stage practical client builds, and personal portfolio assignment.')}
         </p>
       </div>
 
-      <div className="grid grid-cols-3 rounded-xl border border-white/10 bg-[#07090D]/80 p-1">
+      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-[#07090D]/80 p-1">
         {(
           [
             { key: 'login', label: 'Sign In' },
             { key: 'register', label: 'Create Account' },
-            { key: 'admin', label: 'Instructor' },
           ] as const
         ).map((tab) => (
           <button
@@ -157,45 +144,42 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
 
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
-            {mode === 'admin' ? 'Verified Instructor Email' : 'Email Address'}
+            Email Address
           </label>
           <input
             type="email"
             required
-            readOnly={mode === 'admin'}
-            value={mode === 'admin' ? adminEmail : email}
+            value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none ${
-              mode === 'admin'
-                ? 'border-[#D9AE5F]/40 bg-[#D9AE5F]/10 text-[#E8C276] font-mono cursor-not-allowed'
-                : 'border-white/15 bg-[#07090D]/90 text-white placeholder:text-slate-500 focus:border-[#D9AE5F]'
-            }`}
+            className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
           />
         </div>
 
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
-            {isFirstTimeAdminClaim
-              ? 'Create Your Private Instructor Password (min. 8 chars)'
-              : mode === 'admin'
-                ? 'Instructor Password / Passcode'
-                : 'Password'}
+            {isFirstTimeInstructorSetup
+              ? 'Create Private Instructor Password (min. 8 chars)'
+              : 'Password'}
           </label>
           <input
             type="password"
             required
-            minLength={mode === 'register' || isFirstTimeAdminClaim ? 8 : 1}
+            minLength={mode === 'register' || isFirstTimeInstructorSetup ? 8 : 1}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={mode === 'register' || isFirstTimeAdminClaim ? 'Minimum 8 characters' : 'Enter your password'}
+            placeholder={
+              mode === 'register' || isFirstTimeInstructorSetup
+                ? 'Minimum 8 characters'
+                : 'Enter your password'
+            }
             className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
           />
         </div>
 
-        {isFirstTimeAdminClaim && (
+        {isFirstTimeInstructorSetup && (
           <div className="rounded-xl border border-[#D9AE5F]/30 bg-[#D9AE5F]/10 p-3.5 text-xs text-[#F3D89B] leading-relaxed">
-            First-time setup for <strong>{adminEmail}</strong>: choose your private instructor password below to lock Admin Studio ownership to your account.
+            First-time owner setup recognised. Choose a private password (at least 8 characters) to activate your instructor workspace automatically upon sign-in.
           </div>
         )}
 
@@ -216,8 +200,8 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
             <>
               {mode === 'register'
                 ? 'Create Account & Enter'
-                : isFirstTimeAdminClaim
-                  ? 'Claim Instructor Studio'
+                : isFirstTimeInstructorSetup
+                  ? 'Set Password & Sign In'
                   : 'Sign In'}
               <ArrowRight className="w-4 h-4" />
             </>
@@ -464,7 +448,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           Isaac Ameh Masterclass · Full Enrolment
         </p>
         <h3 className="font-display text-2xl font-semibold text-white mt-1.5">
-          Unlock all 8 modules &amp; 5 client builds
+          Unlock all 9 modules, 4 deep builds &amp; Capstone Portfolio Assignment
         </h3>
         <p className="text-sm text-slate-400 mt-1">
           One-time lifetime payment in Nigerian Naira verified securely on the server via Paystack.
@@ -535,10 +519,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         {/* Included checklist */}
         <ul className="mt-5 space-y-2 text-xs text-slate-300">
           {[
-            'All 8 deep modules + interactive architecture labs & UI walkthroughs',
-            'Stack Overflow-style troubleshooting cards & Before/After AI prompt teardowns',
-            '5 guided client builds (Barbing Salon, Restaurant, School, Management App, Portfolio)',
-            'Supabase, Clerk, GitHub, Resend & Paystack integration blueprints',
+            'All 9 structured modules + interactive architecture labs & full-experience ideation blueprints',
+            '4 deep 6-stage interactive client build workshops (Salon, Restaurant, School Portal, Management App)',
+            'Module 9 Student Capstone Assignment: Personal Portfolio Website + 8-Point Grading Rubric',
+            '100% tool-matched verified videos + Supabase, Clerk, Paystack, Resend & GitHub playbooks',
           ].map((item) => (
             <li key={item} className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#D9AE5F] shrink-0 mt-0.5" />
@@ -584,7 +568,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
           {!paystackConfigured && (
             <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-              Paystack live key is not yet attached in server secrets. Isaac Ameh can also grant instant student enrolment from the Instructor Admin Studio.
+              Paystack live checkout is being configured. Contact Isaac Ameh directly to confirm your enrolment and activate full access.
             </p>
           )}
         </div>

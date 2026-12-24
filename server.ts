@@ -207,6 +207,57 @@ async function startServer() {
     res.json({ user: updated });
   });
 
+  app.post('/api/progress/workshop-step', requireAuth, (req: AuthedRequest, res: Response) => {
+    const { lessonId, stepKey } = req.body ?? {};
+    if (typeof lessonId !== 'string' || !lessonId.trim() || typeof stepKey !== 'string' || !stepKey.trim()) {
+      res.status(400).json({ error: 'Valid lessonId and stepKey are required.' });
+      return;
+    }
+    try {
+      const updated = academyStore.toggleWorkshopStep(req.user!.id, lessonId.trim(), stepKey.trim());
+      if (!updated) {
+        res.status(404).json({ error: 'Workshop lesson not found.' });
+        return;
+      }
+      res.json({ user: updated });
+    } catch (err) {
+      res.status(403).json({ error: err instanceof Error ? err.message : 'Unable to save workshop progress.' });
+    }
+  });
+
+  app.post('/api/progress/workshop-submission', requireAuth, (req: AuthedRequest, res: Response) => {
+    const { lessonId, liveUrl, notes, brandName, location, signatureOffer, designMood, customTaste } =
+      req.body ?? {};
+    if (typeof lessonId !== 'string' || !lessonId.trim()) {
+      res.status(400).json({ error: 'lessonId is required.' });
+      return;
+    }
+    try {
+      const allowedMoods = ['dark-luxury', 'warm-editorial', 'crisp-minimal', 'bold-vibrant'] as const;
+      const safeMood =
+        typeof designMood === 'string' && (allowedMoods as readonly string[]).includes(designMood)
+          ? (designMood as 'dark-luxury' | 'warm-editorial' | 'crisp-minimal' | 'bold-vibrant')
+          : 'dark-luxury';
+
+      const updated = academyStore.saveWorkshopSubmission(req.user!.id, lessonId.trim(), {
+        liveUrl: typeof liveUrl === 'string' ? liveUrl : '',
+        notes: typeof notes === 'string' ? notes : '',
+        brandName: typeof brandName === 'string' ? brandName : '',
+        location: typeof location === 'string' ? location : '',
+        signatureOffer: typeof signatureOffer === 'string' ? signatureOffer : '',
+        designMood: safeMood,
+        customTaste: typeof customTaste === 'string' ? customTaste : '',
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'Workshop lesson not found.' });
+        return;
+      }
+      res.json({ user: updated });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to save workshop submission.' });
+    }
+  });
+
   // ---- SERVER-AUTHORITATIVE COUPON & PAYSTACK PAYMENT ROUTES ----
 
   app.post('/api/coupons/validate', (req: Request, res: Response) => {

@@ -13,7 +13,14 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { LessonPreview, PhilosophyBreakdown, PublicCourseData, UserProfile } from '../types/course';
+import type {
+  LessonPreview,
+  PhilosophyBreakdown,
+  PublicCourseData,
+  UserProfile,
+  WorkshopSubmission,
+} from '../types/course';
+import { GuidedBuildWorkshopView } from './GuidedBuildWorkshopView';
 import { InteractiveDiagram } from './InteractiveDiagram';
 import { InteractiveMockup } from './InteractiveMockups';
 import {
@@ -32,6 +39,11 @@ interface LessonReaderViewProps {
   activeLessonId: string;
   onSelectLesson: (lessonId: string) => void;
   onToggleComplete: (lessonId: string) => Promise<void>;
+  onToggleWorkshopStep: (lessonId: string, stepKey: string) => Promise<void>;
+  onSaveWorkshopSubmission: (
+    lessonId: string,
+    payload: Omit<WorkshopSubmission, 'updatedAt'>,
+  ) => Promise<void>;
   onOpenCheckout: () => void;
 }
 
@@ -52,6 +64,8 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
   activeLessonId,
   onSelectLesson,
   onToggleComplete,
+  onToggleWorkshopStep,
+  onSaveWorkshopSubmission,
   onOpenCheckout,
 }) => {
   const [lesson, setLesson] = useState<LessonPreview | null>(null);
@@ -294,6 +308,17 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
                 <p className="text-base text-slate-200 leading-relaxed">{lesson.content.summary}</p>
               </section>
 
+              {/* Deep 6-Stage Interactive Client Build Workshop or Capstone Assignment */}
+              {lesson.content.workshop && (
+                <GuidedBuildWorkshopView
+                  lessonId={lesson.id}
+                  workshop={lesson.content.workshop}
+                  user={user}
+                  onToggleWorkshopStep={onToggleWorkshopStep}
+                  onSaveWorkshopSubmission={onSaveWorkshopSubmission}
+                />
+              )}
+
               {/* 8-Point Teaching Philosophy Explorer */}
               {lesson.content.philosophy && (
                 <section className="rounded-2xl border border-white/10 bg-[#0D1119] overflow-hidden">
@@ -355,7 +380,7 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
               )}
 
               {/* Key Concepts & Real-World Analogies */}
-              {lesson.content.keyConcepts.length > 0 && (
+              {lesson.content.keyConcepts && lesson.content.keyConcepts.length > 0 && (
                 <section className="space-y-4">
                   <h2 className="font-display text-xl font-semibold text-white">Key Concepts &amp; Real-World Analogies</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -551,7 +576,7 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
               )}
 
               {/* Key Takeaways */}
-              {lesson.content.takeaways.length > 0 && (
+              {lesson.content.takeaways && lesson.content.takeaways.length > 0 && (
                 <section className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-3">
                   <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#D9AE5F]">
                     Key Takeaways

@@ -24,7 +24,6 @@ interface HomepageViewProps {
   onStartLearning: () => void;
   onOpenLesson: (lessonId: string) => void;
   onOpenCheckout: () => void;
-  onOpenProjects: () => void;
 }
 
 const ECOSYSTEM_TOOLS: {
@@ -51,7 +50,6 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
   onStartLearning,
   onOpenLesson,
   onOpenCheckout,
-  onOpenProjects,
 }) => {
   const [previewTab, setPreviewTab] = useState<'diagram' | 'prompt' | 'qa'>('diagram');
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
@@ -164,8 +162,8 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-2 lg:grid-cols-4 gap-6 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
             {[
               { value: `${course.modules.length} Modules · ${totalLessons} Lessons`, label: 'Structured Curriculum' },
-              { value: '5 Real Client Builds', label: 'Salon to Capstone Portfolio' },
-              { value: '12 Interactive Labs', label: 'Diagrams · Mockups · Q&A' },
+              { value: '4 Guided Builds + Portfolio', label: '6-Stage Hands-On Playbooks' },
+              { value: '100% Tool-Matched Videos', label: 'Zero Repeats · Live Verified' },
               {
                 value: `₦${baseFee.toLocaleString('en-NG')}`,
                 label: 'Standard · Coupon Eligible (₦10k)',
@@ -331,18 +329,18 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
-              Practical Portfolio Projects · Built Step by Step
+              Inside Learn · Module 8 Guided Builds &amp; Module 9 Capstone Assignment
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white mt-2 tracking-tight">
-              Five real-world websites you build from brief to deployment
+              Four 6-stage client builds plus your Personal Portfolio Assignment
             </h2>
           </div>
           <button
             type="button"
-            onClick={onOpenProjects}
+            onClick={() => onOpenLesson('les-8-1')}
             className="inline-flex items-center gap-2 text-sm font-medium text-[#E8C276] hover:text-white transition-colors cursor-pointer shrink-0"
           >
-            Open Project Lab
+            Enter Module 8 Workshops
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -361,7 +359,9 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div className="max-w-2xl space-y-2.5">
                   <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E8C276]">
-                    Project 0{activeProject.order} · {activeProject.level}
+                    {activeProject.order === 5
+                      ? 'Module 9 · Student Capstone Practice Assignment'
+                      : `Module 8 · Guided Build 0${activeProject.order} · ${activeProject.level}`}
                   </p>
                   <h3 className="font-display text-2xl sm:text-4xl font-semibold text-white tracking-tight">
                     {activeProject.title}
@@ -374,10 +374,10 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                 <div className="shrink-0">
                   <button
                     type="button"
-                    onClick={onOpenProjects}
+                    onClick={() => onOpenLesson(activeProject.lessonId || 'les-8-1')}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs sm:text-sm px-5 py-3 cursor-pointer transition-colors"
                   >
-                    Inspect Prompts &amp; Checklist
+                    {activeProject.order === 5 ? 'Open Portfolio Assignment' : 'Open 6-Stage Build Workshop'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -552,7 +552,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
           One payment. Lifetime mastery.
         </h2>
         <p className="text-base text-slate-300 mt-4 max-w-2xl mx-auto leading-relaxed">
-          Start free right after signing in to explore Module 0 &amp; Module 1. Upgrade anytime to unlock all 8 modules, 5 client builds, and lifetime curriculum updates.
+          Start free right after signing in to explore Module 0 &amp; Module 1. Upgrade anytime to unlock all 9 modules, 4 deep 6-stage client builds, your Capstone Portfolio Assignment, and lifetime curriculum updates.
         </p>
 
         <div className="mt-10 rounded-2xl border border-[#D9AE5F]/30 bg-[#0D1119] p-8 sm:p-10 max-w-2xl mx-auto">

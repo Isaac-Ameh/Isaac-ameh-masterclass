@@ -227,8 +227,8 @@ const ApiLifecycleDiagram: React.FC = () => {
     },
     POST: {
       meaning: 'Create a new record or run a protected action',
-      example: 'POST /api/coupons/validate  { "code": "JERRYFX" }',
-      result: '200 OK — Server confirms ₦25,000 -> ₦10,000 discount',
+      example: 'POST /api/coupons/validate  { "code": "WELCOME20" }',
+      result: '200 OK — Server verifies discount code and returns updated Naira total',
     },
     PUT: {
       meaning: 'Update an existing record on the server',
@@ -284,7 +284,7 @@ const DatabaseRelationsDiagram: React.FC = () => {
     },
     coupons: {
       cols: ['id (PK)', 'code (UNIQUE)', 'discount_type', 'value', 'max_uses', 'used_count'],
-      note: 'Stores admin discount codes like JERRYFX so checkout math happens on the server.',
+      note: 'Stores admin discount codes securely so checkout math always happens on the server.',
     },
     payments: {
       cols: ['id (PK)', 'reference (UNIQUE)', 'user_id (FK -> users)', 'coupon_code', 'amount_ngn', 'status'],

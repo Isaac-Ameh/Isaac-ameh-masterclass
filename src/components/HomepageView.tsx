@@ -145,7 +145,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
 
           {!user && (
             <p className="hero-caption mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">
-              Free student sign-in unlocks Module 0 &amp; Module 1 · Coupon JERRYFX drops ₦25,000 → ₦10,000
+              Free student sign-in unlocks Module 0 &amp; Module 1 · Full lifetime access available anytime
             </p>
           )}
         </div>
@@ -159,7 +159,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
               { value: '100% Tool-Matched Videos', label: 'Zero Repeats · Live Verified' },
               {
                 value: `₦${baseFee.toLocaleString('en-NG')}`,
-                label: 'Standard · Coupon Eligible (₦10k)',
+                label: 'One-Time Lifetime Access',
               },
             ].map((stat, idx) => (
               <div key={stat.label} className={idx > 0 ? 'pt-3 lg:pt-0 lg:pl-6' : ''}>
@@ -508,7 +508,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
               Are AI-built websites actually good enough for paying clients?
             </h2>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Straightforward answers about quality, speed, client value, Supabase &amp; Clerk setup, and how instructor discount coupons work.
+              Straightforward answers about quality, speed, client value, Supabase &amp; Clerk setup, and lifetime enrolment.
             </p>
           </div>
 
@@ -571,10 +571,10 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
             <div className="text-center sm:text-right space-y-1">
               <p className="inline-flex items-center gap-1.5 font-mono text-xs text-[#E8C276]">
                 <Tag className="w-3.5 h-3.5" />
-                Instructor Coupon Supported
+                One-Time Lifetime Access
               </p>
-              <p className="text-xs text-slate-400 max-w-[230px]">
-                Have an instructor coupon like <span className="font-mono font-semibold text-[#E8C276]">JERRYFX</span>? Apply it at checkout to drop the fee to ₦10,000.
+              <p className="text-xs text-slate-400 max-w-[240px]">
+                No monthly subscriptions. Verified securely via Paystack, with optional promo code support at checkout.
               </p>
             </div>
           </div>
@@ -596,7 +596,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
                   onClick={onOpenCheckout}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm px-7 py-3.5 cursor-pointer"
                 >
-                  Enrol / Apply Coupon
+                  Enrol for Full Access
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button

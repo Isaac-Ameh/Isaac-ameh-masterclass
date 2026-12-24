@@ -137,7 +137,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                 className="inline-flex items-center gap-2 rounded-xl border border-[#D9AE5F]/50 bg-[#D9AE5F]/10 hover:bg-[#D9AE5F]/20 text-[#E8C276] font-semibold text-sm px-5 py-3 cursor-pointer"
               >
                 <ArrowUpRight className="w-4 h-4" />
-                Upgrade / Apply Coupon
+                Unlock Full Access
               </button>
             )}
           </div>
@@ -195,7 +195,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
             <p className="text-xs text-slate-400 leading-relaxed">
               {user.hasPremiumAccess
                 ? 'All 9 modules, 4 deep 6-stage client builds, and your Capstone Portfolio Assignment are unlocked.'
-                : 'Module 0 & Module 1 are open. Enrol anytime—apply an instructor coupon at checkout for ₦10,000.'}
+                : 'Module 0 & Module 1 are open. Upgrade anytime for lifetime access to all 9 modules and guided builds.'}
             </p>
           </div>
         </div>

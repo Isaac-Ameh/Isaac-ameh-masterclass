@@ -21,7 +21,7 @@ export const DEFAULT_PRICING: CoursePricing = {
   currency: 'NGN',
   standardPriceNgn: 25000,
   introductoryPriceNgn: 10000,
-  introductoryOfferLabel: 'JERRYFX Launch Coupon (₦10,000)',
+  introductoryOfferLabel: 'Special Offer',
   introductoryOfferActive: false,
   paystackEnabled: true,
 };
@@ -85,10 +85,10 @@ export const INITIAL_FAQS: FaqItem[] = [
   },
   {
     id: 'faq-7',
-    category: 'Pricing & Coupons',
-    question: 'How do discount coupons like JERRYFX and the ₦10,000 rate work?',
+    category: 'Pricing & Enrolment',
+    question: 'How does enrolment, lifetime access, and Paystack checkout work?',
     answer:
-      'The standard masterclass enrolment fee is ₦25,000 (one-time payment via Paystack). When you apply an active instructor coupon such as JERRYFX inside the checkout window before paying, the server verifies the code automatically and drops the total from ₦25,000 to ₦10,000.',
+      'The standard masterclass enrolment fee is ₦25,000 as a one-time payment via Paystack—there are no monthly subscriptions. Once your payment is verified on the server, all 9 modules, 4 guided client builds, your Capstone Portfolio Assignment, and future curriculum updates unlock permanently. If you have a private promo code from the instructor, you can apply it directly at checkout.',
   },
   {
     id: 'faq-8',
@@ -789,7 +789,7 @@ export const INITIAL_MODULES: Module[] = [
         ],
         content: {
           summary:
-            'Whenever a student applies a ₦10,000 coupon, checks out via Paystack, or opens a locked module, an API carries the message from React to Express, which validates identity, checks permissions, and queries PostgreSQL safely.',
+            'Whenever a student applies a promo coupon, checks out via Paystack, or opens a locked module, an API carries the message from React to Express, which validates identity, checks permissions, and queries PostgreSQL safely.',
           philosophy: {
             whatItIs:
               'An API is the structured contract between screens and servers. Express is the Node.js server handling API routes. PostgreSQL is a relational SQL database storing structured tables.',
@@ -1603,16 +1603,16 @@ export const INITIAL_MODULES: Module[] = [
         ],
         content: {
           summary:
-            'Look at how Isaac Ameh Masterclass itself is engineered: visitors inspect the public landing page, must sign in before opening any lesson, can apply a verified coupon code (`₦25,000` → `₦10,000`), and only unlock premium modules after the backend confirms payment directly with Paystack.',
+            'Look at how Isaac Ameh Masterclass itself is engineered: visitors inspect the public landing page, must sign in before opening any lesson, can apply a verified promo code at checkout, and only unlock premium modules after the backend confirms payment directly with Paystack.',
           keyConcepts: [
             { term: 'Server-Enforced Paywall', definition: 'Withholding locked lesson text inside the API response itself instead of blurring it in CSS.' },
-            { term: 'Coupon Usage Integrity', definition: 'Tracking max redemptions and expiry dates on the server so a 1-use ₦10,000 coupon cannot be shared indefinitely.' },
+            { term: 'Coupon Usage Integrity', definition: 'Tracking max redemptions and expiry dates on the server so a single-use discount coupon cannot be shared indefinitely.' },
           ],
           diagramType: 'auth-flow',
           knowledgeChecks: [
             {
               id: 'kc-6-2',
-              question: 'Where should a ₦10,000 discount coupon be validated and applied before sending the amount to Paystack?',
+              question: 'Where should a discount coupon be validated and applied before sending the final amount to Paystack?',
               options: [
                 'Inside the browser JavaScript state before calling Paystack',
                 'Strictly on the backend server, which checks expiry, usage limits, and calculates the exact kobo amount',

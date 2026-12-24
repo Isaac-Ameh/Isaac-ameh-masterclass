@@ -61,8 +61,10 @@ interface PersistedState {
   claimedAdminEmail?: string;
 }
 
-const CURRENT_SCHEMA_VERSION = 4;
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const CURRENT_SCHEMA_VERSION = 5;
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'isaac-ameh-data')
+  : path.resolve(process.cwd(), '.data');
 const STORE_FILE = path.join(DATA_DIR, 'academy-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
@@ -200,13 +202,21 @@ class AcademyStore {
               ? filteredCoupons
               : [...structuredClone(INITIAL_COUPONS), ...filteredCoupons];
 
+            const sanitizedPricing = { ...DEFAULT_PRICING, ...parsed.pricing };
+            if (
+              typeof sanitizedPricing.introductoryOfferLabel === 'string' &&
+              sanitizedPricing.introductoryOfferLabel.toUpperCase().includes('JERRYFX')
+            ) {
+              sanitizedPricing.introductoryOfferLabel = DEFAULT_PRICING.introductoryOfferLabel;
+            }
+
             const upgraded: PersistedState = {
               ...this.createDefaultState(),
               users: normalizedUsers,
               payments: Array.isArray(parsed.payments) ? parsed.payments : [],
               coupons: mergedCoupons,
               couponUsageLogs: normalizedLogs,
-              pricing: { ...DEFAULT_PRICING, ...parsed.pricing },
+              pricing: sanitizedPricing,
               ...(parsed.claimedAdminHash ? { claimedAdminHash: parsed.claimedAdminHash } : {}),
               ...(parsed.claimedAdminSalt ? { claimedAdminSalt: parsed.claimedAdminSalt } : {}),
               ...(parsed.claimedAdminEmail ? { claimedAdminEmail: parsed.claimedAdminEmail } : {}),

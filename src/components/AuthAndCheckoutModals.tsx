@@ -500,7 +500,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 type="text"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                placeholder="Have an instructor coupon? e.g. JERRYFX"
+                placeholder="Promo or coupon code (optional)"
                 className="w-full rounded-lg border border-white/15 bg-[#0D1119] pl-9 pr-3 py-2.5 font-mono text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
               />
             </div>

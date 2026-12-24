@@ -245,12 +245,12 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
                   onClick={onOpenCheckout}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm px-6 py-3.5 cursor-pointer"
                 >
-                  Unlock Full Masterclass (Coupon Eligible)
+                  Unlock Full Masterclass
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
               <p className="font-mono text-xs text-slate-400">
-                Standard ₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')} · Apply instructor coupon at checkout for ₦10,000 founding rate
+                One-time lifetime payment of ₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')} via Paystack · Promo codes accepted at checkout
               </p>
             </div>
           ) : (

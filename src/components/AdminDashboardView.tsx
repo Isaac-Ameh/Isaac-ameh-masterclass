@@ -61,7 +61,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     currency: 'NGN',
     standardPriceNgn: 25000,
     introductoryPriceNgn: 10000,
-    introductoryOfferLabel: 'JERRYFX Launch Coupon (₦10,000)',
+    introductoryOfferLabel: 'Special Offer',
     introductoryOfferActive: false,
     paystackEnabled: true,
   });

@@ -395,6 +395,95 @@
 }
 
 /* ============================================================================
+   ARCHIVAL CERTIFICATE CANVAS & CLEAN LANDSCAPE PDF PRINT STYLES
+   ============================================================================ */
+[data-theme="light"] .certificate-canvas {
+  background-color: #07090d !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(217, 174, 95, 0.6) !important;
+}
+
+[data-theme="light"] .certificate-canvas .bg-\[\#0D1119\]\/90 {
+  background-color: rgba(13, 17, 25, 0.92) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .certificate-canvas .border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-white {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-slate-500 {
+  color: #64748b !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-\[\#F3D89B\] {
+  color: #f3d89b !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-\[\#E8C276\],
+[data-theme="light"] .certificate-canvas .text-\[\#D9AE5F\] {
+  color: #e8c276 !important;
+}
+
+[data-theme="light"] .certificate-canvas .text-emerald-300,
+[data-theme="light"] .certificate-canvas .text-emerald-400 {
+  color: #6ee7b7 !important;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #07090d !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-certificate,
+  #printable-certificate * {
+    visibility: visible;
+  }
+
+  #printable-certificate {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ============================================================================
    MOTION & KEYFRAMES
    ============================================================================ */
 @keyframes signalPulse {

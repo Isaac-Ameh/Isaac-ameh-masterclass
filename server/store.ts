@@ -12,6 +12,8 @@ import {
   MASTERCLASS_NAME,
 } from '../src/data/courseSeed.ts';
 import type {
+  CertificateEligibility,
+  CertificateRecord,
   Coupon,
   CouponUsageLog,
   CouponValidationResult,
@@ -56,12 +58,30 @@ interface PersistedState {
   couponUsageLogs: CouponUsageLog[];
   users: StoredUser[];
   payments: PaymentRecord[];
+  certificates: CertificateRecord[];
   claimedAdminHash?: string;
   claimedAdminSalt?: string;
   claimedAdminEmail?: string;
 }
 
-const CURRENT_SCHEMA_VERSION = 5;
+const CURRENT_SCHEMA_VERSION = 6;
+
+const CERTIFIED_SKILLS = [
+  'Web Architecture & Client Discovery',
+  'AI Ideation & Surgical Prompt Engineering',
+  'UI/UX Hierarchy & Design with Google Stitch',
+  'Full-Stack Building with Google AI Studio',
+  'Supabase PostgreSQL, Clerk Auth & Paystack',
+  'GitHub Version Control, Resend & Deployment',
+];
+
+const CERTIFIED_PROJECTS = [
+  'Barbing Salon Booking Website',
+  'Modern Restaurant & Reservations',
+  'Private School Admissions & CMS',
+  'Client Management Web App',
+  'Deployed Personal Portfolio',
+];
 const DATA_DIR = process.env.VERCEL
   ? path.join('/tmp', 'isaac-ameh-data')
   : path.resolve(process.cwd(), '.data');
@@ -166,6 +186,7 @@ class AcademyStore {
       couponUsageLogs: [],
       users: [],
       payments: [],
+      certificates: [],
     };
   }
 
@@ -190,8 +211,11 @@ class AcademyStore {
           const normalizedLogs: CouponUsageLog[] = Array.isArray(parsed.couponUsageLogs)
             ? parsed.couponUsageLogs
             : [];
+          const normalizedCertificates: CertificateRecord[] = Array.isArray(parsed.certificates)
+            ? parsed.certificates
+            : [];
 
-          // Upgrade seamlessly to v4 preserving users, claimed instructor credentials, custom coupons, payments, and pricing while activating JERRYFX
+          // Upgrade seamlessly to v6 preserving users, claimed instructor credentials, coupons, payments, certificates, and pricing while refreshing lesson-matched videos
           if ((parsed.schemaVersion ?? 1) < CURRENT_SCHEMA_VERSION) {
             const existingCoupons = Array.isArray(parsed.coupons) ? [...parsed.coupons] : [];
             const filteredCoupons = existingCoupons.filter(
@@ -214,6 +238,7 @@ class AcademyStore {
               ...this.createDefaultState(),
               users: normalizedUsers,
               payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+              certificates: normalizedCertificates,
               coupons: mergedCoupons,
               couponUsageLogs: normalizedLogs,
               pricing: sanitizedPricing,
@@ -228,6 +253,7 @@ class AcademyStore {
             ...(parsed as PersistedState),
             users: normalizedUsers,
             couponUsageLogs: normalizedLogs,
+            certificates: normalizedCertificates,
           };
         }
       }
@@ -589,6 +615,7 @@ class AcademyStore {
     }
     user.lastLessonId = lessonId;
     this.saveState();
+    this.evaluateAndIssueCertificate(user.id);
     return this.toPublicUser(user);
   }
 
@@ -690,7 +717,169 @@ class AcademyStore {
     };
     user.lastLessonId = lessonId;
     this.saveState();
+    this.evaluateAndIssueCertificate(user.id);
     return this.toPublicUser(user);
+  }
+
+  // ---- CERTIFICATE OF COMPLETION ENGINE (100% LESSONS + PORTFOLIO URL GATE) ----
+
+  private isValidHttpUrl(raw?: string): boolean {
+    if (!raw || typeof raw !== 'string') return false;
+    try {
+      const u = new URL(raw.trim());
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }
+
+  private getPortfolioLessonId(): string {
+    for (const mod of this.state.modules) {
+      for (const les of mod.lessons) {
+        if (les.content?.workshop?.isStudentAssignment || les.id === 'les-9-1') {
+          return les.id;
+        }
+      }
+    }
+    return 'les-9-1';
+  }
+
+  public getCertificateEligibility(userId: string): CertificateEligibility {
+    const user = this.state.users.find((u) => u.id === userId);
+    const allLessonIds = this.state.modules.flatMap((m) => m.lessons.map((l) => l.id));
+    const totalLessonsCount = allLessonIds.length;
+
+    if (!user) {
+      return {
+        eligible: false,
+        hasPremiumAccess: false,
+        completedLessonsCount: 0,
+        totalLessonsCount,
+        allLessonsCompleted: false,
+        portfolioUrl: '',
+        hasPortfolioUrl: false,
+      };
+    }
+
+    const completedSet = new Set(user.completedLessonIds || []);
+    const completedLessonsCount = allLessonIds.filter((id) => completedSet.has(id)).length;
+    const allLessonsCompleted = totalLessonsCount > 0 && completedLessonsCount >= totalLessonsCount;
+
+    const portfolioLessonId = this.getPortfolioLessonId();
+    const rawPortfolioUrl = user.workshopSubmissions?.[portfolioLessonId]?.liveUrl?.trim() || '';
+    const hasPortfolioUrl = this.isValidHttpUrl(rawPortfolioUrl);
+    const hasPremiumAccess = Boolean(user.hasPremiumAccess || user.role === 'admin');
+
+    return {
+      eligible: hasPremiumAccess && allLessonsCompleted && hasPortfolioUrl,
+      hasPremiumAccess,
+      completedLessonsCount,
+      totalLessonsCount,
+      allLessonsCompleted,
+      portfolioUrl: hasPortfolioUrl ? rawPortfolioUrl : '',
+      hasPortfolioUrl,
+    };
+  }
+
+  public evaluateAndIssueCertificate(
+    userId: string,
+    options?: { recipientName?: string; forceIssue?: boolean; portfolioUrl?: string },
+  ): CertificateRecord | null {
+    const user = this.state.users.find((u) => u.id === userId);
+    if (!user) return null;
+
+    if (!Array.isArray(this.state.certificates)) {
+      this.state.certificates = [];
+    }
+
+    const eligibility = this.getCertificateEligibility(userId);
+    const existing = this.state.certificates.find((c) => c.userId === userId);
+    const cleanPortfolioUrl =
+      options?.portfolioUrl && this.isValidHttpUrl(options.portfolioUrl)
+        ? options.portfolioUrl.trim().slice(0, 300)
+        : eligibility.portfolioUrl;
+
+    if (existing) {
+      let changed = false;
+      if (cleanPortfolioUrl && existing.portfolioUrl !== cleanPortfolioUrl) {
+        existing.portfolioUrl = cleanPortfolioUrl;
+        changed = true;
+      }
+      if (options?.recipientName && options.recipientName.trim().length >= 2) {
+        existing.recipientName = options.recipientName.trim().slice(0, 100);
+        changed = true;
+      }
+      if (changed) {
+        this.saveState();
+      }
+      return { ...existing };
+    }
+
+    if (!eligibility.eligible && !options?.forceIssue) {
+      return null;
+    }
+
+    const year = new Date().getFullYear();
+    let certificateCode = `IAM-${year}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    while (this.state.certificates.some((c) => c.certificateCode === certificateCode)) {
+      certificateCode = `IAM-${year}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    }
+
+    const created: CertificateRecord = {
+      id: `cert_${crypto.randomUUID().slice(0, 10)}`,
+      certificateCode,
+      userId: user.id,
+      recipientName:
+        options?.recipientName && options.recipientName.trim().length >= 2
+          ? options.recipientName.trim().slice(0, 100)
+          : user.name,
+      courseTitle: this.state.courseTitle,
+      instructorName: this.state.instructorName,
+      portfolioUrl: cleanPortfolioUrl,
+      completedLessonsCount: eligibility.completedLessonsCount,
+      totalLessonsCount: eligibility.totalLessonsCount,
+      skillsLearned: [...CERTIFIED_SKILLS],
+      projectsCompleted: [...CERTIFIED_PROJECTS],
+      issuedAt: new Date().toISOString(),
+      revoked: false,
+    };
+
+    this.state.certificates.unshift(created);
+    this.saveState();
+    return { ...created };
+  }
+
+  public getCertificateStatusForUser(userId: string): {
+    eligibility: CertificateEligibility;
+    certificate: CertificateRecord | null;
+  } {
+    const eligibility = this.getCertificateEligibility(userId);
+    const certificate = this.evaluateAndIssueCertificate(userId);
+    return { eligibility, certificate };
+  }
+
+  public verifyCertificateByCode(rawCode: string): CertificateRecord | null {
+    const clean = rawCode.trim().toUpperCase();
+    if (!clean || clean.length < 6 || clean.length > 40) return null;
+    const found = (this.state.certificates || []).find(
+      (c) => c.certificateCode.toUpperCase() === clean,
+    );
+    return found ? { ...found } : null;
+  }
+
+  public setCertificateRevokeStatus(
+    certificateId: string,
+    revoked: boolean,
+    revokedReason?: string,
+  ): CertificateRecord | null {
+    const cert = (this.state.certificates || []).find((c) => c.id === certificateId);
+    if (!cert) return null;
+    cert.revoked = Boolean(revoked);
+    cert.revokedReason = revoked
+      ? (revokedReason || 'Revoked by instructor').trim().slice(0, 200)
+      : undefined;
+    this.saveState();
+    return { ...cert };
   }
 
   private findLessonRaw(lessonId: string): Lesson | null {
@@ -962,6 +1151,7 @@ class AcademyStore {
       couponUsageLogs: structuredClone(this.state.couponUsageLogs || []),
       students: this.state.users.map((u) => this.toPublicUser(u)),
       payments: structuredClone(this.state.payments),
+      certificates: structuredClone(this.state.certificates || []),
     };
   }
 
@@ -1094,7 +1284,14 @@ class AcademyStore {
 
   public upsertVideo(
     moduleId: string,
-    payload: { id?: string; title: string; creator: string; youtubeUrl: string; whatYouWillLearn: string },
+    payload: {
+      id?: string;
+      lessonId?: string;
+      title: string;
+      creator: string;
+      youtubeUrl: string;
+      whatYouWillLearn: string;
+    },
   ) {
     const mod = this.state.modules.find((m) => m.id === moduleId);
     if (!mod) throw new Error('Module not found.');
@@ -1102,10 +1299,15 @@ class AcademyStore {
     if (!videoId) {
       throw new Error('Please provide a valid YouTube watch or youtu.be video URL.');
     }
+    const cleanLessonId =
+      payload.lessonId && mod.lessons.some((l) => l.id === payload.lessonId)
+        ? payload.lessonId
+        : undefined;
 
     if (payload.id) {
       const existing = mod.videos.find((v) => v.id === payload.id);
       if (existing) {
+        existing.lessonId = cleanLessonId;
         existing.title = payload.title;
         existing.creator = payload.creator;
         existing.youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
@@ -1120,6 +1322,7 @@ class AcademyStore {
     const created = {
       id: `vid-${crypto.randomUUID().slice(0, 8)}`,
       moduleId,
+      ...(cleanLessonId ? { lessonId: cleanLessonId } : {}),
       title: payload.title,
       creator: payload.creator,
       youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`,

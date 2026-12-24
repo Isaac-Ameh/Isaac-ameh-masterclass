@@ -556,24 +556,31 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
                 <OfficialDocsStrip docs={lesson.content.officialDocs} />
               )}
 
-              {/* Verified YouTube Module References */}
-              {activeModule && activeModule.videos.length > 0 && (
-                <section className="space-y-4 pt-4 border-t border-white/10">
-                  <div>
-                    <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#D9AE5F]">
-                      Verified Video Companions · {activeModule.code}
-                    </p>
-                    <h2 className="font-display text-xl font-semibold text-white mt-1">
-                      Watch deeper walkthroughs from trusted educators
-                    </h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {activeModule.videos.map((v) => (
-                      <YouTubeResourceCard key={v.id} video={v} />
-                    ))}
-                  </div>
-                </section>
-              )}
+              {/* Verified YouTube Lesson-Matched Video Companions */}
+              {activeModule &&
+                (() => {
+                  const lessonVideos = activeModule.videos.filter(
+                    (v) => !v.lessonId || v.lessonId === lesson.id,
+                  );
+                  if (lessonVideos.length === 0) return null;
+                  return (
+                    <section className="space-y-4 pt-4 border-t border-white/10">
+                      <div>
+                        <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#D9AE5F]">
+                          Verified Video Companions · Matched to This Lesson
+                        </p>
+                        <h2 className="font-display text-xl font-semibold text-white mt-1">
+                          Watch walkthroughs on this exact topic
+                        </h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {lessonVideos.map((v) => (
+                          <YouTubeResourceCard key={v.id} video={v} />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })()}
 
               {/* Key Takeaways */}
               {lesson.content.takeaways && lesson.content.takeaways.length > 0 && (

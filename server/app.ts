@@ -255,6 +255,54 @@ export function createApiApp(): Express {
     }
   });
 
+  // ---- CERTIFICATE OF COMPLETION & PUBLIC VERIFICATION ROUTES ----
+
+  app.get('/api/certificates/me', requireAuth, (req: AuthedRequest, res: Response) => {
+    const status = academyStore.getCertificateStatusForUser(req.user!.id);
+    res.json(status);
+  });
+
+  app.post('/api/certificates/claim', requireAuth, (req: AuthedRequest, res: Response) => {
+    const recipientName =
+      typeof req.body?.recipientName === 'string' ? req.body.recipientName.trim() : undefined;
+    if (recipientName !== undefined && (recipientName.length < 2 || recipientName.length > 100)) {
+      res.status(400).json({ error: 'Display name on certificate must be 2–100 characters.' });
+      return;
+    }
+    const eligibility = academyStore.getCertificateEligibility(req.user!.id);
+    if (!eligibility.eligible) {
+      res.status(403).json({
+        error:
+          'Complete 100% of lessons and submit your live Portfolio URL in Module 9 to unlock your Certificate of Completion.',
+        eligibility,
+      });
+      return;
+    }
+    const certificate = academyStore.evaluateAndIssueCertificate(req.user!.id, { recipientName });
+    res.json({ eligibility, certificate });
+  });
+
+  // Public verification route — zero authentication required so clients/employers can verify
+  app.get('/api/certificates/verify/:code', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').trim();
+    if (!code || !/^[a-zA-Z0-9-]{6,40}$/.test(code)) {
+      res.status(400).json({ error: 'Please enter a valid Certificate Verification ID (e.g. IAM-2026-XXXXXX).' });
+      return;
+    }
+    const cert = academyStore.verifyCertificateByCode(code);
+    if (!cert) {
+      res.status(404).json({
+        verified: false,
+        error: 'No certificate matches this Verification ID.',
+      });
+      return;
+    }
+    res.json({
+      verified: !cert.revoked,
+      certificate: cert,
+    });
+  });
+
   // ---- SERVER-AUTHORITATIVE COUPON & PAYSTACK PAYMENT ROUTES ----
 
   app.post('/api/coupons/validate', (req: AuthedRequest, res: Response) => {
@@ -679,7 +727,7 @@ export function createApiApp(): Express {
 
   app.post('/api/admin/modules/:moduleId/videos', requireAdmin, (req: AuthedRequest, res: Response) => {
     const moduleId = String(req.params.moduleId || '');
-    const { id, title, creator, youtubeUrl, whatYouWillLearn } = req.body ?? {};
+    const { id, lessonId, title, creator, youtubeUrl, whatYouWillLearn } = req.body ?? {};
     if (typeof title !== 'string' || !title.trim() || typeof youtubeUrl !== 'string' || !youtubeUrl.trim()) {
       res.status(400).json({ error: 'Video title and valid YouTube URL are required.' });
       return;
@@ -687,6 +735,7 @@ export function createApiApp(): Express {
     try {
       const video = academyStore.upsertVideo(moduleId, {
         id: typeof id === 'string' && id ? id : undefined,
+        lessonId: typeof lessonId === 'string' && lessonId.trim() ? lessonId.trim() : undefined,
         title: title.trim().slice(0, 160),
         creator: typeof creator === 'string' && creator.trim() ? creator.trim().slice(0, 100) : 'YouTube Creator',
         youtubeUrl: youtubeUrl.trim(),
@@ -807,6 +856,39 @@ export function createApiApp(): Express {
     } catch (err) {
       res.status(404).json({ error: err instanceof Error ? err.message : 'Student not found.' });
     }
+  });
+
+  app.post('/api/admin/certificates/issue', requireAdmin, (req: AuthedRequest, res: Response) => {
+    const { userId, portfolioUrl, recipientName } = req.body ?? {};
+    if (typeof userId !== 'string' || !userId.trim()) {
+      res.status(400).json({ error: 'Student userId is required.' });
+      return;
+    }
+    const cert = academyStore.evaluateAndIssueCertificate(userId.trim(), {
+      forceIssue: true,
+      portfolioUrl: typeof portfolioUrl === 'string' ? portfolioUrl.trim() : undefined,
+      recipientName: typeof recipientName === 'string' ? recipientName.trim() : undefined,
+    });
+    if (!cert) {
+      res.status(404).json({ error: 'Student not found.' });
+      return;
+    }
+    res.status(201).json({ certificate: cert });
+  });
+
+  app.post('/api/admin/certificates/:certificateId/status', requireAdmin, (req: AuthedRequest, res: Response) => {
+    const certificateId = String(req.params.certificateId || '');
+    const { revoked, revokedReason } = req.body ?? {};
+    const cert = academyStore.setCertificateRevokeStatus(
+      certificateId,
+      Boolean(revoked),
+      typeof revokedReason === 'string' ? revokedReason : undefined,
+    );
+    if (!cert) {
+      res.status(404).json({ error: 'Certificate not found.' });
+      return;
+    }
+    res.json({ certificate: cert });
   });
 
   return app;

@@ -12,16 +12,23 @@ import {
   SignInGateView,
   type AuthMode,
 } from './components/AuthAndCheckoutModals';
+import { CertificateVerifyView } from './components/CertificateVerifyView';
 import { HomepageView } from './components/HomepageView';
 import { LessonReaderView } from './components/LessonReaderView';
 import { StudentDashboardView } from './components/StudentDashboardView';
 import { api, setAuthToken } from './lib/api';
 import type { PublicCourseData, UserProfile, WorkshopSubmission } from './types/course';
 
-type ViewKey = 'overview' | 'learn' | 'dashboard' | 'admin' | 'signin-gate';
+type ViewKey = 'overview' | 'learn' | 'dashboard' | 'admin' | 'signin-gate' | 'verify';
+
+function parseVerifyCodeFromPath(pathname: string): { isVerify: boolean; code: string } {
+  const match = pathname.match(/^\/verify(?:\/([^/]+))?\/?$/i);
+  if (!match) return { isVerify: false, code: '' };
+  return { isVerify: true, code: decodeURIComponent(match[1] || '').trim().toUpperCase() };
+}
 
 interface PendingIntent {
-  view: Exclude<ViewKey, 'overview' | 'signin-gate'>;
+  view: Exclude<ViewKey, 'overview' | 'signin-gate' | 'verify'>;
   lessonId?: string;
   label: string;
 }
@@ -33,7 +40,11 @@ export default function App() {
   const [envAdminConfigured, setEnvAdminConfigured] = useState(false);
   const [adminEmail, setAdminEmail] = useState('mularn622@gmail.com');
 
-  const [view, setView] = useState<ViewKey>('overview');
+  const initialVerify = parseVerifyCodeFromPath(
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
+  const [view, setView] = useState<ViewKey>(initialVerify.isVerify ? 'verify' : 'overview');
+  const [verifyCode, setVerifyCode] = useState<string>(initialVerify.code);
   const [activeLessonId, setActiveLessonId] = useState<string>('');
   const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
 
@@ -78,6 +89,40 @@ export default function App() {
     void loadCourseAndSession();
   }, [loadCourseAndSession]);
 
+  // Sync browser back/forward navigation for /verify/:code links
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseVerifyCodeFromPath(window.location.pathname);
+      if (parsed.isVerify) {
+        setVerifyCode(parsed.code);
+        setView('verify');
+      } else if (view === 'verify') {
+        setView('overview');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [view]);
+
+  const navigateToView = (nextView: ViewKey) => {
+    if (nextView !== 'verify' && window.location.pathname.toLowerCase().startsWith('/verify')) {
+      window.history.pushState({}, '', '/');
+    }
+    setView(nextView);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openVerifyPage = (code = '') => {
+    const clean = code.trim().toUpperCase();
+    setVerifyCode(clean);
+    const targetPath = clean ? `/verify/${encodeURIComponent(clean)}` : '/verify';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setView('verify');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Handle return from Paystack redirect (?paystack_ref=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -118,8 +163,7 @@ export default function App() {
     if (intent.lessonId) {
       setActiveLessonId(intent.lessonId);
     }
-    setView(intent.view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToView(intent.view);
   };
 
   const handleAuthSuccess = async (authedUser: UserProfile) => {
@@ -189,10 +233,7 @@ export default function App() {
     {
       key: 'overview',
       label: 'Overview',
-      action: () => {
-        setView('overview');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      },
+      action: () => navigateToView('overview'),
     },
     {
       key: 'learn',
@@ -218,10 +259,7 @@ export default function App() {
           {
             key: 'admin' as const,
             label: 'Admin',
-            action: () => {
-              setView('admin');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            },
+            action: () => navigateToView('admin'),
           },
         ]
       : []),
@@ -230,15 +268,12 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#07090D] text-slate-100 flex flex-col">
       {/* STRICT 3-ZONE DARK GLASS TOP BAR (Overview, Learn, Dashboard — Admin ONLY for mularn622@gmail.com) */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#07090D]/88 backdrop-blur-xl">
+      <header className="no-print sticky top-0 z-40 h-16 border-b border-white/10 bg-[#07090D]/88 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
-            onClick={() => {
-              setView('overview');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onClick={() => navigateToView('overview')}
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 whitespace-nowrap"
           >
             <span className="w-7 h-7 rounded-lg bg-[#D9AE5F] text-[#07090D] font-display font-bold text-sm flex items-center justify-center shrink-0">
@@ -333,7 +368,7 @@ export default function App() {
       </header>
 
       {/* Mobile Compact Nav (Mirrors exact authorized navItems) */}
-      <div className="md:hidden border-b border-white/10 bg-[#0A0D14] px-3 py-2 flex items-center justify-around text-xs">
+      <div className="no-print md:hidden border-b border-white/10 bg-[#0A0D14] px-3 py-2 flex items-center justify-around text-xs">
         {navItems.map((nav) => (
           <button
             key={nav.key}
@@ -429,10 +464,24 @@ export default function App() {
             user={user}
             onOpenLesson={(id) => {
               setActiveLessonId(id);
-              setView('learn');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              navigateToView('learn');
             }}
             onOpenCheckout={() => setCheckoutOpen(true)}
+            onOpenVerifyPage={(code) => openVerifyPage(code)}
+          />
+        )}
+
+        {view === 'verify' && (
+          <CertificateVerifyView
+            initialCode={verifyCode}
+            onBackToOverview={() => navigateToView('overview')}
+            onCodeChange={(code) => {
+              setVerifyCode(code);
+              const nextPath = code ? `/verify/${encodeURIComponent(code)}` : '/verify';
+              if (window.location.pathname !== nextPath) {
+                window.history.replaceState({}, '', nextPath);
+              }
+            }}
           />
         )}
 
@@ -448,7 +497,7 @@ export default function App() {
       </div>
 
       {/* Clean Editorial Footer (Zero public Admin button) */}
-      <footer className="border-t border-white/10 bg-[#05070B] py-10 px-4 sm:px-6 lg:px-8">
+      <footer className="no-print border-t border-white/10 bg-[#05070B] py-10 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <div className="flex items-center gap-2.5">
             <span className="w-6 h-6 rounded bg-[#D9AE5F] text-[#07090D] font-display font-bold text-xs flex items-center justify-center">
@@ -458,7 +507,15 @@ export default function App() {
             <span className="text-slate-600">·</span>
             <span>Building Professional Websites with AI</span>
           </div>
-          <div className="flex items-center gap-4 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => openVerifyPage('')}
+              className="text-slate-300 hover:text-[#E8C276] underline underline-offset-4 cursor-pointer transition-colors"
+            >
+              Verify Certificate
+            </button>
+            <span className="text-slate-600">·</span>
             <span className="inline-flex items-center gap-1.5 text-slate-400">
               <ShieldCheck className="w-3.5 h-3.5 text-[#D9AE5F]" />
               Server-verified Paystack &amp; Coupons

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Award,
   BadgeCheck,
   BookOpen,
   Check,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type {
+  CertificateRecord,
   Coupon,
   CouponUsageLog,
   CoursePricing,
@@ -57,6 +59,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
   const [students, setStudents] = useState<UserProfile[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [pricing, setPricing] = useState<CoursePricing>({
     currency: 'NGN',
     standardPriceNgn: 25000,
@@ -106,6 +109,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Video form + live oEmbed verifier state
   const [videoModuleId, setVideoModuleId] = useState('');
   const [videoForm, setVideoForm] = useState({
+    lessonId: '',
     youtubeUrl: '',
     title: '',
     creator: '',
@@ -147,6 +151,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setPrompts(data.promptLibrary);
       setStudents(data.students);
       setPayments(data.payments);
+      setCertificates(data.certificates || []);
       setPricing(data.pricing);
       if (data.modules.length > 0) {
         setSelectedModuleId((prev) => prev || data.modules[0].id);
@@ -252,12 +257,18 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     if (!videoModuleId) return;
     setError(null);
     try {
-      await api.saveVideo(videoModuleId, videoForm);
-      setVideoForm({ youtubeUrl: '', title: '', creator: '', whatYouWillLearn: '' });
+      await api.saveVideo(videoModuleId, {
+        lessonId: videoForm.lessonId || undefined,
+        youtubeUrl: videoForm.youtubeUrl,
+        title: videoForm.title,
+        creator: videoForm.creator,
+        whatYouWillLearn: videoForm.whatYouWillLearn,
+      });
+      setVideoForm({ lessonId: '', youtubeUrl: '', title: '', creator: '', whatYouWillLearn: '' });
       setYoutubeVerified(false);
       await loadOverview();
       await onCourseChanged();
-      flashNotice('Verified YouTube companion added to module.');
+      flashNotice('Verified YouTube companion added.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save video.');
     }
@@ -819,12 +830,33 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Target Module</label>
                     <select
                       value={videoModuleId}
-                      onChange={(e) => setVideoModuleId(e.target.value)}
+                      onChange={(e) => {
+                        setVideoModuleId(e.target.value);
+                        setVideoForm((prev) => ({ ...prev, lessonId: '' }));
+                      }}
                       className={inputClass}
                     >
                       {modules.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.code}: {m.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                      Target Lesson (Recommended)
+                    </label>
+                    <select
+                      value={videoForm.lessonId}
+                      onChange={(e) => setVideoForm({ ...videoForm, lessonId: e.target.value })}
+                      className={inputClass}
+                    >
+                      <option value="">All lessons in this module</option>
+                      {(modules.find((m) => m.id === videoModuleId)?.lessons || []).map((les) => (
+                        <option key={les.id} value={les.id}>
+                          {les.title}
                         </option>
                       ))}
                     </select>
@@ -914,26 +946,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <p className="text-xs text-slate-500">No videos attached yet.</p>
                       ) : (
                         <div className="space-y-2">
-                          {mod.videos.map((v) => (
-                            <div
-                              key={v.id}
-                              className="rounded-xl border border-white/10 bg-[#080B10] px-4 py-3 flex items-center justify-between gap-3"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-white truncate">{v.title}</p>
-                                <p className="font-mono text-[11px] text-slate-400">
-                                  {v.creator} · {v.videoId}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteVideo(mod.id, v.id)}
-                                className="p-2 rounded-lg text-rose-300 hover:bg-rose-950/40 cursor-pointer shrink-0"
+                          {mod.videos.map((v) => {
+                            const matchedLesson = mod.lessons.find((l) => l.id === v.lessonId);
+                            return (
+                              <div
+                                key={v.id}
+                                className="rounded-xl border border-white/10 bg-[#080B10] px-4 py-3 flex items-center justify-between gap-3"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ))}
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium text-white truncate">{v.title}</p>
+                                  <p className="font-mono text-[11px] text-slate-400 truncate">
+                                    {v.creator} · {v.videoId}
+                                    {matchedLesson ? ` · Lesson: ${matchedLesson.title}` : ' · All module lessons'}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteVideo(mod.id, v.id)}
+                                  className="p-2 rounded-lg text-rose-300 hover:bg-rose-950/40 cursor-pointer shrink-0"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -1303,6 +1339,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           ]),
                         );
                         const lastSeen = st.lastLoginAt || st.createdAt;
+                        const studentCert = certificates.find((c) => c.userId === st.id);
 
                         return (
                           <div
@@ -1337,18 +1374,73 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                   Coupons used: {studentCouponCodes.join(', ')}
                                 </p>
                               )}
+                              {studentCert && (
+                                <p className="font-mono text-[11px] text-emerald-300 flex flex-wrap items-center gap-1.5">
+                                  <Award className="w-3.5 h-3.5 text-[#D9AE5F] shrink-0" />
+                                  <span>
+                                    Certificate {studentCert.certificateCode}{' '}
+                                    {studentCert.revoked ? '(Revoked)' : '(Active)'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const url = `${window.location.origin}/verify/${studentCert.certificateCode}`;
+                                      navigator.clipboard?.writeText(url).catch(() => {});
+                                      flashNotice(`Copied verify link for ${studentCert.certificateCode}`);
+                                    }}
+                                    className="underline text-[#E8C276] hover:text-white cursor-pointer ml-1"
+                                  >
+                                    Copy verify link
+                                  </button>
+                                </p>
+                              )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStudentAccess(st)}
-                              className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
-                                st.hasPremiumAccess
-                                  ? 'border border-rose-400/35 text-rose-300 hover:bg-rose-950/40'
-                                  : 'bg-[#D9AE5F] text-[#07090D] hover:bg-[#E8C276]'
-                              }`}
-                            >
-                              {st.hasPremiumAccess ? 'Revoke Access' : 'Grant Premium'}
-                            </button>
+                            <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStudentAccess(st)}
+                                className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
+                                  st.hasPremiumAccess
+                                    ? 'border border-rose-400/35 text-rose-300 hover:bg-rose-950/40'
+                                    : 'bg-[#D9AE5F] text-[#07090D] hover:bg-[#E8C276]'
+                                }`}
+                              >
+                                {st.hasPremiumAccess ? 'Revoke Access' : 'Grant Premium'}
+                              </button>
+                              {studentCert ? (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await api.adminSetCertificateStatus(studentCert.id, {
+                                      revoked: !studentCert.revoked,
+                                    });
+                                    await loadOverview();
+                                    flashNotice(
+                                      studentCert.revoked
+                                        ? `Certificate ${studentCert.certificateCode} restored.`
+                                        : `Certificate ${studentCert.certificateCode} revoked.`,
+                                    );
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg border border-white/15 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer"
+                                >
+                                  {studentCert.revoked ? 'Restore Certificate' : 'Revoke Certificate'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await api.adminIssueCertificate({ userId: st.id });
+                                    await loadOverview();
+                                    flashNotice(
+                                      `Certificate ${res.certificate.certificateCode} issued to ${st.name}.`,
+                                    );
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg border border-[#D9AE5F]/40 text-[11px] font-medium text-[#E8C276] hover:bg-[#D9AE5F]/15 cursor-pointer"
+                                >
+                                  Issue Certificate
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })

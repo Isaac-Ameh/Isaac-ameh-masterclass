@@ -1,21 +1,30 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Award,
   BookOpen,
   CheckCircle2,
+  Circle,
   ExternalLink,
   Globe,
   Lock,
 } from 'lucide-react';
-import type { PublicCourseData, UserProfile } from '../types/course';
+import { api } from '../lib/api';
+import type {
+  CertificateEligibility,
+  CertificateRecord,
+  PublicCourseData,
+  UserProfile,
+} from '../types/course';
+import { CertificateShowcase } from './CertificateShowcase';
 
 interface StudentDashboardViewProps {
   course: PublicCourseData;
   user: UserProfile;
   onOpenLesson: (lessonId: string) => void;
   onOpenCheckout: () => void;
+  onOpenVerifyPage: (code: string) => void;
 }
 
 const WORKSHOP_META: {
@@ -79,6 +88,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
   user,
   onOpenLesson,
   onOpenCheckout,
+  onOpenVerifyPage,
 }) => {
   const allLessons = course.modules.flatMap((m) => m.lessons);
   const completedCount = user.completedLessonIds.length;
@@ -92,6 +102,40 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
 
   const workshopProgress = user.workshopProgress || {};
   const workshopSubmissions = user.workshopSubmissions || {};
+  const portfolioSubmissionUrl = workshopSubmissions['les-9-1']?.liveUrl || '';
+  const hasPortfolioUrl = isSafeHttpUrl(portfolioSubmissionUrl);
+
+  const [certLoading, setCertLoading] = useState(true);
+  const [certEligibility, setCertEligibility] = useState<CertificateEligibility | null>(null);
+  const [certificate, setCertificate] = useState<CertificateRecord | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCertLoading(true);
+    api
+      .getMyCertificate()
+      .then((res) => {
+        if (!cancelled) {
+          setCertEligibility(res.eligibility);
+          setCertificate(res.certificate);
+          setCertLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCertLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user.id, completedCount, portfolioSubmissionUrl, user.hasPremiumAccess]);
+
+  const handleUpdateCertificateName = async (nextName: string) => {
+    const res = await api.claimMyCertificate(nextName);
+    setCertEligibility(res.eligibility);
+    setCertificate(res.certificate);
+  };
 
   const totalWorkshopActionsDone = WORKSHOP_META.reduce(
     (acc, w) => acc + (workshopProgress[w.lessonId]?.length || 0),
@@ -199,6 +243,134 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Auto-Generated Certificate of Completion (100% Lessons + Portfolio URL Gate) */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D9AE5F]">
+                Verifiable Proof of Skills · Auto-Generated on Graduation
+              </p>
+              <h2 className="font-display text-2xl font-semibold text-white mt-0.5">
+                Certificate of Completion
+              </h2>
+            </div>
+            {certificate && !certificate.revoked && (
+              <span className="font-mono text-xs text-emerald-300 tabular-nums">
+                Issued · ID {certificate.certificateCode}
+              </span>
+            )}
+          </div>
+
+          {certLoading ? (
+            <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 font-mono text-xs text-slate-400">
+              Checking graduation progress...
+            </div>
+          ) : certificate && !certificate.revoked ? (
+            <CertificateShowcase
+              certificate={certificate}
+              onOpenVerifyPage={onOpenVerifyPage}
+              onUpdateRecipientName={handleUpdateCertificateName}
+            />
+          ) : (
+            <div className="rounded-2xl border border-[#D9AE5F]/30 bg-[#0D1119] p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1.5 max-w-2xl">
+                  <h3 className="font-display text-xl font-semibold text-white">
+                    Unlock Your Verifiable Certificate of Completion
+                  </h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Your certificate automatically generates with a public verification link (
+                    <span className="font-mono text-slate-300">/verify/IAM-...</span>) showing every skill learned and linking to your live portfolio once both graduation milestones below are complete.
+                  </p>
+                </div>
+                {!user.hasPremiumAccess && (
+                  <button
+                    type="button"
+                    onClick={onOpenCheckout}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-4 py-2.5 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Unlock Full Masterclass
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Requirement 1: 100% Lessons */}
+                <div className="rounded-xl border border-white/10 bg-[#0A0D14] p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+                        {certEligibility?.allLessonsCompleted || percent === 100 ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-slate-500 shrink-0" />
+                        )}
+                        1. Complete 100% of Masterclass Lessons
+                      </span>
+                      <span className="font-mono text-xs tabular-nums text-[#E8C276]">
+                        {completedCount}/{totalLessons} ({percent}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full bg-[#D9AE5F]" style={{ width: `${percent}%` }} />
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      Mark every lesson across Modules 0–9 complete as you finish each reading and build.
+                    </p>
+                  </div>
+                  {resumeLesson && percent < 100 && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLesson(resumeLesson.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E8C276] hover:text-white cursor-pointer"
+                    >
+                      Continue Next Lesson
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Requirement 2: Live Portfolio URL */}
+                <div className="rounded-xl border border-white/10 bg-[#0A0D14] p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+                        {hasPortfolioUrl ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-slate-500 shrink-0" />
+                        )}
+                        2. Submit Your Live Portfolio Website URL
+                      </span>
+                      <span
+                        className={`font-mono text-xs ${
+                          hasPortfolioUrl ? 'text-emerald-300' : 'text-slate-400'
+                        }`}
+                      >
+                        {hasPortfolioUrl ? 'Submitted' : 'Pending'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      {hasPortfolioUrl
+                        ? `Saved: ${portfolioSubmissionUrl}`
+                        : 'Deploy your Module 9 Capstone Portfolio website and save its live https:// link inside the Capstone Assignment workspace.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLesson('les-9-1')}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E8C276] hover:text-white cursor-pointer"
+                  >
+                    {hasPortfolioUrl ? 'Update Portfolio Submission' : 'Open Module 9 Portfolio Assignment'}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
 
         {/* 4 Guided Builds & Portfolio Assignment Tracker */}
         <section className="space-y-4">

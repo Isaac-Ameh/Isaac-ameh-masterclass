@@ -221,6 +221,7 @@ export interface LessonPreview {
 export interface VideoResource {
   id: string;
   moduleId: string;
+  lessonId?: string;
   title: string;
   creator: string;
   youtubeUrl: string;
@@ -355,6 +356,33 @@ export interface PaymentRecord {
   provider: 'paystack' | 'manual';
   note?: string;
   verifiedAt: string;
+}
+
+export interface CertificateRecord {
+  id: string;
+  certificateCode: string;
+  userId: string;
+  recipientName: string;
+  courseTitle: string;
+  instructorName: string;
+  portfolioUrl: string;
+  completedLessonsCount: number;
+  totalLessonsCount: number;
+  skillsLearned: string[];
+  projectsCompleted: string[];
+  issuedAt: string;
+  revoked?: boolean;
+  revokedReason?: string;
+}
+
+export interface CertificateEligibility {
+  eligible: boolean;
+  hasPremiumAccess: boolean;
+  completedLessonsCount: number;
+  totalLessonsCount: number;
+  allLessonsCompleted: boolean;
+  portfolioUrl: string;
+  hasPortfolioUrl: boolean;
 }
 
 export interface PublicCourseData {

@@ -1,4 +1,6 @@
 import type {
+  CertificateEligibility,
+  CertificateRecord,
   Coupon,
   CouponUsageLog,
   CouponValidationResult,
@@ -109,6 +111,25 @@ export const api = {
       body: JSON.stringify({ lessonId, ...payload }),
     }),
 
+  getMyCertificate: () =>
+    apiFetch<{ eligibility: CertificateEligibility; certificate: CertificateRecord | null }>(
+      '/api/certificates/me',
+    ),
+
+  claimMyCertificate: (recipientName?: string) =>
+    apiFetch<{ eligibility: CertificateEligibility; certificate: CertificateRecord | null }>(
+      '/api/certificates/claim',
+      {
+        method: 'POST',
+        body: JSON.stringify({ recipientName: recipientName || undefined }),
+      },
+    ),
+
+  verifyCertificate: (code: string) =>
+    apiFetch<{ verified: boolean; certificate: CertificateRecord }>(
+      `/api/certificates/verify/${encodeURIComponent(code.trim())}`,
+    ),
+
   validateCoupon: (code: string) =>
     apiFetch<{ coupon: CouponValidationResult }>('/api/coupons/validate', {
       method: 'POST',
@@ -147,6 +168,7 @@ export const api = {
       couponUsageLogs: CouponUsageLog[];
       students: UserProfile[];
       payments: PaymentRecord[];
+      certificates: CertificateRecord[];
     }>('/api/admin/overview'),
 
   updatePricing: (pricing: Partial<CoursePricing>) =>
@@ -220,7 +242,14 @@ export const api = {
 
   saveVideo: (
     moduleId: string,
-    payload: { id?: string; title: string; creator: string; youtubeUrl: string; whatYouWillLearn: string },
+    payload: {
+      id?: string;
+      lessonId?: string;
+      title: string;
+      creator: string;
+      youtubeUrl: string;
+      whatYouWillLearn: string;
+    },
   ) =>
     apiFetch<{ video: VideoResource }>(`/api/admin/modules/${encodeURIComponent(moduleId)}/videos`, {
       method: 'POST',
@@ -273,6 +302,21 @@ export const api = {
   updateStudentAccess: (userId: string, payload: { grant: boolean; amountNgn?: number; note?: string }) =>
     apiFetch<{ user: UserProfile; payment?: PaymentRecord }>(
       `/api/admin/students/${encodeURIComponent(userId)}/access`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  adminIssueCertificate: (payload: { userId: string; portfolioUrl?: string; recipientName?: string }) =>
+    apiFetch<{ certificate: CertificateRecord }>('/api/admin/certificates/issue', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  adminSetCertificateStatus: (certificateId: string, payload: { revoked: boolean; revokedReason?: string }) =>
+    apiFetch<{ certificate: CertificateRecord }>(
+      `/api/admin/certificates/${encodeURIComponent(certificateId)}/status`,
       {
         method: 'POST',
         body: JSON.stringify(payload),

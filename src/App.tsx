@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { LogOut, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowUpRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import {
   AuthModal,
@@ -41,6 +41,24 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('iam_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('iam_theme', theme);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const isAuthorizedInstructor = Boolean(
     user && user.role === 'admin' && user.email.toLowerCase() === adminEmail.toLowerCase(),
@@ -252,8 +270,28 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Account State */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Zone 3: Theme Toggle + Primary Action + Account State */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to Day Mode' : 'Switch to Dark Mode'}
+              title={theme === 'dark' ? 'Switch to Warm Ivory Day Mode' : 'Switch to Dark Mode'}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] hover:border-[#D9AE5F]/50 px-2.5 py-2 text-xs font-medium text-slate-300 hover:text-white transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-[#E8C276]" />
+                  <span className="hidden sm:inline">Day</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5 text-[#9A6B16]" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              )}
+            </button>
+
             {user ? (
               <>
                 {!user.hasPremiumAccess && (
@@ -262,8 +300,8 @@ export default function App() {
                     onClick={() => setCheckoutOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-3.5 py-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
                     Upgrade
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 )}
                 <span className="hidden sm:inline font-mono text-xs text-slate-300 max-w-[130px] truncate">

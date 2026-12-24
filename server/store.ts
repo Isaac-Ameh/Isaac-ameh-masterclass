@@ -13,6 +13,7 @@ import {
 } from '../src/data/courseSeed.ts';
 import type {
   Coupon,
+  CouponUsageLog,
   CouponValidationResult,
   CoursePricing,
   FaqItem,
@@ -52,6 +53,7 @@ interface PersistedState {
   promptLibrary: PromptTemplate[];
   faqs: FaqItem[];
   coupons: Coupon[];
+  couponUsageLogs: CouponUsageLog[];
   users: StoredUser[];
   payments: PaymentRecord[];
   claimedAdminHash?: string;
@@ -59,7 +61,7 @@ interface PersistedState {
   claimedAdminEmail?: string;
 }
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const STORE_FILE = path.join(DATA_DIR, 'academy-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -159,6 +161,7 @@ class AcademyStore {
       promptLibrary: structuredClone(INITIAL_PROMPT_LIBRARY),
       faqs: structuredClone(INITIAL_FAQS),
       coupons: structuredClone(INITIAL_COUPONS),
+      couponUsageLogs: [],
       users: [],
       payments: [],
     };
@@ -177,16 +180,32 @@ class AcademyStore {
                 projectChecklistProgress: u.projectChecklistProgress && typeof u.projectChecklistProgress === 'object' ? u.projectChecklistProgress : {},
                 workshopProgress: u.workshopProgress && typeof u.workshopProgress === 'object' ? u.workshopProgress : {},
                 workshopSubmissions: u.workshopSubmissions && typeof u.workshopSubmissions === 'object' ? u.workshopSubmissions : {},
+                lastLoginAt: u.lastLoginAt || u.createdAt,
+                loginCount: typeof u.loginCount === 'number' ? u.loginCount : 1,
               }))
             : [];
 
-          // Upgrade seamlessly to v3 preserving users, claimed instructor credentials, coupons, payments, and pricing
+          const normalizedLogs: CouponUsageLog[] = Array.isArray(parsed.couponUsageLogs)
+            ? parsed.couponUsageLogs
+            : [];
+
+          // Upgrade seamlessly to v4 preserving users, claimed instructor credentials, custom coupons, payments, and pricing while activating JERRYFX
           if ((parsed.schemaVersion ?? 1) < CURRENT_SCHEMA_VERSION) {
+            const existingCoupons = Array.isArray(parsed.coupons) ? [...parsed.coupons] : [];
+            const filteredCoupons = existingCoupons.filter(
+              (c) => !(c.id === 'cpn-founding-10k' && c.usedCount === 0),
+            );
+            const hasJerryfx = filteredCoupons.some((c) => c.code.toUpperCase() === 'JERRYFX');
+            const mergedCoupons = hasJerryfx
+              ? filteredCoupons
+              : [...structuredClone(INITIAL_COUPONS), ...filteredCoupons];
+
             const upgraded: PersistedState = {
               ...this.createDefaultState(),
               users: normalizedUsers,
               payments: Array.isArray(parsed.payments) ? parsed.payments : [],
-              coupons: Array.isArray(parsed.coupons) && parsed.coupons.length > 0 ? parsed.coupons : structuredClone(INITIAL_COUPONS),
+              coupons: mergedCoupons,
+              couponUsageLogs: normalizedLogs,
               pricing: { ...DEFAULT_PRICING, ...parsed.pricing },
               ...(parsed.claimedAdminHash ? { claimedAdminHash: parsed.claimedAdminHash } : {}),
               ...(parsed.claimedAdminSalt ? { claimedAdminSalt: parsed.claimedAdminSalt } : {}),
@@ -195,7 +214,11 @@ class AcademyStore {
             this.saveState(upgraded);
             return upgraded;
           }
-          return { ...(parsed as PersistedState), users: normalizedUsers };
+          return {
+            ...(parsed as PersistedState),
+            users: normalizedUsers,
+            couponUsageLogs: normalizedLogs,
+          };
         }
       }
     } catch (err) {
@@ -240,6 +263,7 @@ class AcademyStore {
     this.state.claimedAdminSalt = salt;
     this.state.claimedAdminEmail = cleanEmail;
 
+    const nowIso = new Date().toISOString();
     let adminUser = this.state.users.find((u) => u.email === cleanEmail);
     if (!adminUser) {
       adminUser = {
@@ -254,7 +278,9 @@ class AcademyStore {
         projectChecklistProgress: {},
         workshopProgress: {},
         workshopSubmissions: {},
-        createdAt: new Date().toISOString(),
+        lastLoginAt: nowIso,
+        loginCount: 1,
+        createdAt: nowIso,
         passwordHash: hash,
         passwordSalt: salt,
       };
@@ -265,6 +291,8 @@ class AcademyStore {
       adminUser.hasPremiumAccess = true;
       adminUser.passwordHash = hash;
       adminUser.passwordSalt = salt;
+      adminUser.lastLoginAt = nowIso;
+      adminUser.loginCount = (adminUser.loginCount ?? 0) + 1;
     }
 
     this.saveState();
@@ -299,6 +327,7 @@ class AcademyStore {
 
     if (!valid) return null;
 
+    const nowIso = new Date().toISOString();
     let adminUser = this.state.users.find((u) => u.email === INSTRUCTOR_ADMIN_EMAIL);
     if (!adminUser) {
       const { hash, salt } = hashPassword(crypto.randomBytes(24).toString('hex'));
@@ -314,15 +343,21 @@ class AcademyStore {
         projectChecklistProgress: {},
         workshopProgress: {},
         workshopSubmissions: {},
-        createdAt: new Date().toISOString(),
+        lastLoginAt: nowIso,
+        loginCount: 1,
+        createdAt: nowIso,
         passwordHash: hash,
         passwordSalt: salt,
       };
       this.state.users.push(adminUser);
       this.saveState();
-    } else if (adminUser.role !== 'admin') {
-      adminUser.role = 'admin';
-      adminUser.hasPremiumAccess = true;
+    } else {
+      if (adminUser.role !== 'admin') {
+        adminUser.role = 'admin';
+        adminUser.hasPremiumAccess = true;
+      }
+      adminUser.lastLoginAt = nowIso;
+      adminUser.loginCount = (adminUser.loginCount ?? 0) + 1;
       this.saveState();
     }
 
@@ -342,6 +377,7 @@ class AcademyStore {
       throw new Error('An account with this email already exists. Please sign in instead.');
     }
     const { hash, salt } = hashPassword(password);
+    const nowIso = new Date().toISOString();
     const user: StoredUser = {
       id: `usr_${crypto.randomUUID().slice(0, 10)}`,
       name: cleanName,
@@ -353,7 +389,9 @@ class AcademyStore {
       projectChecklistProgress: {},
       workshopProgress: {},
       workshopSubmissions: {},
-      createdAt: new Date().toISOString(),
+      lastLoginAt: nowIso,
+      loginCount: 1,
+      createdAt: nowIso,
       passwordHash: hash,
       passwordSalt: salt,
     };
@@ -381,6 +419,9 @@ class AcademyStore {
     if (!verifyPassword(password, user.passwordHash, user.passwordSalt)) {
       return null;
     }
+    user.lastLoginAt = new Date().toISOString();
+    user.loginCount = (user.loginCount ?? 0) + 1;
+    this.saveState();
     const token = this.createSession(user.id, user.role);
     return { user: this.toPublicUser(user), token };
   }
@@ -431,6 +472,8 @@ class AcademyStore {
       workshopProgress: structuredClone(u.workshopProgress || {}),
       workshopSubmissions: structuredClone(u.workshopSubmissions || {}),
       lastLessonId: u.lastLessonId,
+      lastLoginAt: u.lastLoginAt || u.createdAt,
+      loginCount: typeof u.loginCount === 'number' ? u.loginCount : 1,
       createdAt: u.createdAt,
     };
   }
@@ -767,6 +810,44 @@ class AcademyStore {
     return { ...created };
   }
 
+  public logCouponUsage(params: Omit<CouponUsageLog, 'id' | 'createdAt'>): CouponUsageLog {
+    if (!Array.isArray(this.state.couponUsageLogs)) {
+      this.state.couponUsageLogs = [];
+    }
+    const cleanCode = params.couponCode.trim().toUpperCase();
+    const now = Date.now();
+    // Deduplicate identical 'applied' checks from the same user within 60 seconds
+    if (params.status === 'applied') {
+      const recent = this.state.couponUsageLogs.find(
+        (entry) =>
+          entry.userId === params.userId &&
+          entry.couponCode === cleanCode &&
+          entry.status === 'applied' &&
+          now - new Date(entry.createdAt).getTime() < 60_000,
+      );
+      if (recent) return { ...recent };
+    }
+
+    const logEntry: CouponUsageLog = {
+      id: `clog_${crypto.randomUUID().slice(0, 10)}`,
+      couponCode: cleanCode,
+      userId: params.userId,
+      userName: params.userName,
+      userEmail: params.userEmail,
+      originalPriceNgn: params.originalPriceNgn,
+      finalPriceNgn: params.finalPriceNgn,
+      status: params.status,
+      createdAt: new Date(now).toISOString(),
+    };
+
+    this.state.couponUsageLogs.unshift(logEntry);
+    if (this.state.couponUsageLogs.length > 500) {
+      this.state.couponUsageLogs = this.state.couponUsageLogs.slice(0, 500);
+    }
+    this.saveState();
+    return { ...logEntry };
+  }
+
   public deleteCoupon(couponId: string): boolean {
     const before = this.state.coupons.length;
     this.state.coupons = this.state.coupons.filter((c) => c.id !== couponId);
@@ -829,7 +910,19 @@ class AcademyStore {
       ? `Paystack Verified · Coupon ${params.couponCode}`
       : `Paystack Ref: ${params.reference}`;
     this.state.payments.unshift(payment);
-    this.saveState();
+    if (params.couponCode) {
+      this.logCouponUsage({
+        couponCode: params.couponCode,
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        originalPriceNgn: payment.originalAmountNgn ?? this.getBaseCheckoutAmountNgn(),
+        finalPriceNgn: payment.amountNgn,
+        status: 'redeemed',
+      });
+    } else {
+      this.saveState();
+    }
     void syncRowToSupabase('payments', {
       id: payment.id,
       reference: payment.reference,
@@ -856,6 +949,7 @@ class AcademyStore {
       promptLibrary: structuredClone(this.state.promptLibrary),
       pricing: { ...this.state.pricing },
       coupons: structuredClone(this.state.coupons),
+      couponUsageLogs: structuredClone(this.state.couponUsageLogs || []),
       students: this.state.users.map((u) => this.toPublicUser(u)),
       payments: structuredClone(this.state.payments),
     };
@@ -1148,6 +1242,7 @@ class AcademyStore {
       projectChecklistProgress: {},
       workshopProgress: {},
       workshopSubmissions: {},
+      loginCount: 0,
       createdAt: new Date().toISOString(),
       passwordHash: hash,
       passwordSalt: salt,

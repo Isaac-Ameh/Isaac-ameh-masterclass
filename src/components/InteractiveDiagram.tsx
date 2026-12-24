@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  Compass,
   Cpu,
   Database,
   Globe,
@@ -10,7 +11,6 @@ import {
   Monitor,
   Server,
   ShieldCheck,
-  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import type { DiagramType } from '../types/course';
@@ -227,7 +227,7 @@ const ApiLifecycleDiagram: React.FC = () => {
     },
     POST: {
       meaning: 'Create a new record or run a protected action',
-      example: 'POST /api/coupons/validate  { "code": "FOUNDING10K" }',
+      example: 'POST /api/coupons/validate  { "code": "JERRYFX" }',
       result: '200 OK — Server confirms ₦25,000 -> ₦10,000 discount',
     },
     PUT: {
@@ -284,7 +284,7 @@ const DatabaseRelationsDiagram: React.FC = () => {
     },
     coupons: {
       cols: ['id (PK)', 'code (UNIQUE)', 'discount_type', 'value', 'max_uses', 'used_count'],
-      note: 'Stores admin discount codes like FOUNDING10K so checkout math happens on the server.',
+      note: 'Stores admin discount codes like JERRYFX so checkout math happens on the server.',
     },
     payments: {
       cols: ['id (PK)', 'reference (UNIQUE)', 'user_id (FK -> users)', 'coupon_code', 'amount_ngn', 'status'],
@@ -472,7 +472,7 @@ const AiWorkflowDiagram: React.FC = () => {
                 : 'border-white/10 bg-[#121722] hover:border-white/25'
             }`}
           >
-            <Sparkles className={`w-4 h-4 ${idx === active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
+            <Compass className={`w-4 h-4 ${idx === active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
             <p className="font-display text-sm font-semibold text-white mt-2">{st.tool}</p>
             <p className="font-mono text-[11px] text-slate-400 mt-0.5">{st.role}</p>
           </button>

@@ -15,7 +15,6 @@ import {
   Layers,
   Palette,
   Save,
-  Sparkles,
   Wrench,
 } from 'lucide-react';
 import type {
@@ -222,7 +221,7 @@ export const GuidedBuildWorkshopView: React.FC<GuidedBuildWorkshopViewProps> = (
     <div className="space-y-8">
       {/* 1. WIDESCREEN WORKSHOP HERO & OVERALL PROGRESS */}
       <section className="rounded-2xl border border-white/10 bg-[#0D1119] overflow-hidden">
-        <div className="relative h-56 sm:h-64 w-full overflow-hidden">
+        <div className="keep-photo-dark relative h-56 sm:h-64 w-full overflow-hidden">
           <ImageWithFallback
             src={workshop.heroImageUrl}
             alt={brandName}
@@ -534,7 +533,7 @@ export const GuidedBuildWorkshopView: React.FC<GuidedBuildWorkshopViewProps> = (
           {activeStage.stitchExportSteps && activeStage.stitchExportSteps.length > 0 && (
             <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/15 p-5 space-y-3">
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-emerald-300 flex items-center gap-2">
-                <Sparkles className="w-4 h-4" />
+                <Layers className="w-4 h-4" />
                 Exact 5-Step Export: Google Stitch → Google AI Studio
               </p>
               <ol className="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">

@@ -3,12 +3,14 @@ import {
   BadgeCheck,
   BookOpen,
   Check,
+  Clock,
   Copy,
   CreditCard,
   Database,
+  FileText,
   Layers,
+  Pencil,
   Plus,
-  Sparkles,
   Tag,
   Trash2,
   Upload,
@@ -18,6 +20,7 @@ import {
 import { api } from '../lib/api';
 import type {
   Coupon,
+  CouponUsageLog,
   CoursePricing,
   Lesson,
   Module,
@@ -50,6 +53,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   const [modules, setModules] = useState<Module[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [couponUsageLogs, setCouponUsageLogs] = useState<CouponUsageLog[]>([]);
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
   const [students, setStudents] = useState<UserProfile[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -57,7 +61,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     currency: 'NGN',
     standardPriceNgn: 25000,
     introductoryPriceNgn: 10000,
-    introductoryOfferLabel: 'Founding Student Coupon Eligible',
+    introductoryOfferLabel: 'JERRYFX Launch Coupon (₦10,000)',
     introductoryOfferActive: false,
     paystackEnabled: true,
   });
@@ -69,7 +73,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     description: '',
     discountType: 'fixed_price' as Coupon['discountType'],
     value: 10000,
-    maxUses: 1,
+    maxUses: 0,
     expiresAt: '',
     active: true,
   });
@@ -139,6 +143,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       const data = await api.getAdminOverview();
       setModules(data.modules);
       setCoupons(data.coupons);
+      setCouponUsageLogs(data.couponUsageLogs || []);
       setPrompts(data.promptLibrary);
       setStudents(data.students);
       setPayments(data.payments);
@@ -179,7 +184,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         description: '',
         discountType: 'fixed_price',
         value: 10000,
-        maxUses: 1,
+        maxUses: 0,
         expiresAt: '',
         active: true,
       });
@@ -477,11 +482,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { key: 'coupons', label: 'Coupons', icon: Tag },
+                { key: 'coupons', label: 'Coupons & Usage', icon: Tag },
                 { key: 'curriculum', label: 'Modules & Lessons', icon: BookOpen },
                 { key: 'videos', label: 'YouTube Verifier', icon: Video },
-                { key: 'prompts', label: 'Prompt Library', icon: Sparkles },
-                { key: 'students', label: 'Students', icon: Users },
+                { key: 'prompts', label: 'Prompt Library', icon: FileText },
+                { key: 'students', label: 'Students & Logins', icon: Users },
                 { key: 'pricing', label: 'Pricing & Stack', icon: CreditCard },
               ] as const
             ).map((item) => {
@@ -537,7 +542,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       {couponForm.id ? 'Edit Coupon Code' : 'Create Custom Coupon'}
                     </h2>
                     <p className="text-xs text-slate-400 mt-1">
-                      Example: set &ldquo;Fixed Final Price&rdquo; to ₦10,000 with max 1 use for your first student.
+                      Example: set &ldquo;Fixed Final Price&rdquo; to ₦10,000 with limit 0 (unlimited) until you pause or edit it.
                     </p>
                   </div>
 
@@ -548,7 +553,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       required
                       value={couponForm.code}
                       onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
-                      placeholder="e.g. FIRSTSTUDENT10K"
+                      placeholder="e.g. JERRYFX"
                       className={`${inputClass} font-mono uppercase`}
                     />
                   </div>
@@ -686,6 +691,25 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
+                            onClick={() =>
+                              setCouponForm({
+                                id: cpn.id,
+                                code: cpn.code,
+                                description: cpn.description,
+                                discountType: cpn.discountType,
+                                value: cpn.value,
+                                maxUses: cpn.maxUses,
+                                expiresAt: cpn.expiresAt || '',
+                                active: cpn.active,
+                              })
+                            }
+                            aria-label={`Edit ${cpn.code}`}
+                            className="p-2 rounded-lg border border-white/15 bg-white/[0.04] text-slate-300 hover:border-[#D9AE5F] hover:text-white cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleToggleCouponActive(cpn)}
                             className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.04] text-xs text-slate-200 hover:border-[#D9AE5F] cursor-pointer"
                           >
@@ -703,6 +727,74 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                     );
                   })}
+
+                  {/* LIVE COUPON USAGE & REDEMPTION AUDIT */}
+                  <div className="pt-6 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F]">
+                          Live Checkout &amp; Redemption Telemetry
+                        </p>
+                        <h3 className="font-display text-lg font-semibold text-white mt-0.5">
+                          Who Applied or Redeemed Coupons
+                        </h3>
+                      </div>
+                      <span className="font-mono text-xs tabular-nums text-slate-400">
+                        {couponUsageLogs.length} events
+                      </span>
+                    </div>
+
+                    {couponUsageLogs.length === 0 ? (
+                      <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 text-xs text-slate-400 leading-relaxed">
+                        No student has applied or redeemed a coupon yet. Whenever a signed-in student enters{' '}
+                        <span className="font-mono text-[#E8C276]">JERRYFX</span> at checkout or completes payment, their name, email, status, and timestamp appear here automatically.
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-white/10 bg-[#0D1119] divide-y divide-white/10 overflow-hidden">
+                        {couponUsageLogs.map((log) => (
+                          <div
+                            key={log.id}
+                            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-display text-sm font-semibold text-white">
+                                  {log.userName}
+                                </span>
+                                <span className="font-mono text-[11px] font-semibold text-[#E8C276]">
+                                  · {log.couponCode}
+                                </span>
+                                <span
+                                  className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${
+                                    log.status === 'redeemed'
+                                      ? 'border-emerald-400/35 bg-emerald-950/25 text-emerald-300'
+                                      : 'border-[#D9AE5F]/35 bg-[#D9AE5F]/10 text-[#E8C276]'
+                                  }`}
+                                >
+                                  {log.status === 'redeemed' ? 'Paid & Redeemed' : 'Applied at Checkout'}
+                                </span>
+                              </div>
+                              <p className="font-mono text-xs text-slate-400 truncate">{log.userEmail}</p>
+                            </div>
+                            <div className="sm:text-right shrink-0">
+                              <p className="font-mono text-xs tabular-nums text-white font-semibold">
+                                <span className="text-slate-500 line-through mr-1.5">
+                                  ₦{log.originalPriceNgn.toLocaleString('en-NG')}
+                                </span>
+                                → ₦{log.finalPriceNgn.toLocaleString('en-NG')}
+                              </p>
+                              <p className="font-mono text-[10px] tabular-nums text-slate-400 mt-0.5">
+                                {new Date(log.createdAt).toLocaleString('en-NG', {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short',
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1180,38 +1272,87 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </form>
 
                 <div className="lg:col-span-7 space-y-3">
-                  <h2 className="font-display text-xl font-semibold text-white">
-                    Registered Students ({students.filter((s) => s.role !== 'admin').length})
-                  </h2>
-                  {students
-                    .filter((s) => s.role !== 'admin')
-                    .map((st) => (
-                      <div
-                        key={st.id}
-                        className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div>
-                          <p className="font-display text-base font-semibold text-white">{st.name}</p>
-                          <p className="font-mono text-xs text-slate-400">
-                            {st.email} · {st.completedLessonIds.length} lessons completed
-                          </p>
-                          <p className="font-mono text-[11px] mt-1 text-[#E8C276]">
-                            {st.hasPremiumAccess ? `Premium · ${st.accessNote || st.accessSource}` : 'Free Foundation Tier'}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStudentAccess(st)}
-                          className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
-                            st.hasPremiumAccess
-                              ? 'border border-rose-400/35 text-rose-300 hover:bg-rose-950/40'
-                              : 'bg-[#D9AE5F] text-[#07090D] hover:bg-[#E8C276]'
-                          }`}
-                        >
-                          {st.hasPremiumAccess ? 'Revoke Access' : 'Grant Premium'}
-                        </button>
-                      </div>
-                    ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-display text-xl font-semibold text-white">
+                      Signed-In Students &amp; Coupon Activity ({students.filter((s) => s.role !== 'admin').length})
+                    </h2>
+                    <span className="font-mono text-[11px] text-slate-400">Sorted by latest login</span>
+                  </div>
+
+                  {students.filter((s) => s.role !== 'admin').length === 0 ? (
+                    <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 text-sm text-slate-400">
+                      No students have signed in yet. Once students create accounts or sign in, their login history and coupon usage appear here.
+                    </div>
+                  ) : (
+                    students
+                      .filter((s) => s.role !== 'admin')
+                      .slice()
+                      .sort(
+                        (a, b) =>
+                          new Date(b.lastLoginAt || b.createdAt).getTime() -
+                          new Date(a.lastLoginAt || a.createdAt).getTime(),
+                      )
+                      .map((st) => {
+                        const studentLogs = couponUsageLogs.filter((l) => l.userId === st.id);
+                        const studentCouponCodes = Array.from(
+                          new Set([
+                            ...studentLogs.map((l) => `${l.couponCode} (${l.status})`),
+                            ...payments
+                              .filter((p) => p.userId === st.id && p.couponCode)
+                              .map((p) => `${p.couponCode} (redeemed)`),
+                          ]),
+                        );
+                        const lastSeen = st.lastLoginAt || st.createdAt;
+
+                        return (
+                          <div
+                            key={st.id}
+                            className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                          >
+                            <div className="space-y-1.5 min-w-0">
+                              <p className="font-display text-base font-semibold text-white">{st.name}</p>
+                              <p className="font-mono text-xs text-slate-400 break-all">
+                                {st.email} · {st.completedLessonIds.length} lessons completed
+                              </p>
+                              <p className="font-mono text-[11px] tabular-nums text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="w-3 h-3 text-[#D9AE5F]" />
+                                  Last sign-in:{' '}
+                                  {new Date(lastSeen).toLocaleString('en-NG', {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })}
+                                </span>
+                                <span>·</span>
+                                <span>{st.loginCount ?? 1} sign-in{(st.loginCount ?? 1) === 1 ? '' : 's'}</span>
+                              </p>
+                              <p className="font-mono text-[11px] text-[#E8C276]">
+                                {st.hasPremiumAccess
+                                  ? `Premium · ${st.accessNote || st.accessSource}`
+                                  : 'Free Foundation Tier'}
+                              </p>
+                              {studentCouponCodes.length > 0 && (
+                                <p className="font-mono text-[11px] text-emerald-400 flex items-center gap-1.5">
+                                  <Tag className="w-3 h-3 shrink-0" />
+                                  Coupons used: {studentCouponCodes.join(', ')}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStudentAccess(st)}
+                              className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
+                                st.hasPremiumAccess
+                                  ? 'border border-rose-400/35 text-rose-300 hover:bg-rose-950/40'
+                                  : 'bg-[#D9AE5F] text-[#07090D] hover:bg-[#E8C276]'
+                              }`}
+                            >
+                              {st.hasPremiumAccess ? 'Revoke Access' : 'Grant Premium'}
+                            </button>
+                          </div>
+                        );
+                      })
+                  )}
                 </div>
               </div>
             )}
@@ -1254,7 +1395,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       checked={pricing.introductoryOfferActive}
                       onChange={(e) => setPricing({ ...pricing, introductoryOfferActive: e.target.checked })}
                     />
-                    Override standard ₦25,000 globally (leave OFF to use Coupons like FOUNDING10K)
+                    Override standard ₦25,000 globally (leave OFF to use Coupons like JERRYFX)
                   </label>
                   <button
                     type="submit"

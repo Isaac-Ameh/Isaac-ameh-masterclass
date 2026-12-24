@@ -149,7 +149,7 @@ const DevToolsNetworkMockup: React.FC = () => {
       verdict: 'Server-Verified Paystack Payment',
       explanation:
         'The browser sent only the transaction reference. Your Express server secretly confirmed payment with Paystack before unlocking premium access.',
-      payload: '{ "verified": true, "amountNgn": 10000, "couponCode": "FOUNDING10K" }',
+      payload: '{ "verified": true, "amountNgn": 10000, "couponCode": "JERRYFX" }',
     },
     {
       method: 'POST',

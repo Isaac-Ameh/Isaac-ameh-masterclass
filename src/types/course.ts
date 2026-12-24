@@ -302,6 +302,18 @@ export interface CouponValidationResult {
   savingsNgn: number;
 }
 
+export interface CouponUsageLog {
+  id: string;
+  couponCode: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  originalPriceNgn: number;
+  finalPriceNgn: number;
+  status: 'applied' | 'redeemed';
+  createdAt: string;
+}
+
 export interface CoursePricing {
   currency: 'NGN';
   standardPriceNgn: number;
@@ -324,6 +336,8 @@ export interface UserProfile {
   workshopProgress: Record<string, string[]>;
   workshopSubmissions: Record<string, WorkshopSubmission>;
   lastLessonId?: string;
+  lastLoginAt?: string;
+  loginCount?: number;
   createdAt: string;
 }
 

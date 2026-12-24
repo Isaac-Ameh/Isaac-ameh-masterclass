@@ -7,7 +7,7 @@ import {
   Lock,
   PlayCircle,
   ShieldCheck,
-  Sparkles,
+  Tag,
 } from 'lucide-react';
 import type { PublicCourseData, ToolLogoKey, UserProfile } from '../types/course';
 import { InteractiveDiagram } from './InteractiveDiagram';
@@ -16,7 +16,7 @@ import {
   PromptComparisonCard,
   TroubleshootingQACard,
 } from './ReusableBlocks';
-import { ToolLogo } from './ToolLogos';
+import { TOOL_BRAND_HOVER, ToolLogo } from './ToolLogos';
 
 interface HomepageViewProps {
   course: PublicCourseData;
@@ -99,36 +99,29 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
 
   return (
     <div className="bg-[#07090D] text-slate-100">
-      {/* 1. FULL-BLEED CINEMA HERO — ZERO GENERIC LEFT/RIGHT SPLIT */}
-      <section className="relative min-h-[86vh] flex flex-col justify-between overflow-hidden border-b border-white/10">
+      {/* 1. FULL-BLEED ARCHITECTURAL STUDIO HERO — VISIBLE BACKDROP + BALANCED SCRIM */}
+      <section className="hero-stage relative min-h-[86vh] flex flex-col justify-between overflow-hidden border-b border-white/10">
         <div className="absolute inset-0">
           <ImageWithFallback
-            src="/src/assets/images/hero_masterclass_obsidian_1798074830501.jpg"
-            alt="Isaac Ameh Masterclass atmospheric architectural dark studio"
-            className="w-full h-full object-cover animate-cinema-drift opacity-60"
+            src="/src/assets/images/hero_studio_daylight_1798103568860.jpg"
+            alt="Isaac Ameh Masterclass modern sunlit architectural workspace studio"
+            className="hero-photo w-full h-full object-cover animate-cinema-drift"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#07090D]/80 via-[#07090D]/60 to-[#07090D]" />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 75% 58% at 50% 44%, rgba(7,9,13,0.18) 0%, rgba(7,9,13,0.88) 100%)',
-            }}
-          />
+          <div className="hero-scrim-overlay absolute inset-0" />
         </div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-28 pb-16 text-center flex-1 flex flex-col items-center justify-center animate-fade-rise">
-          <p className="font-mono text-xs uppercase tracking-[0.28em] text-[#E8C276]">
+          <p className="hero-eyebrow font-mono text-xs uppercase tracking-[0.28em] text-[#E8C276]">
             Isaac Ameh Masterclass · Zero Coding Required
           </p>
 
-          <div className="w-14 h-px bg-[#D9AE5F]/70 my-6" />
+          <div className="w-14 h-px bg-[#D9AE5F]/80 my-6" />
 
-          <h1 className="font-display font-semibold tracking-tight text-white leading-[1.05] text-[clamp(2.45rem,5.2vw,4.55rem)] max-w-4xl">
+          <h1 className="hero-title font-display font-semibold tracking-tight text-white leading-[1.05] text-[clamp(2.45rem,5.2vw,4.55rem)] max-w-4xl">
             Build Professional, Client-Ready Websites With AI.
           </h1>
 
-          <p className="mt-6 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+          <p className="hero-subtitle mt-6 text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
             Learn the real architecture behind modern websites—how browsers, Supabase, Clerk, and Paystack work—then direct ChatGPT, Claude, Google Stitch, and Google AI Studio to ship projects clients proudly pay for.
           </p>
 
@@ -136,7 +129,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
             <button
               type="button"
               onClick={onStartLearning}
-              className="inline-flex items-center gap-2.5 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm sm:text-base px-7 py-3.5 transition-colors cursor-pointer shadow-lg shadow-black/40 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2.5 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm sm:text-base px-7 py-3.5 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shadow-lg shadow-black/30 whitespace-nowrap shrink-0"
             >
               {user ? 'Enter Masterclass Studio' : 'Create Free Account & Enter'}
               <ArrowRight className="w-4 h-4" />
@@ -144,15 +137,15 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
 
             <a
               href="#syllabus"
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-200 hover:text-[#E8C276] underline underline-offset-8 decoration-white/25 hover:decoration-[#D9AE5F] transition-colors whitespace-nowrap shrink-0"
+              className="hero-secondary-link inline-flex items-center gap-2 text-sm font-medium text-slate-100 hover:text-[#E8C276] underline underline-offset-8 decoration-white/35 hover:decoration-[#D9AE5F] transition-colors whitespace-nowrap shrink-0"
             >
               Explore Full Syllabus
             </a>
           </div>
 
           {!user && (
-            <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
-              Free student sign-in unlocks Module 0 &amp; Module 1 · Founding coupon drops ₦25,000 → ₦10,000
+            <p className="hero-caption mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-300">
+              Free student sign-in unlocks Module 0 &amp; Module 1 · Coupon JERRYFX drops ₦25,000 → ₦10,000
             </p>
           )}
         </div>
@@ -301,25 +294,35 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {ECOSYSTEM_TOOLS.map((tool) => (
-              <div
-                key={tool.key}
-                className="rounded-xl border border-white/10 bg-[#0D1119] hover:border-[#D9AE5F]/40 p-4 flex items-start gap-3.5 transition-colors"
-              >
-                <div className="w-10 h-10 rounded-lg border border-white/10 bg-[#141A26] flex items-center justify-center shrink-0">
-                  <ToolLogo logoKey={tool.key} className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-display text-sm font-semibold text-white">{tool.name}</h3>
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#E8C276]">
-                      · {tool.stage}
-                    </span>
+            {ECOSYSTEM_TOOLS.map((tool) => {
+              const accent = TOOL_BRAND_HOVER[tool.key];
+              return (
+                <div
+                  key={tool.key}
+                  className={`group rounded-xl border border-white/10 bg-[#0D1119] p-4 flex items-start gap-3.5 transition-all duration-300 ease-out hover:-translate-y-1 ${accent.borderHover} ${accent.shadowHover}`}
+                >
+                  <div
+                    className={`w-11 h-11 rounded-xl border border-white/10 bg-[#141A26] flex items-center justify-center shrink-0 text-white transition-all duration-300 ease-out ${accent.iconBgHover}`}
+                  >
+                    <ToolLogo
+                      logoKey={tool.key}
+                      className="w-5 h-5 transition-transform duration-300 ease-out group-hover:scale-110"
+                    />
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">{tool.role}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-display text-sm font-semibold text-white transition-colors duration-200 group-hover:text-[#E8C276]">
+                        {tool.name}
+                      </h3>
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#E8C276]">
+                        · {tool.stage}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{tool.role}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -347,7 +350,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
 
         {activeProject && (
           <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#0D1119]">
-            <div className="relative h-[380px] sm:h-[440px] w-full overflow-hidden">
+            <div className="keep-photo-dark relative h-[380px] sm:h-[440px] w-full overflow-hidden">
               <ImageWithFallback
                 key={activeProject.id}
                 src={activeProjectImage}
@@ -567,11 +570,11 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
             </div>
             <div className="text-center sm:text-right space-y-1">
               <p className="inline-flex items-center gap-1.5 font-mono text-xs text-[#E8C276]">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Tag className="w-3.5 h-3.5" />
                 Instructor Coupon Supported
               </p>
               <p className="text-xs text-slate-400 max-w-[230px]">
-                Have a founding coupon from Isaac Ameh? Apply it at checkout to drop the fee to ₦10,000.
+                Have an instructor coupon like <span className="font-mono font-semibold text-[#E8C276]">JERRYFX</span>? Apply it at checkout to drop the fee to ₦10,000.
               </p>
             </div>
           </div>

@@ -21,22 +21,22 @@ export const DEFAULT_PRICING: CoursePricing = {
   currency: 'NGN',
   standardPriceNgn: 25000,
   introductoryPriceNgn: 10000,
-  introductoryOfferLabel: 'First-Student Founding Coupon (₦10,000)',
+  introductoryOfferLabel: 'JERRYFX Launch Coupon (₦10,000)',
   introductoryOfferActive: false,
   paystackEnabled: true,
 };
 
 export const INITIAL_COUPONS: Coupon[] = [
   {
-    id: 'cpn-founding-10k',
-    code: 'FOUNDING10K',
-    description: 'First-student founding discount — drops standard ₦25,000 fee to ₦10,000.',
+    id: 'cpn-jerryfx-10k',
+    code: 'JERRYFX',
+    description: 'JERRYFX launch discount — drops standard ₦25,000 fee to ₦10,000 (unlimited until paused in Admin).',
     discountType: 'fixed_price',
     value: 10000,
-    maxUses: 1,
+    maxUses: 0,
     usedCount: 0,
     active: true,
-    createdAt: '2026-12-23T00:00:00.000Z',
+    createdAt: '2026-12-24T00:00:00.000Z',
   },
 ];
 
@@ -86,9 +86,9 @@ export const INITIAL_FAQS: FaqItem[] = [
   {
     id: 'faq-7',
     category: 'Pricing & Coupons',
-    question: 'How do discount coupons and the ₦10,000 founding rate work?',
+    question: 'How do discount coupons like JERRYFX and the ₦10,000 rate work?',
     answer:
-      'The standard masterclass enrolment fee is ₦25,000 (one-time payment via Paystack). If Isaac issues you a founding or cohort coupon code—such as the first-student coupon that drops the fee to ₦10,000—enter it inside the checkout window before paying. The server verifies the coupon and applies the discounted Naira total automatically.',
+      'The standard masterclass enrolment fee is ₦25,000 (one-time payment via Paystack). When you apply an active instructor coupon such as JERRYFX inside the checkout window before paying, the server verifies the code automatically and drops the total from ₦25,000 to ₦10,000.',
   },
   {
     id: 'faq-8',

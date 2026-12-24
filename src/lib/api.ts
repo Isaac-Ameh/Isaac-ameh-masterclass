@@ -1,5 +1,6 @@
 import type {
   Coupon,
+  CouponUsageLog,
   CouponValidationResult,
   CoursePricing,
   Lesson,
@@ -143,6 +144,7 @@ export const api = {
       promptLibrary: PromptTemplate[];
       pricing: CoursePricing;
       coupons: Coupon[];
+      couponUsageLogs: CouponUsageLog[];
       students: UserProfile[];
       payments: PaymentRecord[];
     }>('/api/admin/overview'),

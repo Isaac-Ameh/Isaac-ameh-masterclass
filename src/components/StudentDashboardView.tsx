@@ -1,13 +1,13 @@
 import React from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   CheckCircle2,
   ExternalLink,
   Globe,
   Lock,
-  Sparkles,
 } from 'lucide-react';
 import type { PublicCourseData, UserProfile } from '../types/course';
 
@@ -136,7 +136,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                 onClick={onOpenCheckout}
                 className="inline-flex items-center gap-2 rounded-xl border border-[#D9AE5F]/50 bg-[#D9AE5F]/10 hover:bg-[#D9AE5F]/20 text-[#E8C276] font-semibold text-sm px-5 py-3 cursor-pointer"
               >
-                <Sparkles className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4" />
                 Upgrade / Apply Coupon
               </button>
             )}

@@ -7,8 +7,8 @@ import {
   Copy,
   ExternalLink,
   HelpCircle,
+  Lightbulb,
   Play,
-  Sparkles,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -172,7 +172,7 @@ export const PromptComparisonCard: React.FC<{ comparison: PromptComparison }> = 
       </div>
 
       <div className="px-5 py-3.5 border-t border-white/10 bg-[#0A0D14] flex items-start gap-2.5">
-        <Sparkles className="w-4 h-4 text-[#D9AE5F] shrink-0 mt-0.5" />
+        <Lightbulb className="w-4 h-4 text-[#D9AE5F] shrink-0 mt-0.5" />
         <p className="text-xs text-slate-300 leading-relaxed">
           <span className="font-semibold text-white">Why this works: </span>
           {comparison.whyItWorks}
@@ -279,7 +279,7 @@ export const OfficialDocsStrip: React.FC<{ docs: OfficialDocResource[] }> = ({ d
             rel="noopener noreferrer"
             className="group rounded-xl border border-white/10 bg-[#0D1119] hover:border-[#D9AE5F]/50 p-4 flex items-start gap-3.5 transition-colors"
           >
-            <div className="w-10 h-10 rounded-lg border border-white/10 bg-[#141A26] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg border border-white/10 bg-[#141A26] text-white flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
               <ToolLogo logoKey={doc.logoKey} className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">

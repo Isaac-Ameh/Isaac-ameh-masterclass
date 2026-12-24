@@ -260,10 +260,21 @@ async function startServer() {
 
   // ---- SERVER-AUTHORITATIVE COUPON & PAYSTACK PAYMENT ROUTES ----
 
-  app.post('/api/coupons/validate', (req: Request, res: Response) => {
+  app.post('/api/coupons/validate', (req: AuthedRequest, res: Response) => {
     const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     try {
       const coupon = academyStore.validateCoupon(code);
+      if (req.user) {
+        academyStore.logCouponUsage({
+          couponCode: coupon.code,
+          userId: req.user.id,
+          userName: req.user.name,
+          userEmail: req.user.email,
+          originalPriceNgn: coupon.originalPriceNgn,
+          finalPriceNgn: coupon.finalPriceNgn,
+          status: 'applied',
+        });
+      }
       res.json({ coupon });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid coupon code.' });
@@ -287,6 +298,15 @@ async function startServer() {
         const validated = academyStore.validateCoupon(rawCoupon);
         amountNgn = validated.finalPriceNgn;
         appliedCouponCode = validated.code;
+        academyStore.logCouponUsage({
+          couponCode: validated.code,
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+          originalPriceNgn: validated.originalPriceNgn,
+          finalPriceNgn: validated.finalPriceNgn,
+          status: 'applied',
+        });
       } catch (err) {
         res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid coupon code.' });
         return;

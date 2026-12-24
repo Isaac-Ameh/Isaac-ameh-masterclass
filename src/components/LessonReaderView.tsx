@@ -6,9 +6,9 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
+  FileText,
   Lock,
   Menu,
-  Sparkles,
   Wrench,
   X,
 } from 'lucide-react';
@@ -467,7 +467,7 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
               {lesson.content.prompts && lesson.content.prompts.length > 0 && (
                 <section className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#D9AE5F]" />
+                    <FileText className="w-4 h-4 text-[#D9AE5F]" />
                     <h2 className="font-display text-xl font-semibold text-white">Ready-to-Use AI Prompt Templates</h2>
                   </div>
                   <div className="space-y-4">

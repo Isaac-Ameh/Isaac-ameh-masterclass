@@ -12,6 +12,12 @@
     scroll-behavior: smooth;
     color: #f8fafc;
     background-color: #07090d;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  html[data-theme="light"] {
+    color: #141821;
+    background-color: #faf7f2;
   }
 
   h1, h2, h3, .font-display {
@@ -32,6 +38,365 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ============================================================================
+   HERO PHOTOGRAPHY & ADAPTIVE CONTRAST SCRIM (VISIBLE STUDIO IN BOTH MODES)
+   ============================================================================ */
+.hero-photo {
+  opacity: 0.78;
+  filter: brightness(0.88) contrast(1.04);
+  transition: opacity 280ms ease, filter 280ms ease;
+}
+
+.hero-scrim-overlay {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(7, 9, 13, 0.44) 0%,
+      rgba(7, 9, 13, 0.32) 48%,
+      rgba(7, 9, 13, 0.88) 100%
+    ),
+    radial-gradient(
+      ellipse 70% 54% at 50% 44%,
+      rgba(7, 9, 13, 0.48) 0%,
+      rgba(7, 9, 13, 0.22) 68%,
+      rgba(7, 9, 13, 0.56) 100%
+    );
+}
+
+.hero-title {
+  text-shadow: 0 2px 28px rgba(7, 9, 13, 0.58);
+}
+
+/* ============================================================================
+   WARM IVORY DAY MODE ([data-theme="light"])
+   ============================================================================ */
+[data-theme="light"] body {
+  background-color: #faf7f2 !important;
+  color: #141821 !important;
+}
+
+/* Hero in Warm Ivory Day Mode — sunlit architectural studio visible through alabaster veil */
+[data-theme="light"] .hero-photo {
+  opacity: 0.9;
+  filter: brightness(1.03) saturate(0.95);
+}
+
+[data-theme="light"] .hero-scrim-overlay {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(250, 247, 242, 0.72) 0%,
+      rgba(250, 247, 242, 0.56) 46%,
+      rgba(250, 247, 242, 0.94) 100%
+    ),
+    radial-gradient(
+      ellipse 68% 52% at 50% 44%,
+      rgba(250, 247, 242, 0.74) 0%,
+      rgba(250, 247, 242, 0.34) 74%,
+      rgba(250, 247, 242, 0.52) 100%
+    );
+}
+
+[data-theme="light"] .hero-title {
+  color: #141821 !important;
+  text-shadow: 0 1px 18px rgba(250, 247, 242, 0.85);
+}
+
+[data-theme="light"] .hero-subtitle {
+  color: #2f3848 !important;
+}
+
+[data-theme="light"] .hero-secondary-link {
+  color: #141821 !important;
+  text-decoration-color: rgba(20, 24, 33, 0.35) !important;
+}
+
+[data-theme="light"] .hero-secondary-link:hover {
+  color: #9a6b16 !important;
+  text-decoration-color: #9a6b16 !important;
+}
+
+[data-theme="light"] .hero-caption {
+  color: #495366 !important;
+}
+
+/* Canvas backgrounds */
+[data-theme="light"] .bg-\[\#07090D\] {
+  background-color: #faf7f2 !important;
+}
+
+[data-theme="light"] .bg-\[\#07090D\]\/88 {
+  background-color: rgba(250, 247, 242, 0.9) !important;
+}
+
+[data-theme="light"] .bg-\[\#07090D\]\/80 {
+  background-color: rgba(250, 247, 242, 0.86) !important;
+}
+
+[data-theme="light"] .bg-\[\#05070B\] {
+  background-color: #f1eae0 !important;
+}
+
+/* Elevated card surfaces */
+[data-theme="light"] .bg-\[\#0D1119\],
+[data-theme="light"] .bg-\[\#0E131D\],
+[data-theme="light"] .bg-\[\#111520\],
+[data-theme="light"] .bg-\[\#111622\],
+[data-theme="light"] .bg-\[\#0B0F17\] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(20, 24, 33, 0.05);
+}
+
+/* Recessed / secondary panel surfaces */
+[data-theme="light"] .bg-\[\#0A0D14\],
+[data-theme="light"] .bg-\[\#0A0D14\]\/80,
+[data-theme="light"] .bg-\[\#0A0D14\]\/95,
+[data-theme="light"] .bg-\[\#080B10\],
+[data-theme="light"] .bg-\[\#090C12\],
+[data-theme="light"] .bg-\[\#090C13\],
+[data-theme="light"] .bg-\[\#0A0E16\],
+[data-theme="light"] .bg-\[\#121722\],
+[data-theme="light"] .bg-\[\#141A26\] {
+  background-color: #f3ede2 !important;
+}
+
+[data-theme="light"] .bg-\[\#0A0D14\]\/80 {
+  background-color: rgba(243, 237, 226, 0.9) !important;
+}
+
+[data-theme="light"] .bg-white\/\[0\.03\],
+[data-theme="light"] .bg-white\/\[0\.04\],
+[data-theme="light"] .bg-white\/5 {
+  background-color: rgba(20, 24, 33, 0.04) !important;
+}
+
+[data-theme="light"] .bg-white\/10 {
+  background-color: rgba(20, 24, 33, 0.1) !important;
+}
+
+[data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
+[data-theme="light"] .hover\:bg-white\/\[0\.05\]:hover {
+  background-color: rgba(20, 24, 33, 0.06) !important;
+}
+
+/* Inputs, textareas & selects in Day Mode */
+[data-theme="light"] input.bg-\[\#07090D\],
+[data-theme="light"] textarea.bg-\[\#07090D\],
+[data-theme="light"] select.bg-\[\#07090D\] {
+  background-color: #ffffff !important;
+  color: #141821 !important;
+  border-color: rgba(20, 24, 33, 0.18) !important;
+}
+
+/* Code & prompt <pre> blocks stay crisp warm dark-charcoal for clean code legibility */
+[data-theme="light"] pre {
+  background-color: #161b24 !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(20, 24, 33, 0.16) !important;
+}
+
+[data-theme="light"] pre.text-emerald-200\/90,
+[data-theme="light"] pre.text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="light"] pre.text-rose-300 {
+  color: #fda4af !important;
+}
+
+/* Dark inline code snippets inside diagrams */
+[data-theme="light"] .bg-\[\#05070A\] {
+  background-color: #161b24 !important;
+  color: #7dd3fc !important;
+}
+
+/* Prompt comparison quote boxes stay crisp on light */
+[data-theme="light"] p.font-mono.bg-\[\#07090D\] {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+/* Borders & dividers */
+[data-theme="light"] .border-white\/10,
+[data-theme="light"] .border-white\/15,
+[data-theme="light"] .border-white\/20,
+[data-theme="light"] .border-white\/5 {
+  border-color: rgba(20, 24, 33, 0.12) !important;
+}
+
+[data-theme="light"] .hover\:border-white\/25:hover,
+[data-theme="light"] .hover\:border-white\/30:hover {
+  border-color: rgba(20, 24, 33, 0.28) !important;
+}
+
+[data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(20, 24, 33, 0.1) !important;
+}
+
+/* Primary & Secondary Typography in Warm Ivory Day Mode */
+[data-theme="light"] .text-white {
+  color: #141821 !important;
+}
+
+[data-theme="light"] .text-slate-100,
+[data-theme="light"] .text-slate-200 {
+  color: #1f2633 !important;
+}
+
+[data-theme="light"] .text-slate-300 {
+  color: #3d4656 !important;
+}
+
+[data-theme="light"] .text-slate-400 {
+  color: #596478 !important;
+}
+
+[data-theme="light"] .text-slate-500 {
+  color: #6b7689 !important;
+}
+
+[data-theme="light"] .hover\:text-white:hover {
+  color: #141821 !important;
+}
+
+/* Burnished Bronze-Gold accents tuned for WCAG AA contrast on ivory & white */
+[data-theme="light"] .text-\[\#E8C276\],
+[data-theme="light"] .text-\[\#D9AE5F\],
+[data-theme="light"] .text-\[\#F3D89B\] {
+  color: #9a6b16 !important;
+}
+
+[data-theme="light"] .hover\:text-\[\#E8C276\]:hover,
+[data-theme="light"] .group:hover .group-hover\:text-\[\#E8C276\] {
+  color: #855a0e !important;
+}
+
+[data-theme="light"] .border-\[\#D9AE5F\]\/30,
+[data-theme="light"] .border-\[\#D9AE5F\]\/35,
+[data-theme="light"] .border-\[\#D9AE5F\]\/40,
+[data-theme="light"] .border-\[\#D9AE5F\]\/50,
+[data-theme="light"] .border-\[\#D9AE5F\]\/25 {
+  border-color: rgba(154, 107, 22, 0.35) !important;
+}
+
+[data-theme="light"] .bg-\[\#D9AE5F\]\/10,
+[data-theme="light"] .bg-\[\#D9AE5F\]\/15 {
+  background-color: rgba(217, 174, 95, 0.16) !important;
+}
+
+/* Keep solid gold CTA buttons legible with deep dark ink */
+[data-theme="light"] .bg-\[\#D9AE5F\] {
+  background-color: #d4a348 !important;
+  color: #0c1018 !important;
+}
+
+[data-theme="light"] .bg-\[\#D9AE5F\]:hover,
+[data-theme="light"] .hover\:bg-\[\#E8C276\]:hover {
+  background-color: #e0b35e !important;
+}
+
+/* Semantic emerald / rose / amber / sky status colors tuned for ivory */
+[data-theme="light"] .bg-emerald-950\/15,
+[data-theme="light"] .bg-emerald-950\/20,
+[data-theme="light"] .bg-emerald-950\/25,
+[data-theme="light"] .bg-emerald-950\/30,
+[data-theme="light"] .bg-emerald-950\/60,
+[data-theme="light"] .bg-emerald-950\/\[0\.12\],
+[data-theme="light"] .bg-emerald-500\/10,
+[data-theme="light"] .bg-emerald-500\/15,
+[data-theme="light"] .bg-emerald-500\/20 {
+  background-color: #ecfdf5 !important;
+}
+
+[data-theme="light"] .text-emerald-100,
+[data-theme="light"] .text-emerald-200,
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .border-emerald-400\/20,
+[data-theme="light"] .border-emerald-400\/25,
+[data-theme="light"] .border-emerald-400\/30,
+[data-theme="light"] .border-emerald-400\/35,
+[data-theme="light"] .border-emerald-400\/40,
+[data-theme="light"] .border-emerald-400\/50 {
+  border-color: rgba(4, 120, 87, 0.28) !important;
+}
+
+[data-theme="light"] .bg-rose-950\/15,
+[data-theme="light"] .bg-rose-950\/20,
+[data-theme="light"] .bg-rose-950\/30,
+[data-theme="light"] .bg-rose-950\/60,
+[data-theme="light"] .bg-rose-950\/\[0\.12\],
+[data-theme="light"] .bg-rose-500\/10,
+[data-theme="light"] .bg-rose-500\/15,
+[data-theme="light"] .bg-rose-500\/20,
+[data-theme="light"] .bg-rose-500\/25 {
+  background-color: #fff1f2 !important;
+}
+
+[data-theme="light"] .text-rose-100,
+[data-theme="light"] .text-rose-200,
+[data-theme="light"] .text-rose-300,
+[data-theme="light"] .text-rose-400 {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .border-rose-400\/20,
+[data-theme="light"] .border-rose-400\/25,
+[data-theme="light"] .border-rose-400\/30,
+[data-theme="light"] .border-rose-400\/35,
+[data-theme="light"] .border-rose-400\/40,
+[data-theme="light"] .border-rose-400\/50 {
+  border-color: rgba(190, 18, 60, 0.26) !important;
+}
+
+[data-theme="light"] .bg-amber-950\/15,
+[data-theme="light"] .bg-amber-950\/25,
+[data-theme="light"] .bg-amber-500\/20 {
+  background-color: #fffbeb !important;
+}
+
+[data-theme="light"] .text-amber-100,
+[data-theme="light"] .text-amber-200,
+[data-theme="light"] .text-amber-300 {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .border-amber-400\/25,
+[data-theme="light"] .border-amber-400\/30 {
+  border-color: rgba(180, 83, 9, 0.28) !important;
+}
+
+[data-theme="light"] .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+/* ============================================================================
+   PROTECTED DARK PHOTOGRAPHY OVERLAYS (.keep-photo-dark)
+   Keep crisp white/gold text over dark photographic banners even in Day Mode
+   ============================================================================ */
+[data-theme="light"] .keep-photo-dark .text-white {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .keep-photo-dark .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="light"] .keep-photo-dark .text-\[\#E8C276\] {
+  color: #e8c276 !important;
+}
+
+[data-theme="light"] .keep-photo-dark .bg-white\/15 {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* ============================================================================
+   MOTION & KEYFRAMES
+   ============================================================================ */
 @keyframes signalPulse {
   0% {
     stroke-dashoffset: 32;

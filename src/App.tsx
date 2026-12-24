@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { LogOut, ShieldCheck, Sparkles } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
-import { AuthModal, CheckoutModal } from './components/AuthAndCheckoutModals';
+import {
+  AuthModal,
+  CheckoutModal,
+  SignInGateView,
+  type AuthMode,
+} from './components/AuthAndCheckoutModals';
 import { HomepageView } from './components/HomepageView';
 import { LessonReaderView } from './components/LessonReaderView';
 import { ProjectsView } from './components/ProjectsView';
@@ -9,311 +19,464 @@ import { StudentDashboardView } from './components/StudentDashboardView';
 import { api, setAuthToken } from './lib/api';
 import type { PublicCourseData, UserProfile } from './types/course';
 
-type ActiveView = 'home' | 'learn' | 'projects' | 'dashboard' | 'admin';
+type ViewKey = 'overview' | 'learn' | 'projects' | 'dashboard' | 'admin' | 'signin-gate';
+
+interface PendingIntent {
+  view: Exclude<ViewKey, 'overview' | 'signin-gate'>;
+  lessonId?: string;
+  label: string;
+}
 
 export default function App() {
-  const [view, setView] = useState<ActiveView>('home');
   const [course, setCourse] = useState<PublicCourseData | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [adminClaimed, setAdminClaimed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [envAdminConfigured, setEnvAdminConfigured] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('mularn622@gmail.com');
 
-  const [selectedLessonId, setSelectedLessonId] = useState<string>('les-0-1');
-  const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(undefined);
+  const [view, setView] = useState<ViewKey>('overview');
+  const [activeLessonId, setActiveLessonId] = useState<string>('');
+  const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'admin'>('login');
+  const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const fetchCourseData = useCallback(async () => {
-    try {
-      const [courseRes, meRes] = await Promise.all([api.getPublicCourse(), api.getMe()]);
-      setCourse(courseRes);
-      setUser(meRes.user);
-      setAdminClaimed(meRes.adminClaimed);
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to load course data.');
-    } finally {
-      setLoading(false);
-    }
+  const loadCourseAndSession = useCallback(async () => {
+    const [courseData, me] = await Promise.all([api.getPublicCourse(), api.getMe()]);
+    setCourse(courseData);
+    setUser(me.user);
+    setAdminClaimed(me.adminClaimed);
+    setEnvAdminConfigured(me.envAdminConfigured);
+    setAdminEmail(me.adminEmail || courseData.adminEmail || 'mularn622@gmail.com');
+    setActiveLessonId((prev) => prev || courseData.modules[0]?.lessons[0]?.id || '');
   }, []);
 
   useEffect(() => {
-    fetchCourseData();
-  }, [fetchCourseData]);
+    void loadCourseAndSession();
+  }, [loadCourseAndSession]);
 
-  // If redirected back from Paystack with ?paystack_ref=..., open verification modal
+  // Handle return from Paystack redirect (?paystack_ref=...)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('paystack_ref')) {
-      setCheckoutOpen(true);
+    const ref = params.get('paystack_ref') || params.get('reference');
+    if (ref && user && !user.hasPremiumAccess) {
+      api
+        .verifyPaystack(ref)
+        .then(async (res) => {
+          setUser(res.user);
+          await loadCourseAndSession();
+          setBanner({
+            type: 'success',
+            text: 'Payment verified! Full Isaac Ameh Masterclass access is now unlocked.',
+          });
+          window.history.replaceState({}, document.title, window.location.pathname);
+        })
+        .catch((err) => {
+          setBanner({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'Unable to verify Paystack payment reference.',
+          });
+        });
     }
-  }, []);
+  }, [user, loadCourseAndSession]);
 
-  const handleOpenLesson = (lessonId: string) => {
-    setSelectedLessonId(lessonId);
-    setView('learn');
+  // Strict Sign-In Gate helper: redirects signed-out visitors to atmospheric SignInGateView
+  const navigateProtected = (intent: PendingIntent) => {
+    if (!user) {
+      setPendingIntent(intent);
+      setView('signin-gate');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (intent.view === 'admin' && user.role !== 'admin') {
+      setAuthModalMode('admin');
+      setAuthModalOpen(true);
+      return;
+    }
+    if (intent.lessonId) {
+      setActiveLessonId(intent.lessonId);
+    }
+    setView(intent.view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenProjects = (projectId?: string) => {
-    setSelectedProjectId(projectId);
-    setView('projects');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenAuth = (mode: 'login' | 'register' | 'admin' = 'login') => {
-    setAuthModalMode(mode);
-    setAuthModalOpen(true);
-  };
-
-  const handleAuthenticated = async (authedUser: UserProfile) => {
+  const handleAuthSuccess = async (authedUser: UserProfile) => {
     setUser(authedUser);
-    await fetchCourseData();
-    if (authedUser.role === 'admin' && view === 'admin') {
+    await loadCourseAndSession();
+    if (pendingIntent) {
+      const next = pendingIntent;
+      setPendingIntent(null);
+      if (next.view === 'admin' && authedUser.role !== 'admin') {
+        setView('dashboard');
+      } else {
+        if (next.lessonId) setActiveLessonId(next.lessonId);
+        setView(next.view);
+      }
+    } else if (authedUser.role === 'admin') {
       setView('admin');
+    } else if (view === 'signin-gate') {
+      setView('learn');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = async () => {
     try {
       await api.logout();
-    } catch {
-      // Ignore network errors on sign out
+    } finally {
+      setAuthToken(null);
+      setUser(null);
+      setPendingIntent(null);
+      await loadCourseAndSession();
+      setView('overview');
     }
-    setAuthToken(null);
-    setUser(null);
-    setAccountMenuOpen(false);
-    await fetchCourseData();
-    if (view === 'admin') setView('home');
   };
 
-  const navItems: { id: ActiveView; label: string }[] = [
-    { id: 'home', label: 'Overview' },
-    { id: 'learn', label: 'Learn' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'admin', label: 'Admin' },
-  ];
+  const handleToggleLessonComplete = async (lessonId: string) => {
+    const res = await api.toggleLessonProgress(lessonId);
+    setUser(res.user);
+  };
+
+  const handleToggleProjectChecklist = async (projectId: string, checkIndex: number) => {
+    const res = await api.toggleProjectChecklist(projectId, checkIndex);
+    setUser(res.user);
+  };
+
+  if (!course) {
+    return (
+      <div className="min-h-screen bg-[#07090D] flex items-center justify-center text-slate-300 font-mono text-sm">
+        Loading Isaac Ameh Masterclass...
+      </div>
+    );
+  }
+
+  const firstLessonId = course.modules[0]?.lessons[0]?.id || '';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line brand wordmark */}
+    <div className="min-h-screen bg-[#07090D] text-slate-100 flex flex-col">
+      {/* STRICT 3-ZONE DARK GLASS TOP BAR */}
+      <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#07090D]/88 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => {
-              setView('home');
+              setView('overview');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="text-lg font-display font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-left cursor-pointer shrink-0 whitespace-nowrap"
           >
-            Blueprint Academy
+            <span className="w-7 h-7 rounded-lg bg-[#D9AE5F] text-[#07090D] font-display font-bold text-sm flex items-center justify-center shrink-0">
+              IA
+            </span>
+            <span className="font-display font-semibold text-sm sm:text-base tracking-tight text-white">
+              Isaac Ameh <span className="text-[#E8C276]">Masterclass</span>
+            </span>
           </button>
 
-          {/* Zone 2: 5 concise single-line nav links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium" aria-label="Main navigation">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  view === item.id
-                    ? 'text-[#1D4ED8] underline underline-offset-8 decoration-2'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          {/* Zone 2: Primary Navigation (5 concise single-line links) */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+            {(
+              [
+                {
+                  key: 'overview',
+                  label: 'Overview',
+                  action: () => setView('overview'),
+                },
+                {
+                  key: 'learn',
+                  label: 'Learn',
+                  action: () =>
+                    navigateProtected({
+                      view: 'learn',
+                      lessonId: activeLessonId || firstLessonId,
+                      label: 'the Masterclass Lesson Workspace',
+                    }),
+                },
+                {
+                  key: 'projects',
+                  label: 'Projects',
+                  action: () =>
+                    navigateProtected({
+                      view: 'projects',
+                      label: 'the Practical Projects Lab',
+                    }),
+                },
+                {
+                  key: 'dashboard',
+                  label: 'Dashboard',
+                  action: () =>
+                    navigateProtected({
+                      view: 'dashboard',
+                      label: 'your Student Dashboard',
+                    }),
+                },
+                {
+                  key: 'admin',
+                  label: 'Admin',
+                  action: () => {
+                    if (user?.role === 'admin') {
+                      setView('admin');
+                    } else {
+                      setAuthModalMode('admin');
+                      setAuthModalOpen(true);
+                    }
+                  },
+                },
+              ] as const
+            ).map((nav) => {
+              const active = view === nav.key;
+              return (
+                <button
+                  key={nav.key}
+                  type="button"
+                  onClick={nav.action}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'text-[#E8C276] bg-[#D9AE5F]/10'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+                >
+                  {nav.label}
+                </button>
+              );
+            })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <div className="flex items-center gap-2 shrink-0 relative">
+          {/* Zone 3: Single Primary Action + Account State */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {user ? (
-              <div className="relative">
+              <>
+                {!user.hasPremiumAccess && (
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-3.5 py-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Upgrade
+                  </button>
+                )}
+                <span className="hidden sm:inline font-mono text-xs text-slate-300 max-w-[130px] truncate">
+                  {user.name}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setAccountMenuOpen((o) => !o)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={handleLogout}
+                  aria-label="Sign out"
+                  className="p-2 rounded-lg border border-white/10 text-slate-400 hover:text-white hover:border-white/25 cursor-pointer"
                 >
-                  {user.name.split(' ')[0]}
+                  <LogOut className="w-4 h-4" />
                 </button>
-                {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white shadow-lg p-3 space-y-2 z-50">
-                    <div className="pb-2 border-b border-slate-100">
-                      <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-                      <p className="text-[11px] text-[#047857] mt-1 font-medium">
-                        {user.role === 'admin'
-                          ? 'Instructor Admin'
-                          : user.hasPremiumAccess
-                            ? 'Premium Student'
-                            : 'Free Preview Account'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-2 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+              </>
             ) : (
               <button
                 type="button"
-                onClick={() => handleOpenAuth('login')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => {
+                  setAuthModalMode('login');
+                  setAuthModalOpen(true);
+                }}
+                className="rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-4 py-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 Sign In
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="md:hidden p-2 text-slate-600 hover:text-slate-900 cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
-
-        {/* Mobile navigation drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-6 py-4 flex flex-col gap-2">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`py-2 text-left text-sm font-medium ${
-                  view === item.id ? 'text-[#1D4ED8]' : 'text-slate-700'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
       </header>
 
-      {/* Main Content Area */}
+      {/* Mobile Compact Nav */}
+      <div className="md:hidden border-b border-white/10 bg-[#0A0D14] px-3 py-2 flex items-center justify-around text-xs">
+        <button
+          type="button"
+          onClick={() => setView('overview')}
+          className={`px-2 py-1 ${view === 'overview' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
+        >
+          Overview
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            navigateProtected({
+              view: 'learn',
+              lessonId: activeLessonId || firstLessonId,
+              label: 'the Masterclass Lesson Workspace',
+            })
+          }
+          className={`px-2 py-1 ${view === 'learn' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
+        >
+          Learn
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateProtected({ view: 'projects', label: 'the Practical Projects Lab' })}
+          className={`px-2 py-1 ${view === 'projects' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
+        >
+          Projects
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateProtected({ view: 'dashboard', label: 'your Student Dashboard' })}
+          className={`px-2 py-1 ${view === 'dashboard' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
+        >
+          Dashboard
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (user?.role === 'admin') {
+              setView('admin');
+            } else {
+              setAuthModalMode('admin');
+              setAuthModalOpen(true);
+            }
+          }}
+          className={`px-2 py-1 ${view === 'admin' ? 'text-[#E8C276] font-semibold' : 'text-slate-400'}`}
+        >
+          Admin
+        </button>
+      </div>
+
+      {/* Global Notification Banner */}
+      {banner && (
+        <div
+          className={`px-4 py-3 text-center text-xs sm:text-sm font-medium ${
+            banner.type === 'success'
+              ? 'bg-emerald-950/60 border-b border-emerald-400/30 text-emerald-200'
+              : 'bg-rose-950/60 border-b border-rose-400/30 text-rose-200'
+          }`}
+        >
+          <span>{banner.text}</span>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            className="ml-4 underline text-xs opacity-80 hover:opacity-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Main View Switcher */}
       <div className="flex-1">
-        {loading ? (
-          <div className="max-w-3xl mx-auto px-6 py-24 text-center text-sm text-slate-500">
-            Loading Blueprint Academy...
-          </div>
-        ) : loadError || !course ? (
-          <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-            <p className="text-sm text-[#BE123C]">{loadError || 'Unable to load course platform.'}</p>
-            <button
-              type="button"
-              onClick={fetchCourseData}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] rounded-lg cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-        ) : (
-          <>
-            {view === 'home' && (
-              <HomepageView
-                course={course}
-                user={user}
-                onOpenLesson={handleOpenLesson}
-                onOpenProjects={handleOpenProjects}
-                onOpenCheckout={() => setCheckoutOpen(true)}
-                onOpenAuth={() => handleOpenAuth('register')}
-              />
-            )}
+        {view === 'overview' && (
+          <HomepageView
+            course={course}
+            user={user}
+            onStartLearning={() =>
+              navigateProtected({
+                view: 'learn',
+                lessonId: user?.lastLessonId || firstLessonId,
+                label: 'Isaac Ameh Masterclass Lessons',
+              })
+            }
+            onOpenLesson={(lessonId) =>
+              navigateProtected({
+                view: 'learn',
+                lessonId,
+                label: 'this Masterclass Lesson',
+              })
+            }
+            onOpenCheckout={() => setCheckoutOpen(true)}
+            onOpenProjects={() =>
+              navigateProtected({
+                view: 'projects',
+                label: 'the 5 Client Projects Lab',
+              })
+            }
+          />
+        )}
 
-            {view === 'learn' && (
-              <LessonReaderView
-                course={course}
-                selectedLessonId={selectedLessonId}
-                user={user}
-                onSelectLesson={setSelectedLessonId}
-                onUserUpdated={(updated) => setUser(updated)}
-                onOpenCheckout={() => setCheckoutOpen(true)}
-                onOpenAuth={() => handleOpenAuth('login')}
-              />
-            )}
+        {view === 'signin-gate' && (
+          <SignInGateView
+            initialMode={pendingIntent?.view === 'admin' ? 'admin' : 'register'}
+            adminClaimed={adminClaimed}
+            envAdminConfigured={envAdminConfigured}
+            adminEmail={adminEmail}
+            targetLabel={pendingIntent?.label}
+            onSuccess={handleAuthSuccess}
+            onBackToOverview={() => {
+              setPendingIntent(null);
+              setView('overview');
+            }}
+          />
+        )}
 
-            {view === 'projects' && (
-              <ProjectsView
-                projects={course.projects}
-                initialProjectId={selectedProjectId}
-                user={user}
-                onUserUpdated={(updated) => setUser(updated)}
-                onOpenAuth={() => handleOpenAuth('login')}
-                onOpenCheckout={() => setCheckoutOpen(true)}
-              />
-            )}
+        {view === 'learn' && user && (
+          <LessonReaderView
+            course={course}
+            user={user}
+            activeLessonId={activeLessonId || firstLessonId}
+            onSelectLesson={(id) => {
+              setActiveLessonId(id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onToggleComplete={handleToggleLessonComplete}
+            onOpenCheckout={() => setCheckoutOpen(true)}
+          />
+        )}
 
-            {view === 'dashboard' && (
-              <StudentDashboardView
-                course={course}
-                user={user}
-                onOpenLesson={handleOpenLesson}
-                onOpenProject={handleOpenProjects}
-                onOpenAuth={() => handleOpenAuth('login')}
-                onOpenCheckout={() => setCheckoutOpen(true)}
-              />
-            )}
+        {view === 'projects' && user && (
+          <ProjectsView
+            projects={course.projects}
+            user={user}
+            onToggleChecklist={handleToggleProjectChecklist}
+            onOpenCheckout={() => setCheckoutOpen(true)}
+          />
+        )}
 
-            {view === 'admin' && (
-              <AdminDashboardView
-                user={user}
-                adminClaimed={adminClaimed}
-                onRequireAdminAuth={() => handleOpenAuth('admin')}
-                onCourseMutated={fetchCourseData}
-              />
-            )}
-          </>
+        {view === 'dashboard' && user && (
+          <StudentDashboardView
+            course={course}
+            user={user}
+            onOpenLesson={(id) => {
+              setActiveLessonId(id);
+              setView('learn');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenProjects={() => setView('projects')}
+            onOpenCheckout={() => setCheckoutOpen(true)}
+          />
+        )}
+
+        {view === 'admin' && user?.role === 'admin' && (
+          <AdminDashboardView
+            supabaseConfigured={course.supabaseConfigured}
+            clerkConfigured={course.clerkConfigured}
+            paystackConfigured={course.paystackConfigured}
+            adminEmail={adminEmail}
+            onCourseChanged={loadCourseAndSession}
+          />
         )}
       </div>
 
-      {/* Quiet Editorial Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-auto">
-        <div className="max-w-[1280px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <p className="font-medium text-slate-700">
-            Blueprint Academy · Building Professional Websites with AI
-          </p>
-          <div className="flex flex-wrap items-center gap-5">
-            <button type="button" onClick={() => setView('home')} className="hover:text-slate-900 cursor-pointer">
-              Overview
-            </button>
-            <button type="button" onClick={() => setView('learn')} className="hover:text-slate-900 cursor-pointer">
-              Curriculum
-            </button>
-            <button type="button" onClick={() => setView('projects')} className="hover:text-slate-900 cursor-pointer">
-              Projects
-            </button>
+      {/* Editorial Footer */}
+      <footer className="border-t border-white/10 bg-[#05070B] py-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded bg-[#D9AE5F] text-[#07090D] font-display font-bold text-xs flex items-center justify-center">
+              IA
+            </span>
+            <span className="font-display font-medium text-slate-200">Isaac Ameh Masterclass</span>
+            <span className="text-slate-600">·</span>
+            <span>Building Professional Websites with AI</span>
+          </div>
+          <div className="flex items-center gap-4 font-mono text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-slate-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D9AE5F]" />
+              Server-verified Paystack &amp; Coupons
+            </span>
             <button
               type="button"
-              onClick={() => handleOpenAuth('admin')}
-              className="hover:text-slate-900 cursor-pointer"
+              onClick={() => {
+                setAuthModalMode('admin');
+                setAuthModalOpen(true);
+              }}
+              className="text-slate-400 hover:text-[#E8C276] cursor-pointer"
             >
-              Instructor Portal
+              Instructor Studio
             </button>
           </div>
         </div>
@@ -324,24 +487,31 @@ export default function App() {
         isOpen={authModalOpen}
         initialMode={authModalMode}
         adminClaimed={adminClaimed}
+        envAdminConfigured={envAdminConfigured}
+        adminEmail={adminEmail}
         onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
+        onSuccess={handleAuthSuccess}
       />
 
-      {course && (
-        <CheckoutModal
-          isOpen={checkoutOpen}
-          pricing={course.pricing}
-          paystackConfigured={course.paystackConfigured}
-          user={user}
-          onClose={() => setCheckoutOpen(false)}
-          onRequireAuth={() => handleOpenAuth('register')}
-          onUnlocked={async (updatedUser) => {
-            setUser(updatedUser);
-            await fetchCourseData();
-          }}
-        />
-      )}
+      <CheckoutModal
+        isOpen={checkoutOpen}
+        pricing={course.pricing}
+        paystackConfigured={course.paystackConfigured}
+        user={user}
+        onClose={() => setCheckoutOpen(false)}
+        onRequireLogin={() => {
+          setAuthModalMode('register');
+          setAuthModalOpen(true);
+        }}
+        onVerified={async (updatedUser) => {
+          setUser(updatedUser);
+          await loadCourseAndSession();
+          setBanner({
+            type: 'success',
+            text: 'Enrolment confirmed! All 8 modules and 5 practical client builds are now unlocked.',
+          });
+        }}
+      />
     </div>
   );
 }

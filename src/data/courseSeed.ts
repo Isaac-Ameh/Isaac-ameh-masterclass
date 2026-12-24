@@ -1,70 +1,151 @@
-import type { CoursePricing, Module, PracticalProject, PromptTemplate } from '../types/course.ts';
+import type {
+  Coupon,
+  CoursePricing,
+  FaqItem,
+  Module,
+  PracticalProject,
+  PromptTemplate,
+} from '../types/course.ts';
+
+export const INSTRUCTOR_ADMIN_EMAIL = 'mularn622@gmail.com';
+export const MASTERCLASS_NAME = 'Isaac Ameh Masterclass';
 
 export const DEFAULT_PRICING: CoursePricing = {
   currency: 'NGN',
   standardPriceNgn: 25000,
   introductoryPriceNgn: 10000,
-  introductoryOfferLabel: 'First-Student Founding Rate (Admin Manual Grant Available)',
+  introductoryOfferLabel: 'First-Student Founding Coupon (₦10,000)',
   introductoryOfferActive: false,
   paystackEnabled: true,
 };
+
+export const INITIAL_COUPONS: Coupon[] = [
+  {
+    id: 'cpn-founding-10k',
+    code: 'FOUNDING10K',
+    description: 'First-student founding discount — drops standard ₦25,000 fee to ₦10,000.',
+    discountType: 'fixed_price',
+    value: 10000,
+    maxUses: 1,
+    usedCount: 0,
+    active: true,
+    createdAt: '2026-12-23T00:00:00.000Z',
+  },
+];
+
+export const INITIAL_FAQS: FaqItem[] = [
+  {
+    id: 'faq-1',
+    category: 'Quality & Viability',
+    question: 'Are AI-generated websites actually good, fast, and usable for real paying clients?',
+    answer:
+      'Yes—when directed by someone who understands website architecture, visual hierarchy, and testing. Most "bad AI websites" happen because someone typed a vague one-line prompt and shipped the first draft without checking mobile layout, forms, or security. In this masterclass, you learn to plan real client specifications, craft visual direction in Google Stitch, build cleanly in Google AI Studio, and verify every flow so the final website is indistinguishable from an agency build.',
+  },
+  {
+    id: 'faq-2',
+    category: 'Benefits',
+    question: 'What are the biggest benefits of AI-assisted website development compared to traditional coding?',
+    answer:
+      'Speed, leverage, and iteration clarity. A polished small business website, portfolio, or MVP that used to take 3 to 6 weeks of manual boilerplate coding can now be planned, visually refined, connected to a real Supabase database, and launched in days. Instead of spending months memorising syntax rules, you focus on client discovery, user experience, clean visual craft, and reliable verification.',
+  },
+  {
+    id: 'faq-3',
+    category: 'Prerequisites',
+    question: 'Do I need any prior coding or technical background before joining Isaac Ameh Masterclass?',
+    answer:
+      'No. Every technical concept—from browsers, servers, and APIs to PostgreSQL tables, Clerk authentication, and GitHub version control—is taught in plain human language with interactive diagrams, everyday analogies, and realistic troubleshooting walkthroughs from the perspective of someone directing AI.',
+  },
+  {
+    id: 'faq-4',
+    category: 'Backend & Payments',
+    question: 'Can AI-assisted websites handle real databases, user logins, and Nigerian Paystack payments?',
+    answer:
+      'Absolutely. Module 6 walks through how Supabase (PostgreSQL), Clerk authentication, server-side Paystack transaction verification, and Resend transactional emails connect together. You learn exactly what must stay hidden on the server so client data and payments stay protected.',
+  },
+  {
+    id: 'faq-5',
+    category: 'Engineering Limits',
+    question: 'When is AI-assisted development NOT enough—and when should an experienced engineer step in?',
+    answer:
+      'Honesty matters. AI-assisted building shines for portfolios, landing pages, barbing salons, restaurants, schools, MVPs, internal dashboards, and urgent business launches. However, high-risk systems like core banking platforms, regulated medical records, or massive high-concurrency infrastructure require senior software engineers, formal security audits, and dedicated infrastructure teams.',
+  },
+  {
+    id: 'faq-6',
+    category: 'Business & Clients',
+    question: 'Will clients actually pay for websites built using AI tools?',
+    answer:
+      'Clients do not pay for how many hours you struggled with CSS brackets—they pay for outcomes: a credible brand presence, fast mobile pages, working reservation or booking forms, clean admin dashboards, and dependable handover. When you deliver a verified, reliable site on time, your workflow is your competitive advantage.',
+  },
+  {
+    id: 'faq-7',
+    category: 'Pricing & Coupons',
+    question: 'How do discount coupons and the ₦10,000 founding rate work?',
+    answer:
+      'The standard masterclass enrolment fee is ₦25,000 (one-time payment via Paystack). If Isaac issues you a founding or cohort coupon code—such as the first-student coupon that drops the fee to ₦10,000—enter it inside the checkout window before paying. The server verifies the coupon and applies the discounted Naira total automatically.',
+  },
+  {
+    id: 'faq-8',
+    category: 'Access',
+    question: 'Why do I need to sign in before opening even the free lessons?',
+    answer:
+      'Signing in creates your personal student workspace so your completed lessons, interactive project testing checklists, knowledge checks, and unlocked premium access stay synced cleanly to your account.',
+  },
+];
 
 export const INITIAL_PROMPT_LIBRARY: PromptTemplate[] = [
   {
     id: 'pt-client-brief',
     title: 'Client Requirements to Structured Website Specification',
     tool: 'ChatGPT',
-    useCase: 'Turn messy client notes into a clear blueprint before building anything.',
-    prompt: `Act as a senior web product planner. I am building a website for a client with the following rough notes:
+    useCase: 'Turn messy WhatsApp/voice client notes into a crystal-clear blueprint before touching any builder.',
+    prompt: `Act as a senior web product planner advising a website builder. I am planning a website for a client using these rough notes:
 [PASTE CLIENT NOTES HERE]
 
-Translate these notes into a clear, non-technical website specification with:
-1. Primary business goal and target visitor
-2. Recommended pages and the exact purpose of each page
-3. Key user actions (e.g., booking, enquiry, viewing menu)
-4. Essential content needed from the client (photos, prices, address)
-5. Potential scope risks or unclear assumptions I should confirm with the client first.`,
+Translate this into a clear, plain-English website specification containing:
+1. Primary business goal and ideal customer visiting the site
+2. Exact pages required and the #1 action visitors should take on each page
+3. Real data/forms needed (e.g., booking requests, menu items, admin CMS)
+4. Assets I must request from the client (photos, Naira prices, address, opening hours)
+5. Hidden risks or unclear questions I must confirm with the client before building.`,
   },
   {
     id: 'pt-design-direction',
     title: 'Visual Design Direction Brief for Google Stitch',
     tool: 'Google Stitch',
-    useCase: 'Generate clean, professional interface references without generic templates.',
-    prompt: `Design a clean, modern desktop and mobile homepage for [BUSINESS NAME], a [BUSINESS TYPE] in [CITY].
-Visual style: refined editorial clarity, generous whitespace, legible typography, and one calm primary accent colour.
-Sections required:
-1. Clean top navigation bar (brand name, 4 links, 1 clear primary action)
-2. Clear hero section explaining what the business offers and how to book/enquire
-3. Core services with transparent pricing layout
-4. Trust proof (location, hours, real customer feedback)
-5. Clean footer with contact details.
-Avoid cluttered banners, neon gradients, or overly dense text blocks.`,
+    useCase: 'Generate bespoke, studio-grade layouts without generic AI template clichés.',
+    prompt: `Design a bespoke desktop and mobile homepage for [BUSINESS NAME], a [BUSINESS TYPE] in [CITY].
+Visual aesthetic: refined editorial clarity, generous negative space, disciplined 60-30-10 colour balance, expressive heading font paired with crisp readable body prose.
+Composition rules:
+- Full-bleed atmospheric hero with high-contrast scrim (avoid generic boxed left-text / right-image split)
+- Clean single-row top navigation (brand wordmark, 4 concise links, 1 primary action)
+- Clear service & transparent pricing showcase with aligned numbers
+- Honest trust proof (location, hours, craft standards)
+- Calm footer with direct contact details.`,
   },
   {
     id: 'pt-aistudio-build',
-    title: 'Structured Implementation Prompt for Google AI Studio',
+    title: 'Surgical Milestone Prompt for Google AI Studio',
     tool: 'Google AI Studio',
-    useCase: 'Direct AI Studio to build cleanly in stages without rewriting existing work.',
-    prompt: `Build the [PAGE OR FEATURE NAME] for [PROJECT NAME] using React and TypeScript.
-Context of what already exists: [BRIEF SUMMARY OF EXISTING PAGES].
-Requirements for this step ONLY:
-- Layout: [DESCRIBE SECTIONS AND MOBILE BEHAVIOUR]
-- Interactive behaviour: [DESCRIBE FORMS, BUTTONS, VALIDATION, AND FEEDBACK]
-- Data handling: Keep sensitive credentials on the server and validate all inputs.
-Do NOT rewrite unrelated pages or remove existing navigation. Explain what files you changed once finished.`,
+    useCase: 'Add or refine features cleanly without AI rewriting unrelated pages.',
+    prompt: `Implement ONLY [EXACT PAGE OR FEATURE] for [PROJECT NAME] in React + TypeScript.
+What already works (DO NOT break or redesign): [LIST EXISTING WORKING SECTIONS].
+Exact requirements for this step:
+1. Layout & mobile behaviour at 375px and 1440px
+2. Interactive states (loading, validation error, empty state, success feedback)
+3. Security rule: keep private credentials and payment/access checks strictly on the server.
+Summarize only the files changed when complete.`,
   },
   {
     id: 'pt-ai-review',
-    title: 'Quality, UX & Security Review Prompt',
+    title: 'Pre-Launch UX, Security & Reliability Audit Prompt',
     tool: 'Claude',
-    useCase: 'Audit an AI-generated website before showing it to a paying client.',
-    prompt: `Review this website implementation as an experienced web engineer advising a non-coding builder.
-Check specifically for:
-1. Mobile layout issues, overflowing text, or tiny tap targets
-2. Broken or non-functional buttons, links, and forms
-3. Missing loading, empty, or error states
-4. Security mistakes (exposed API keys, unvalidated forms, client-only access checks)
-5. Plain-English fixes ordered from highest priority to lowest priority.`,
+    useCase: 'Run an objective engineering review before showing a live site to a paying client.',
+    prompt: `Audit this website build as an experienced software engineer reviewing a client-ready delivery.
+Inspect and list concrete plain-English fixes ordered by severity for:
+1. Broken handlers, dead links, or forms that pretend to submit without persisting
+2. Mobile layout clipping, horizontal overflow, or cramped tap targets
+3. Missing loading, empty, or network error states
+4. Security mistakes (secrets in frontend code, client-only paywalls, unvalidated API inputs, missing role checks).`,
   },
 ];
 
@@ -74,25 +155,37 @@ export const INITIAL_MODULES: Module[] = [
     number: 0,
     code: 'Introduction',
     title: 'Understanding the Itty-Gritty of Website Development with AI',
-    subtitle: 'Orientation, mental models, realistic limits of AI, and the role of the human builder.',
+    subtitle: 'Orientation, mental models, realistic AI strengths, security honesty, and the role of the human builder.',
     description:
-      'Start here before touching any AI tool. Understand what makes a website genuinely professional, how AI-assisted development compares to traditional coding, where this approach shines, and when a project requires an experienced software engineer.',
+      'Before writing a single prompt, master how websites work, what separates a brochure website from a real web application, where AI gives you 10x leverage, and when an experienced engineer must review high-risk systems.',
     learningObjectives: [
-      'Distinguish between a website and a web application in plain language.',
-      'Explain the full website development lifecycle from client brief to launch.',
-      'Identify where AI-assisted building excels and where human engineering review is mandatory.',
-      'Recognise the most common beginner mistakes when directing AI tools.',
+      'Distinguish clearly between an informational website and a database-backed web application.',
+      'Explain all 6 stages of the website development lifecycle from client brief to handover.',
+      'Identify where AI-assisted building excels and where senior software engineering is mandatory.',
+      'Avoid the top 5 beginner traps that make AI-built websites look generic or break in production.',
     ],
     videos: [
       {
         id: 'vid-intro-1',
         moduleId: 'mod-0-intro',
-        title: 'How Does the Internet Work? (Full Course)',
+        title: 'How the Internet Works in 5 Minutes',
+        creator: 'Aaron',
+        youtubeUrl: 'https://www.youtube.com/watch?v=7_LPdttKXPc',
+        videoId: '7_LPdttKXPc',
+        whatYouWillLearn:
+          'A crisp 5-minute visual explanation of how devices, routers, and servers move website files across the globe.',
+        verified: true,
+      },
+      {
+        id: 'vid-intro-2',
+        moduleId: 'mod-0-intro',
+        title: 'How does the internet work? (Full Course)',
         creator: 'freeCodeCamp.org',
         youtubeUrl: 'https://www.youtube.com/watch?v=zN8YNNHcaZc',
         videoId: 'zN8YNNHcaZc',
         whatYouWillLearn:
-          'A clear, beginner-friendly walkthrough of how requests travel across the web so you understand what happens behind every website you direct AI to build.',
+          'Deep beginner-friendly breakdown of clients, servers, IP addresses, and internet protocols.',
+        verified: true,
       },
     ],
     lessons: [
@@ -100,100 +193,135 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-0-1',
         moduleId: 'mod-0-intro',
         order: 1,
-        title: 'Websites, Web Applications & What Makes a Site Professional',
+        title: 'Websites vs. Web Applications & What Makes a Site Truly Professional',
         description:
-          'Learn what a website truly is, how it differs from an interactive web application, and the concrete standards that separate a professional client site from an amateur draft.',
+          'Understand what separates a basic webpage from an interactive web application, and the concrete trust signals that make paying clients take your work seriously.',
         durationMinutes: 14,
         isFree: true,
         status: 'published',
         learningObjectives: [
-          'Define a website vs. a web application with everyday examples.',
-          'Identify the 6 qualities that make visitors trust a professional website.',
-          'Match the right website type to a real client requirement.',
+          'Explain website vs. web application using everyday business examples.',
+          'Spot the 6 unmistakable markers of a professional client-ready website.',
+          'Scope client requests accurately before touching any AI tool.',
         ],
         content: {
           summary:
-            'You do not need to memorise code syntax to direct AI well—but you must know what you are commissioning. Just as an architect directs builders without laying every brick, your job is to understand website principles, specify clear requirements, and verify quality.',
+            'You do not need to memorise programming syntax to direct AI well—just as an architect directs a construction crew without mixing every bag of cement. What you DO need is rock-solid clarity on what you are commissioning, why each piece exists, and how to inspect the finished product.',
           philosophy: {
             whatItIs:
-              'A website is a structured collection of connected pages delivered over the internet to inform, persuade, or guide visitors. A web application goes further: it lets users log in, save records, manage dashboards, and trigger server-side actions.',
+              'A website delivers structured pages to inform, showcase, and convert visitors. A web application goes deeper: users sign in, store records in a database, see personalised dashboards, and trigger server-verified actions.',
             whyItMatters:
-              'Clients rarely know whether they need a 5-page informational site or a database-backed web application. Knowing the difference saves weeks of confusion and prevents you from under-scoping a complex system.',
+              'Clients often ask for "a simple website" when they actually mean a school portal with parent logins and an admin panel. Spotting the difference on Day 1 protects your timeline, pricing, and credibility.',
             howItWorks:
-              'When someone opens a web address, their browser fetches structured content (layout, styling, and interactive scripts). For a web application, the browser also exchanges live data with a backend server and database.',
+              'Every visitor’s browser fetches visual structure and styling from a host. In a web application, that interface also sends authenticated API requests to a backend server connected to a database.',
             whereItIsUsed:
-              'Informational websites power portfolios, barbing salons, restaurants, and small businesses. Web applications power school portals, inventory managers, booking platforms, and this very course platform.',
+              'Informational websites power barbing salons, portfolios, and product launches. Web applications power online academies like Isaac Ameh Masterclass, restaurant booking managers, and company operations dashboards.',
             howAiHelps:
-              'AI tools can draft page layouts, generate working components, connect forms, and iterate on visual polish in minutes—once you give them clear structure and goals.',
+              'Once you specify exact pages, user actions, and visual hierarchy, AI generates responsive interfaces, forms, and backend wiring in hours rather than weeks.',
             whatCanGoWrong:
-              'If you ask AI to "build a nice website" without defining the type of site, target audience, and required user actions, AI produces generic filler pages with broken or fake buttons.',
+              'Asking AI to "build a modern business site" without defining real services, user goals, and data persistence produces pretty mockups whose buttons do nothing.',
             howToEvaluate:
-              'Test the website like a skeptical first-time customer on both a laptop and a phone. Check clarity of purpose within 5 seconds, readable contrast, working navigation, and real form feedback.',
+              'Open your build on a real smartphone over mobile data. Within 5 seconds: is the offer crystal clear, are buttons comfortably tappable, does every form give real feedback, and does nothing clip or overflow?',
             whenToUse:
-              'Use this distinction on Day 1 of every client conversation to set accurate scope, timeline, and budget.',
+              'Use this framework during every client discovery call before quoting a price or writing your first prompt.',
           },
           keyConcepts: [
             {
-              term: 'Website',
-              definition:
-                'Primarily presents information, services, credibility, and contact or enquiry paths to visitors.',
-              analogy: 'Like a well-designed physical storefront and brochure available 24/7.',
+              term: 'Informational Website',
+              definition: 'Presents brand story, services, pricing, credibility, and contact/enquiry paths.',
+              analogy: 'A flagship storefront and printed architectural brochure open 24/7.',
             },
             {
               term: 'Web Application',
-              definition:
-                'Software delivered through the browser where users sign in, create or edit data, and experience personalised workflows.',
-              analogy: 'Like a bank branch counter or school administrative office operating online.',
+              definition: 'Browser-delivered software with accounts, roles, saved records, and live workflows.',
+              analogy: 'A private members’ studio or operations office running online.',
             },
             {
-              term: 'Professional Standard',
-              definition:
-                'Fast loading, clear visual hierarchy, mobile-friendly layout, accurate copy, working forms, and honest error handling.',
+              term: 'The 5-Second Credibility Test',
+              definition: 'Visitors immediately see WHO you are, WHAT you deliver, and the #1 NEXT STEP without visual clutter.',
             },
           ],
           diagramType: 'dev-lifecycle',
+          mockupType: 'responsive-viewport',
+          officialDocs: [
+            {
+              tool: 'MDN Web Docs',
+              logoKey: 'mdn',
+              title: 'How the Web Works — Official MDN Guide',
+              description: 'Mozilla’s plain-English reference on browsers, servers, DNS, and HTTP.',
+              url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works',
+            },
+          ],
+          promptComparison: {
+            title: 'Scoping a Client Build Before Generating UI',
+            weakPrompt: 'Build me a nice barbing salon website with modern colors.',
+            weakOutcome:
+              'Produces generic lorem ipsum copy, fake testimonials, random purple gradients, and a booking button that opens nothing.',
+            strongPrompt:
+              'Build a mobile-responsive website for Oak & Steel Barbing Salon in Lekki, Lagos. Include Home, About, Services (with Naira prices from ₦8,000–₦25,000), and a validated Booking Request form that captures name, phone, service, and preferred slot with clear confirmation.',
+            strongOutcome:
+              'Produces tailored hospitality copy, aligned Naira pricing, clean navigation, and a working booking flow ready for real customers.',
+            whyItWorks:
+              'Specific business context, real currency, exact page scope, and explicit interactive behaviour remove guesswork for the AI.',
+          },
+          troubleshootingQA: [
+            {
+              id: 'qa-0-1',
+              question: 'My AI-generated website looks impressive on my laptop, but looks broken on my client’s iPhone. Why?',
+              context:
+                'Sent a preview link to a salon owner on WhatsApp. Half the hero headline was cut off and the navbar wrapped onto 3 messy lines.',
+              votes: 48,
+              tags: ['responsive-design', 'mobile-qa', 'client-handover'],
+              askerRole: 'First-time AI Web Builder',
+              acceptedAnswer:
+                'AI models optimise primarily for wide desktop viewports unless you explicitly instruct mobile breakpoints and test at 375px width before sending links.',
+              fixSteps: [
+                'Open Chrome DevTools (F12) → click the phone/tablet icon → test at 375px width.',
+                'Check for horizontal page wobble, clipped headlines, or crowded navigation links.',
+                'Prompt AI surgically: "Fix mobile layout at 375px: collapse navbar into a clean drawer and prevent headline overflow without changing desktop."',
+              ],
+            },
+          ],
           realWorldExample: {
-            title: 'Barbing Salon vs. School Management Portal',
+            title: 'Choosing the Right Build for Two Real Lagos Clients',
             scenario:
-              'A local barbing salon asks for a site showing haircuts, prices, gallery, location, and booking requests. A secondary school asks for parent logins, termly announcements, and an admin panel to publish news.',
+              'Client A runs a luxury barbershop and wants customers to inspect prices and book slots. Client B runs a secondary school needing parent admissions info plus a private staff dashboard to publish termly news.',
             outcome:
-              'The salon needs a crisp business website with a simple booking form. The school needs a hybrid website + authenticated admin web application with database storage.',
+              'Client A gets a crisp 4-page business website with booking storage. Client B gets a hybrid public site + authenticated Admin CMS backed by Supabase and Clerk.',
           },
           warnings: [
-            'AI-generated websites are NOT automatically secure, reliable, or production-ready. Always inspect authentication, data storage, and payment logic before launching.',
+            'AI-generated websites are NOT automatically secure, reliable, or production-ready. Always verify server-side access checks, form validation, and secret isolation before launching for a paying client.',
           ],
           commonMistakes: [
-            'Treating visual polish as proof that buttons, forms, and database connections actually work.',
-            'Promising complex financial or medical platforms without an experienced software engineer reviewing architecture and security.',
+            'Judging a website purely by desktop visual appeal without clicking every button or testing on a phone.',
+            'Promising complex banking or medical platforms without involving an experienced software engineer.',
           ],
           practicalExercise: {
-            title: 'Audit Two Real Websites Like a Builder',
+            title: 'Run the 5-Second Professional Audit',
             instructions: [
-              'Open one local business website you admire and one that feels frustrating on your phone.',
-              'Write down 3 reasons the good site builds trust within 5 seconds.',
-              'Note whether each site is primarily an informational website or an interactive web application.',
+              'Open 2 real Nigerian business websites on your smartphone.',
+              'Write down whether each passes the 5-Second Credibility Test (clear headline, readable contrast, working mobile menu).',
+              'Classify each as an Informational Website or a Web Application and note why.',
             ],
-            expectedResult:
-              'A short 1-page comparison checklist you can reuse when evaluating your own AI-generated sites.',
+            expectedResult: 'A crisp personal QA benchmark you will apply to every site you build in this masterclass.',
           },
           knowledgeChecks: [
             {
               id: 'kc-0-1',
-              question:
-                'Which project is primarily a web application rather than a simple informational website?',
+              question: 'Which project clearly requires a web application architecture rather than a static brochure website?',
               options: [
-                'A photographer portfolio showcasing 20 gallery photos and a contact email',
-                'A staff management system with user roles, login, searchable records, and database storage',
-                'A single-page event announcement with venue map and date',
+                'A graphic designer’s 1-page showcase with Behance links',
+                'A company operations platform with staff login, role permissions, searchable database records, and analytics',
+                'A wedding RSVP announcement with venue directions',
               ],
               correctIndex: 1,
               explanation:
-                'User authentication, role-based access, searchable persistent records, and CRUD workflows define a web application.',
+                'Authentication, role-based access control, persistent searchable records, and live dashboards define a web application.',
             },
           ],
           takeaways: [
-            'Always clarify whether a client needs a website, a web application, or a hybrid before prompting AI.',
-            'Professional quality is measured by clarity, reliability, mobile usability, and honest functionality—not flashy animations.',
+            'Understand website vs. web application before quoting or prompting.',
+            'Professionalism comes from clarity, mobile ergonomics, real interactivity, and honest error handling.',
           ],
         },
       },
@@ -201,83 +329,74 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-0-2',
         moduleId: 'mod-0-intro',
         order: 2,
-        title: 'Traditional vs. AI-Assisted Development & The Role of the Human',
+        title: 'Traditional vs. AI-Assisted Development, Realistic Limits & Human Ownership',
         description:
-          'Understand where AI-assisted building gives you massive leverage, what AI cannot do reliably on its own, and when to bring in an experienced software engineer.',
+          'Discover where AI gives you an unfair speed advantage, what AI still gets wrong consistently, and how to act as an accountable technical director.',
         durationMinutes: 16,
         isFree: true,
         status: 'published',
         learningObjectives: [
-          'Compare traditional hand-coded timelines with structured AI-assisted workflows.',
-          'List what AI can accelerate reliably versus what requires human judgement.',
-          'Decide responsibly when a project is suited for AI-assisted delivery versus senior engineering.',
+          'Compare traditional hand-coded timelines with structured AI-assisted delivery.',
+          'List tasks AI handles well versus risks that demand human verification.',
+          'Decide responsibly when to ship independently vs. bring in a senior software engineer.',
         ],
         content: {
           summary:
-            'AI dramatically accelerates turning clear specifications into working interfaces and prototypes—especially for rapid prototyping, MVPs, portfolios, landing pages, small business websites, and urgent client requirements. Yet AI has no accountability: the human builder owns clarity, testing, security awareness, and client trust.',
+            'AI-assisted development shines brightest on rapid prototyping, MVPs, portfolios, landing pages, small business websites, and urgent client requirements. Yet AI carries zero accountability—you own client discovery, taste, verification, and security judgment.',
           philosophy: {
             whatItIs:
-              'AI-assisted website development replaces manual line-by-line typing with structured direction, visual critique, iterative prompting, and disciplined verification.',
+              'AI-assisted building shifts your job from manual typing to architectural direction: defining requirements, curating design, instructing in safe milestones, and auditing the live build.',
             whyItMatters:
-              'Knowing the boundary between AI capability and human responsibility protects your reputation and keeps clients safe from fragile launches.',
+              'Knowing what AI cannot do reliably keeps you from embarrassing client failures and builds lasting professional trust.',
             howItWorks:
-              'You gather real client requirements, plan pages and data flows, design visually, instruct AI step by step, inspect the output critically, and test every flow before deployment.',
+              'You combine human business judgment with specialised AI tools: ChatGPT/Claude/Gemini for planning, Google Stitch for visual craft, Google AI Studio for implementation, and verified backend services (Supabase, Clerk, Paystack).',
             whereItIsUsed:
-              'Best suited for rapid prototyping, MVPs, personal portfolios, product landing pages, small business websites (salons, restaurants, consultancies), and urgent turnaround projects.',
+              'Freelance client sites, agency rapid prototypes, startup MVPs, institutional portals, and internal management dashboards.',
             howAiHelps:
-              'AI writes repetitive UI layouts, proposes structured copy, translates visual designs into responsive components, and helps diagnose error messages rapidly.',
+              'Eliminates blank-page friction, accelerates responsive UI generation by 5–10x, and translates confusing error logs into plain English.',
             whatCanGoWrong:
-              'AI can hallucinate fake data, silently bypass server-side checks, overwrite working features during edits, or expose private API keys in frontend code if unguided.',
+              'AI can hallucinate fake database success messages, overwrite earlier working features during edits, or expose private API keys inside React client code.',
             howToEvaluate:
-              'Verify every user journey manually, inspect environment variable boundaries, and check that nothing sensitive runs only in the browser.',
+              'Never trust "Done! Everything works!"—refresh the page to prove persistence, inspect `.env.example` for secret boundaries, and test unauthorised access paths.',
             whenToUse:
-              'Use AI-assisted workflows for standard business sites, MVPs, and internal tools. Escalate to an experienced software engineer for banking, healthcare records, high-scale multi-tenant SaaS, or sensitive compliance workloads.',
+              'Use AI-assisted workflows for standard business builds and MVPs. Bring in a senior software engineer for financial ledgers, healthcare compliance, or high-scale multi-tenant systems.',
           },
           keyConcepts: [
             {
-              term: 'The Human Director Role',
-              definition:
-                'You own client discovery, scope boundaries, aesthetic taste, functional testing, and ethical judgement.',
-              analogy: 'Like a film director guiding a skilled crew—the camera never decides the story.',
+              term: 'Technical Director Mindset',
+              definition: 'You define the blueprint, enforce aesthetic restraint, test ruthlessly, and hold the final launch key.',
+              analogy: 'A film director guiding camera, lighting, and sound—technology executes, taste and accountability stay human.',
             },
             {
-              term: 'Appropriate AI Scope',
-              definition:
-                'Rapid prototyping, MVPs, portfolios, landing pages, small business websites, and urgent client requirements.',
-            },
-            {
-              term: 'High-Risk Escalation',
-              definition:
-                'Knowing when to involve an experienced software engineer for sensitive payments, healthcare/legal data, or high-concurrency systems.',
+              term: 'High-Risk Escalation Boundary',
+              definition: 'Recognising when regulated data, large financial custody, or high concurrency demands an experienced engineer.',
             },
           ],
           diagramType: 'ai-workflow',
-          warnings: [
-            'Never hand over an AI-built site handling sensitive customer data or real money without verifying server-side permissions and payment validation—or getting a senior engineer to review it.',
-          ],
-          commonMistakes: [
-            'Asking AI to build the entire multi-page application in one single giant prompt.',
-            'Accepting AI’s claim "Done! Everything works!" without clicking every button and refreshing the page.',
-            'Skipping client requirement clarification and letting AI guess the business model.',
-          ],
-          knowledgeChecks: [
+          troubleshootingQA: [
             {
-              id: 'kc-0-2',
-              question:
-                'Which scenario is the strongest fit for AI-assisted website development by a non-coding builder?',
-              options: [
-                'A core banking ledger processing millions of real-time interbank transfers',
-                'A professional small business website, portfolio, or rapid MVP for a client with an urgent deadline',
-                'A national hospital electronic medical records platform without engineering review',
+              id: 'qa-0-2',
+              question: 'AI told me "Payment and database are fully integrated", but refreshing the page erased all records!',
+              context:
+                'Built a restaurant reservation form in one prompt. Submitting showed "Table Booked!", yet after F5 reload the admin list was completely empty.',
+              votes: 73,
+              tags: ['state-vs-database', 'persistence', 'ai-hallucination'],
+              askerRole: 'Aspiring Freelancer',
+              acceptedAnswer:
+                'By default, AI often stores form submissions only in temporary React memory (`useState`) unless you explicitly require a real backend API route + database table (like Supabase/PostgreSQL).',
+              fixSteps: [
+                'Always run the "Hard Refresh Test" (Ctrl+Shift+R) after submitting any form.',
+                'Inspect the Network tab to verify a real `POST /api/...` call returned HTTP 200/201.',
+                'Explicitly instruct AI to persist records server-side in PostgreSQL/Supabase rather than browser state.',
               ],
-              correctIndex: 1,
-              explanation:
-                'AI-assisted workflows excel at rapid prototyping, MVPs, portfolios, landing pages, and small business websites. Sensitive or high-risk systems require professional engineering review.',
             },
           ],
+          warnings: [
+            'Never hand over a website handling real customer payments or private accounts without testing that locked data is withheld on the server—not merely hidden visually.',
+          ],
           takeaways: [
-            'AI accelerates execution; humans own understanding, specification, quality control, and ethics.',
-            'Knowing when to bring in an experienced software engineer is a mark of professionalism, not weakness.',
+            'AI accelerates implementation; humans own strategy, visual taste, testing, and ethical boundaries.',
+            'Always run the Hard Refresh Test and Mobile Test before celebrating.',
           ],
         },
       },
@@ -288,25 +407,26 @@ export const INITIAL_MODULES: Module[] = [
     number: 1,
     code: 'Module 1',
     title: 'Website Development Foundations',
-    subtitle: 'How the web actually works, domains, hosting, architecture, and client discovery.',
+    subtitle: 'Browsers, servers, frontend vs. backend, static vs. dynamic sites, domains, hosting, and client discovery.',
     description:
-      'Build a rock-solid mental model of browsers, servers, frontend vs. backend, static vs. dynamic websites, domains, hosting, and turning vague client ideas into clear requirements.',
+      'Build the essential mental map of the web. Understand how browsers talk to servers, how domains and hosting connect, why frontend and backend must stay separated, and how to turn vague client ideas into clear specs.',
     learningObjectives: [
-      'Trace how a browser requests a website from a server and displays it.',
-      'Explain the difference between frontend, backend, static, and dynamic websites.',
-      'Understand domains, DNS, hosting, and basic website architecture.',
-      'Conduct structured client requirement discovery before writing a single prompt.',
+      'Trace the full browser-to-DNS-to-server request/response cycle.',
+      'Explain frontend vs. backend and static vs. dynamic websites in plain English.',
+      'Configure domains, DNS records, HTTPS, and hosting confidently for clients.',
+      'Run a structured client requirements interview that prevents scope creep.',
     ],
     videos: [
       {
         id: 'vid-m1-1',
         moduleId: 'mod-1-foundations',
-        title: 'The Internet: Crash Course Computer Science #29',
-        creator: 'CrashCourse',
-        youtubeUrl: 'https://www.youtube.com/watch?v=gu1z9R7qOxk',
-        videoId: 'gu1z9R7qOxk',
+        title: 'HTTP Crash Course & Exploration',
+        creator: 'Traversy Media',
+        youtubeUrl: 'https://www.youtube.com/watch?v=iYM2zFP3Zn0',
+        videoId: 'iYM2zFP3Zn0',
         whatYouWillLearn:
-          'Understand IP addresses, DNS domain lookups, and how requests travel between your visitor’s browser and your website server.',
+          'See how browsers send GET/POST requests, headers, and status codes (200, 401, 404, 500) to servers in real life.',
+        verified: true,
       },
     ],
     lessons: [
@@ -314,80 +434,98 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-1-1',
         moduleId: 'mod-1-foundations',
         order: 1,
-        title: 'How Browsers, Servers, Domains & Hosting Work Together',
+        title: 'How Browsers, Servers, Domains & Hosting Actually Work',
         description:
-          'Demystify what happens in the split second after someone types your client’s domain name into Chrome or Safari.',
+          'Follow the exact journey of a click—from typing a `.com` or `.ng` domain to seeing a styled page render cleanly on screen.',
         durationMinutes: 15,
         isFree: true,
         status: 'published',
         learningObjectives: [
-          'Explain the browser-to-server request and response cycle.',
-          'Differentiate a domain name from web hosting.',
-          'Recognise how static and dynamic sites serve content differently.',
+          'Trace DNS lookup, HTTPS request, server logic, and browser rendering.',
+          'Explain domain registrar vs. hosting provider cleanly to non-technical clients.',
+          'Differentiate static brochure sites from dynamic database-powered sites.',
         ],
         content: {
           summary:
-            'Every website interaction is a simple conversation: a visitor’s browser asks a server for a page or data, and the server sends back a response. Understanding this loop makes debugging AI-built websites effortless.',
+            'Every website on earth runs on one simple conversation: a visitor’s browser sends a request to a server, and the server replies with files or data. Mastering this single loop turns confusing web glitches into simple 2-minute diagnoses.',
           philosophy: {
             whatItIs:
-              'Browsers (Chrome, Safari, Edge) are visual interpreters on the user’s device. Servers are always-on computers running on the internet that store your website files, business rules, and database connections.',
+              'A browser (Chrome, Safari, Edge) displays interfaces on the user’s device. A server is an always-on computer hosting your website files, API rules, and database connections. DNS is the global phonebook linking domain names to server addresses.',
             whyItMatters:
-              'When a client says "my website is down" or "where do I buy a .com name?", you need to know whether the issue is the domain name, the hosting server, or the browser cache.',
+              'Clients routinely confuse buying a domain name with paying for hosting, or panic when DNS takes 30 minutes to propagate. Clear foundations make you sound like a seasoned pro.',
             howItWorks:
-              'You type a domain name → DNS translates that friendly name to a server address → your browser sends an HTTP request → the server responds with website files or data → your browser draws the page.',
+              'Visitor enters domain → DNS resolves server IP → Browser sends encrypted HTTPS request → Hosting server returns HTML/JS/CSS or live JSON data → Browser paints the screen.',
             whereItIsUsed:
-              'Every single website, web application, and mobile web link on earth relies on this exact cycle.',
+              'Every website launch, custom domain connection, SSL padlock setup, and server error debug.',
             howAiHelps:
-              'AI can generate deployment checklists, explain hosting errors, and configure routing rules—once you tell it where your frontend and backend live.',
+              'AI can walk you through exact DNS `A` and `CNAME` records for Namecheap, Whogohost, Cloudflare, or Vercel once you know what you are connecting.',
             whatCanGoWrong:
-              'Confusing domain registrars with hosting providers, pointing DNS records to the wrong server, or forgetting HTTPS security certificates.',
+              'Pointing DNS to the wrong IP, forgetting SSL/HTTPS (causing "Not Secure" warnings), or expecting a static host to run server-side Paystack verification.',
             howToEvaluate:
-              'Open the site in a private/incognito window on mobile data (not just your laptop Wi-Fi) to confirm the domain resolves cleanly with HTTPS enabled.',
+              'Test your live custom domain on mobile data in Incognito mode and confirm the HTTPS padlock loads cleanly with zero mixed-content errors.',
             whenToUse:
-              'Every time you plan architecture, estimate hosting costs for a client, or troubleshoot a live launch.',
+              'Whenever quoting infrastructure costs to clients or preparing a project for production launch.',
           },
           keyConcepts: [
             {
               term: 'Domain Name',
-              definition: 'The human-friendly street address of a website (e.g., oakandsteelbarbers.com).',
-              analogy: 'Like the street address printed on a business card.',
+              definition: 'The readable address visitors type (e.g., isaacameh.com).',
+              analogy: 'The street address printed on your business card.',
             },
             {
-              term: 'Hosting',
-              definition: 'The rented server space where your website files and application code actually live.',
-              analogy: 'Like the physical shop building located at that street address.',
+              term: 'Web Hosting',
+              definition: 'The rented server computing space where your website and backend actually live and run.',
+              analogy: 'The physical building standing at that street address.',
             },
             {
               term: 'Static vs. Dynamic Website',
-              definition:
-                'Static sites deliver the same pre-built pages to every visitor. Dynamic sites customise pages in real time using server logic and database data.',
+              definition: 'Static serves identical pre-built files to everyone. Dynamic fetches live personalised records from a server/database.',
             },
           ],
           diagramType: 'browser-server',
-          realWorldExample: {
-            title: 'Explaining Hosting Fees to a Small Business Owner',
-            scenario:
-              'A restaurant owner asks why they have to renew a domain annually AND pay for hosting.',
-            outcome:
-              'Using the "street address vs. shop rent" analogy, they immediately understand the ongoing infrastructure cost and approve maintenance.',
-          },
+          mockupType: 'devtools-network',
+          officialDocs: [
+            {
+              tool: 'MDN Web Docs',
+              logoKey: 'mdn',
+              title: 'An Overview of HTTP',
+              description: 'Understand status codes (200, 401, 403, 404, 500) and client-server communication.',
+              url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview',
+            },
+          ],
+          troubleshootingQA: [
+            {
+              id: 'qa-1-1',
+              question: 'My client bought a domain on Namecheap, why does opening it still show a "Parked Domain" page?',
+              context: 'We deployed the finished salon website on our hosting platform, but typing the custom .com address shows ads.',
+              votes: 61,
+              tags: ['dns', 'domains', 'deployment'],
+              askerRole: 'Freelance Web Builder',
+              acceptedAnswer:
+                'Buying a domain only reserves the name—it stays pointed at the registrar’s default parking page until you update its DNS A/CNAME records to point at your hosting provider.',
+              fixSteps: [
+                'Open your hosting dashboard → Domains → Add Custom Domain to get the exact A / CNAME target values.',
+                'Log into Namecheap/Cloudflare → Advanced DNS → replace parked records with those exact values.',
+                'Wait 10–60 minutes for DNS propagation and verify HTTPS auto-provisions.',
+              ],
+            },
+          ],
           knowledgeChecks: [
             {
               id: 'kc-1-1',
-              question: 'If a client already bought mybusiness.ng, do they automatically have web hosting?',
+              question: 'What is the cleanest analogy for explaining Domain vs. Hosting to a client?',
               options: [
-                'Yes, buying a domain automatically builds and hosts the website',
-                'No — a domain is the address; hosting is the server where the website files actually run',
-                'Only if the website is built with AI',
+                'Domain is the paint colour; hosting is the logo',
+                'Domain is the street address; hosting is the rented building where the shop actually operates',
+                'Domain and hosting are the exact same subscription',
               ],
               correctIndex: 1,
-              explanation:
-                'A domain points visitors to a server, while hosting provides the actual server computing and storage where your site runs.',
+              explanation: 'A domain directs traffic to an address, while hosting supplies the server running your website files and backend.',
             },
           ],
           takeaways: [
-            'Browser = asks and displays. Server = verifies, fetches, and responds.',
-            'Domain = address. Hosting = the live building running your website.',
+            'Browser asks and renders; Server verifies and replies.',
+            'Always explain Domain (annual name) + Hosting (running server) clearly in client proposals.',
           ],
         },
       },
@@ -395,57 +533,57 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-1-2',
         moduleId: 'mod-1-foundations',
         order: 2,
-        title: 'Frontend vs. Backend & Website Architecture',
+        title: 'Frontend vs. Backend Trust Boundaries & Website Architecture',
         description:
-          'Learn why websites are split into a visible frontend and a protected backend—and how this shapes every AI prompt you write.',
-        durationMinutes: 14,
+          'Learn why every secure web application splits visible screens (Frontend) from private rules and secrets (Backend).',
+        durationMinutes: 16,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Distinguish clearly between frontend responsibilities and backend responsibilities.',
-          'Explain why payment verification and private keys must live on the backend.',
-          'Sketch a clean 3-part website architecture (Frontend, Backend, Database).',
+          'Distinguish frontend responsibilities from backend responsibilities cleanly.',
+          'Explain why Paystack secret keys, coupons, and locked lessons must be enforced on the backend.',
+          'Map a clean 3-tier architecture (Frontend → Backend API → Database).',
         ],
         content: {
           summary:
-            'The most important security and engineering boundary in web development is separating what runs inside the visitor’s browser (Frontend) from what runs safely on your controlled server (Backend).',
+            'Anyone can open Chrome DevTools and read every line of your frontend code in 3 seconds. Understanding the Frontend vs. Backend trust boundary is the single biggest difference between an amateur prototype and a safe production platform.',
           philosophy: {
             whatItIs:
-              'Frontend is everything the visitor sees and clicks in their browser. Backend is the private engine running on a server that validates rules, talks to databases, and protects secrets.',
+              'Frontend is the public interface running inside the visitor’s browser. Backend is the private server running under your control that holds secrets, verifies payments, checks permissions, and talks to the database.',
             whyItMatters:
-              'Anyone can inspect frontend code inside their browser developer tools. If you lock premium lessons or verify Paystack payments only in the frontend, anyone can bypass them in seconds.',
+              'If an AI hides paid lessons only using frontend CSS or checks a coupon discount only in React state, any savvy user can bypass it without paying a single kobo.',
             howItWorks:
-              'The frontend collects user actions (e.g., clicking "Unlock Course") and sends a secure request to the backend. The backend checks identity and Paystack confirmation, then returns authorised data.',
+              'Frontend sends an authenticated request (e.g., `POST /api/payments/initialize` with `{ couponCode }`). Backend looks up the real price and coupon limits in the database, computes the true Naira amount, and verifies payment directly with Paystack.',
             whereItIsUsed:
-              'Any site with logins, admin panels, contact storage, paid content, or bookings.',
+              'Every course platform, school admin CMS, e-commerce checkout, and business management portal.',
             howAiHelps:
-              'When you explicitly instruct AI: "Enforce permission checks on the server and never expose secrets to the frontend," AI structures clean API routes instead of unsafe shortcuts.',
+              'When you explicitly instruct AI: "Enforce all premium checks, coupon math, and Paystack verification strictly on the Express backend," AI structures clean API routes instead of leaky client shortcuts.',
             whatCanGoWrong:
-              'Beginners often let AI build "frontend-only" dashboards where admin buttons or paid content are merely hidden with CSS instead of blocked on the server.',
+              'Putting `PAYSTACK_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` into a `VITE_*` frontend variable exposes your entire database and payment account to the public internet.',
             howToEvaluate:
-              'Ask AI directly: "Show me where access control is enforced on the server, and confirm no secret keys appear in client files."',
+              'Open `.env.example` and confirm no secret key starts with `VITE_`. Inspect network responses on locked pages to confirm private content is genuinely absent.',
             whenToUse:
-              'Every time a project includes user accounts, private records, admin controls, or payments.',
+              'Before building any site with logins, paid content, private dashboards, or stored customer data.',
           },
           keyConcepts: [
             {
-              term: 'Frontend (Client)',
-              definition: 'User interface, navigation, forms, visual hierarchy, and browser interactivity.',
-              analogy: 'The dining room and menu customers see at a restaurant.',
+              term: 'Trust Boundary',
+              definition: 'The dividing line between untrusted user devices (browsers) and your controlled server.',
+              analogy: 'The bulletproof glass between a bank lobby and the cash vault.',
             },
             {
-              term: 'Backend (Server)',
-              definition: 'Business rules, authentication verification, payment validation, and database queries.',
-              analogy: 'The restaurant kitchen and vault where orders are verified and prepared safely.',
+              term: 'Server-Authoritative Pricing',
+              definition: 'The server always looks up prices and validates coupons itself—never trusting a total sent from the browser.',
             },
           ],
           diagramType: 'frontend-backend',
+          mockupType: 'env-audit',
           warnings: [
-            'Never put Paystack secret keys, database service role keys, or admin passwords inside React frontend files.',
+            'Never place secret keys (`PAYSTACK_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CLERK_SECRET_KEY`, `RESEND_API_KEY`) inside frontend React files.',
           ],
           takeaways: [
-            'Frontend is for presentation and user interaction—never for trusting permissions.',
-            'Backend is the source of truth for security, payments, and database access.',
+            'Frontend is public presentation—never trust it to enforce paywalls or admin permissions.',
+            'Backend is the single source of truth for auth, coupons, payments, and database writes.',
           ],
         },
       },
@@ -453,29 +591,51 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-1-3',
         moduleId: 'mod-1-foundations',
         order: 3,
-        title: 'Understanding Client Requirements & Website Types',
+        title: 'Client Requirements Discovery & Scoping Like a Consultant',
         description:
-          'Master the discovery questions that turn vague client wishes into clear website specifications before you open any AI tool.',
-        durationMinutes: 18,
+          'Turn vague client voice notes into a signed 1-page specification that keeps every project profitable and stress-free.',
+        durationMinutes: 15,
         isFree: false,
-        status: 'outline',
+        status: 'published',
         learningObjectives: [
-          'Ask the 10 essential discovery questions during a client kickoff call.',
-          'Map business goals to concrete website pages and conversion actions.',
-          'Document scope boundaries so projects do not expand endlessly.',
+          'Ask the 8 high-leverage discovery questions before quoting any project.',
+          'Separate "Phase 1 Launch Essentials" from "Phase 2 Nice-to-Haves".',
+          'Convert client notes into a structured AI-ready specification document.',
         ],
         content: {
           summary:
-            'Lesson outline ready for full expansion in the Admin Studio. Covers structured client intake interviews, matching website archetypes (portfolio, local service, e-commerce, portal), and defining what makes a website genuinely good for its audience.',
+            'Projects rarely fail because AI could not build a button—they fail because the builder and the client imagined two completely different websites. Ten minutes of structured discovery saves ten hours of unpaid revisions.',
+          philosophy: {
+            whatItIs:
+              'Client discovery is a structured conversation capturing business goals, target audience, required pages, real user actions, content readiness, and launch deadlines.',
+            whyItMatters:
+              'Clear scope lets you price fairly, prompt AI with precision, and avoid endless "can you also add a mobile app?" surprises.',
+            howItWorks:
+              'Ask 8 focused questions → summarise into a 1-page Website Blueprint → get client sign-off → feed that exact approved blueprint into Google Stitch and Google AI Studio.',
+            whereItIsUsed:
+              'Every freelance client kickoff and internal startup MVP kickoff.',
+            howAiHelps:
+              'Paste raw client call notes into ChatGPT or Claude to generate a clean client-facing scope summary and asset checklist in 30 seconds.',
+            whatCanGoWrong:
+              'Starting to design before getting the client’s real services, prices, photos, and contact info leads to stalling halfway through the build.',
+            howToEvaluate:
+              'Can a stranger read your 1-page brief and immediately list every page, every form, and what "finished" looks like? If yes, your scope is tight.',
+            whenToUse:
+              'Before accepting a deposit or writing the first design prompt on any client project.',
+          },
           keyConcepts: [
             {
-              term: 'Client Discovery Brief',
-              definition:
-                'A 1-page shared agreement listing target audience, core pages, required features, assets provided by client, and launch criteria.',
+              term: 'Scope Lock',
+              definition: 'A written list of exact pages and features included in the agreed fee so additions are quoted transparently.',
+            },
+            {
+              term: 'Client Asset Checklist',
+              definition: 'Exact list of logo files, real photos, service prices, address, and opening hours needed from the client before launch.',
             },
           ],
+          prompts: [INITIAL_PROMPT_LIBRARY[0]],
           takeaways: [
-            'Clarity before prompting prevents 80% of wasted AI iterations.',
+            'Clarity before prompting prevents 80% of wasted AI iterations and client revisions.',
           ],
         },
       },
@@ -486,25 +646,45 @@ export const INITIAL_MODULES: Module[] = [
     number: 2,
     code: 'Module 2',
     title: 'Understanding the Building Blocks of Websites',
-    subtitle: 'HTML, CSS, JavaScript, React, APIs, Express, PostgreSQL, SQL, Auth & Permissions—without syntax memorisation.',
+    subtitle: 'HTML, CSS, JavaScript, React components, responsive design, Express APIs, PostgreSQL, SQL, Auth & Permissions.',
     description:
-      'Understand the exact purpose of every modern web technology so you can speak clearly to AI tools, read high-level architecture, and spot when something is wired incorrectly.',
+      'Learn what each web technology actually does—without memorising syntax—so you can speak accurately to AI, inspect architecture diagrams, and diagnose bugs effortlessly.',
     learningObjectives: [
-      'Explain the roles of HTML, CSS, JavaScript, and React components using real-world analogies.',
-      'Understand how responsive design adapts layouts cleanly across desktop and mobile.',
-      'Explain how Express servers, REST APIs, PostgreSQL databases, and SQL work together.',
-      'Distinguish clearly between Authentication (identity) and Authorisation (permissions).',
+      'Explain the exact role of HTML, CSS, JavaScript, and reusable React components.',
+      'Understand how responsive breakpoints keep layouts clean across phones and desktops.',
+      'Trace REST API requests through an Express server into PostgreSQL tables.',
+      'Distinguish Authentication (identity) from Authorisation (role & access permissions).',
     ],
     videos: [
       {
         id: 'vid-m2-1',
         moduleId: 'mod-2-building-blocks',
-        title: 'APIs for Beginners — How to Use an API (Full Course)',
+        title: 'What is an API? (in 3 minutes)',
+        creator: 'MuleSoft Videos',
+        youtubeUrl: 'https://www.youtube.com/watch?v=s7wmiS2mSXY',
+        videoId: 's7wmiS2mSXY',
+        whatYouWillLearn: 'The clearest 3-minute restaurant-waiter analogy for how APIs connect apps and services.',
+        verified: true,
+      },
+      {
+        id: 'vid-m2-2',
+        moduleId: 'mod-2-building-blocks',
+        title: 'APIs for Beginners - How to use an API (Full Course / Tutorial)',
         creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=GjgxXzQkZwo',
-        videoId: 'GjgxXzQkZwo',
-        whatYouWillLearn:
-          'A clear conceptual foundation of how APIs connect frontends, backends, and external services like Paystack or Resend.',
+        youtubeUrl: 'https://www.youtube.com/watch?v=GZvSYJDk-us',
+        videoId: 'GZvSYJDk-us',
+        whatYouWillLearn: 'Practical walkthrough of REST endpoints, JSON payloads, headers, and real-world API integration.',
+        verified: true,
+      },
+      {
+        id: 'vid-m2-3',
+        moduleId: 'mod-2-building-blocks',
+        title: 'React Tutorial for Beginners',
+        creator: 'Programming with Mosh',
+        youtubeUrl: 'https://www.youtube.com/watch?v=SqcY0GlETPk',
+        videoId: 'SqcY0GlETPk',
+        whatYouWillLearn: 'Understand why modern AI builders generate modular React components instead of giant HTML pages.',
+        verified: true,
       },
     ],
     lessons: [
@@ -512,59 +692,51 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-2-1',
         moduleId: 'mod-2-building-blocks',
         order: 1,
-        title: 'HTML, CSS, JavaScript, React & Responsive Design (Conceptual Guide)',
+        title: 'HTML, CSS, JavaScript, React Components & Responsive Design',
         description:
-          'Understand how structure, visual styling, behaviour, and reusable components combine to build modern interfaces.',
-        durationMinutes: 16,
+          'Master the 4 frontend layers conceptually so you always know whether a bug is structure, styling, interactivity, or component organisation.',
+        durationMinutes: 17,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Explain what HTML, CSS, JavaScript, and React each contribute to a webpage.',
-          'Understand why React reusable components make AI updates cleaner and safer.',
-          'Evaluate responsive design across mobile, tablet, and desktop widths.',
+          'Distinguish HTML structure, CSS styling, JavaScript interactivity, and React components.',
+          'Explain why modular React components prevent messy AI rewrites.',
+          'Audit responsive breakpoints across 375px mobile and 1440px desktop viewports.',
         ],
         content: {
           summary:
-            'You do not need to write CSS grids or React hooks from memory. You only need to know which layer owns which problem so you can give AI precise feedback instead of vague complaints.',
+            'Every website screen is built from four cooperative layers. You never have to memorise raw tags or CSS grid math—you just need to recognise which layer owns each visual or interactive issue so you can direct AI surgically.',
           philosophy: {
             whatItIs:
-              'HTML is the skeleton (headings, buttons, images). CSS is the interior design (colours, spacing, typography). JavaScript is the wiring (clicking, filtering, fetching data). React organises those pieces into reusable building blocks called components.',
+              'HTML is the skeleton (headings, buttons, inputs). CSS is the visual craft (typography, dark obsidian palette, spacing, responsive grids). JavaScript is the behaviour (clicks, modals, form checks). React bundles pieces into reusable components.',
             whyItMatters:
-              'When something looks misaligned, it is a styling/layout issue. When a button does nothing, it is a JavaScript/event issue. Knowing the layer makes your AI fixes 5x faster.',
+              'Saying "the button doesn’t save" (JavaScript/API) vs. "the cards overlap on mobile" (CSS responsive grid) cuts AI debugging time in half.',
             howItWorks:
-              'React lets AI build a single "LessonCard" or "NavigationBar" component and reuse it consistently everywhere—so changing one design detail updates the entire site cleanly.',
-            whereItIsUsed:
-              'Nearly all modern interactive web applications, dashboards, and AI Studio web builds.',
-            howAiHelps:
-              'AI excels at generating clean React + Tailwind CSS components when you describe layout hierarchy, spacing, and mobile behaviour clearly.',
-            whatCanGoWrong:
-              'Without guidance, AI may cram an entire application into one massive 1,500-line file, making later edits fragile and prone to regressions.',
-            howToEvaluate:
-              'Resize your browser window from desktop (1440px) down to mobile (375px). Check for horizontal scrolling, overlapping text, or clipped buttons.',
-            whenToUse:
-              'Every single time you review visual layout or ask AI to refine a section.',
+              'React builds a page like architectural Lego: one NavigationBar, one LessonCard, one CheckoutModal—so updating one component updates every page consistently.',
+            whereItIsUsed: 'Every modern React + Tailwind CSS project generated in Google AI Studio.',
+            howAiHelps: 'AI generates clean React + Tailwind components rapidly when you specify clear layout sections and mobile stacking rules.',
+            whatCanGoWrong: 'Letting AI dump 1,800 lines into a single `App.tsx` file makes later edits brittle and hard to maintain.',
+            howToEvaluate: 'Ask AI to organise features into modular components and always test mobile width (375px) plus keyboard focus.',
+            whenToUse: 'Whenever reviewing layouts, requesting visual polish, or fixing interactive controls.',
           },
           keyConcepts: [
+            { term: 'HTML (Structure)', definition: 'Semantic headings, links, forms, tables, and buttons.', analogy: 'The architectural blueprint and framing walls.' },
+            { term: 'CSS / Tailwind (Visual Craft)', definition: 'Typography, colours, whitespace, dark scrims, and responsive breakpoints.', analogy: 'Interior lighting, material finishes, and furniture alignment.' },
+            { term: 'JavaScript + React Components', definition: 'Live interactivity packaged into reusable modular blocks.', analogy: 'Smart modular rooms you can update independently without tearing down the house.' },
+          ],
+          mockupType: 'responsive-viewport',
+          officialDocs: [
             {
-              term: 'HTML (Structure)',
-              definition: 'Defines meaning and structure: headings, paragraphs, links, forms, and buttons.',
-              analogy: 'The concrete columns, walls, and doorways of a house.',
-            },
-            {
-              term: 'CSS (Styling)',
-              definition: 'Controls typography, colours, spacing, layout grids, and responsive breakpoints.',
-              analogy: 'Paint, lighting, furniture placement, and architectural finishes.',
-            },
-            {
-              term: 'JavaScript & React Components',
-              definition: 'Powers interactive logic and packages UI pieces into modular, reusable components.',
-              analogy: 'Modular smart fixtures you can install consistently across every room.',
+              tool: 'React Official Docs',
+              logoKey: 'react',
+              title: 'Thinking in React — Component Architecture',
+              description: 'Official visual guide to breaking any UI design into clean reusable components.',
+              url: 'https://react.dev/learn/thinking-in-react',
             },
           ],
-          diagramType: 'frontend-backend',
           takeaways: [
-            'Ask AI to keep components modular so future edits stay isolated and safe.',
-            'Always test responsive design at mobile width before approving any page.',
+            'Keep React components modular so future AI iterations stay isolated and safe.',
+            'Always specify both desktop (1440px) and mobile (375px) expectations.',
           ],
         },
       },
@@ -572,58 +744,58 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-2-2',
         moduleId: 'mod-2-building-blocks',
         order: 2,
-        title: 'APIs, Express Servers, PostgreSQL, SQL & Permissions',
+        title: 'APIs, Express Servers, PostgreSQL, SQL, Auth & Authorisation',
         description:
-          'See how data travels from a React screen through an API to an Express server and PostgreSQL database—protected by authentication and authorisation.',
-        durationMinutes: 18,
+          'See how frontend buttons talk through APIs to an Express server and PostgreSQL database—protected by identity and role checks.',
+        durationMinutes: 19,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Explain how API requests and JSON responses connect frontend and backend.',
-          'Understand how PostgreSQL tables store structured records and relationships.',
-          'Differentiate Authentication from Authorisation in real client projects.',
+          'Trace GET/POST API requests and HTTP status codes (200, 401, 403, 404, 500).',
+          'Understand how PostgreSQL stores organised rows across linked tables.',
+          'Contrast Authentication (Who are you?) vs. Authorisation (What are you permitted to access?).',
         ],
         content: {
           summary:
-            'Whenever a user submits a booking, signs in, or unlocks a paid course, four invisible teammates cooperate: the API contract, the Express backend server, the PostgreSQL database, and the access-control check.',
+            'Whenever a student applies a ₦10,000 coupon, checks out via Paystack, or opens a locked module, an API carries the message from React to Express, which validates identity, checks permissions, and queries PostgreSQL safely.',
           philosophy: {
             whatItIs:
-              'An API is the structured messenger between frontend and backend. Express is a lightweight JavaScript server handling those API routes. PostgreSQL is a relational database storing organised tables queried via SQL.',
+              'An API is the structured contract between screens and servers. Express is the Node.js server handling API routes. PostgreSQL is a relational SQL database storing structured tables.',
             whyItMatters:
-              'Understanding how APIs and database tables connect lets you design real business apps (restaurants, schools, management dashboards) rather than static brochures.',
+              'Understanding APIs and SQL tables unlocks high-value client work: restaurant reservations, school CMS portals, and management dashboards.',
             howItWorks:
-              'The browser sends an API request (e.g., POST /api/bookings). Express verifies who the user is (Authentication) and whether they have permission (Authorisation), runs a safe parameterized SQL query on PostgreSQL, and sends back a structured JSON response.',
-            whereItIsUsed:
-              'Booking systems, e-learning platforms, admin dashboards, order trackers, and user portals.',
-            howAiHelps:
-              'AI can design clean database tables, write Express API endpoints, and generate validation checks when you list the exact entities and permissions required.',
-            whatCanGoWrong:
-              'Forgetting authorisation checks (letting any logged-in student access admin endpoints) or trusting prices sent from the browser instead of reading prices from the database.',
-            howToEvaluate:
-              'Test both "happy paths" (valid student) and "denied paths" (signed-out visitor trying to open a premium lesson or admin route).',
-            whenToUse:
-              'Whenever a website must remember records permanently across visits and devices.',
+              'Browser sends JSON request with an `Authorization: Bearer` token → Express checks identity (Auth) and role/premium rights (Authorisation) → runs parameterized SQL query → returns JSON response.',
+            whereItIsUsed: 'Every dynamic website, SaaS tool, booking app, and e-learning platform.',
+            howAiHelps: 'AI drafts clean REST routes, validation checks, and PostgreSQL schemas once you name your tables and access rules.',
+            whatCanGoWrong: 'Checking only login status without checking role—allowing a normal student to hit an `/api/admin/*` route.',
+            howToEvaluate: 'Test both authorised users AND unauthorised attempts (signed-out or wrong-role users should get HTTP 401/403).',
+            whenToUse: 'Any time user data, bookings, accounts, or paid access must persist reliably.',
           },
           keyConcepts: [
-            {
-              term: 'API Request & Response',
-              definition: 'A structured message asking a server to read, create, update, or delete data, returning a status code (200 OK, 401 Unauthorised, 403 Forbidden) and JSON data.',
-              analogy: 'A waiter carrying your exact order from the table to the kitchen and returning with the prepared dish.',
-            },
-            {
-              term: 'Authentication vs. Authorisation',
-              definition:
-                'Authentication proves WHO you are (signing in). Authorisation determines WHAT you are allowed to access (free student vs. paid student vs. admin).',
-              analogy: 'Authentication is showing your boarding pass ID; authorisation is checking whether your ticket grants access to Business Class.',
-            },
+            { term: 'REST API + JSON', definition: 'Structured request/response format carrying clean data between frontend and backend.', analogy: 'A restaurant order slip moving cleanly between dining table and kitchen.' },
+            { term: 'Authentication vs. Authorisation', definition: 'Authentication verifies identity (sign-in). Authorisation verifies permission (free vs. paid vs. admin).', analogy: 'Showing your passport at the airport (Authentication) vs. boarding First Class (Authorisation).' },
           ],
           diagramType: 'api-lifecycle',
-          warnings: [
-            'Authentication alone is not enough! Always ask AI to verify both identity AND role/access rights on the server.',
+          troubleshootingQA: [
+            {
+              id: 'qa-2-2',
+              question: 'Why does my frontend show "401 Unauthorized" or "403 Forbidden" when calling my new Express API?',
+              context: 'Signed in as a student, tried hitting `/api/admin/coupons`, and received HTTP 403.',
+              errorSnippet: 'POST /api/admin/coupons -> 403 Forbidden {"error":"Administrator privileges are required"}',
+              votes: 52,
+              tags: ['http-403', 'rbac', 'express-auth'],
+              askerRole: 'Course Builder',
+              acceptedAnswer:
+                'HTTP 401 means the server does not know WHO you are (missing/expired sign-in token). HTTP 403 means the server knows who you are, and intentionally blocked you because your role lacks permission—which means your security is working!',
+              fixSteps: [
+                'If you get 401 unexpectedly: verify the `Authorization: Bearer <token>` header is attached.',
+                'If you get 403 on an admin route: confirm you are signed in with the designated Instructor Admin email (`mularn622@gmail.com`).',
+              ],
+            },
           ],
           takeaways: [
-            'APIs connect screens to servers cleanly using predictable requests and status codes.',
-            'Authentication = identity. Authorisation = permission.',
+            '401 = Who are you? 403 = I know who you are, and you are not allowed here.',
+            'Always enforce both Authentication and Authorisation on the server.',
           ],
         },
       },
@@ -634,35 +806,37 @@ export const INITIAL_MODULES: Module[] = [
     number: 3,
     code: 'Module 3',
     title: 'AI Ideation and Prompt Engineering',
-    subtitle: 'Using ChatGPT, Claude, and Gemini to plan specifications, craft high-precision prompts, and review outputs.',
+    subtitle: 'Directing ChatGPT, Claude, and Gemini to plan architectures, write surgical prompts, and critique weak builds.',
     description:
-      'Stop writing vague one-line prompts. Learn how to turn raw client ideas into structured specifications, give AI rich context, break large websites into safe milestones, and critique results.',
+      'Replace guesswork prompting with repeatable engineering communication. Learn when to reach for ChatGPT, Claude, or Gemini, how to turn client ideas into clear specs, and how to transform weak prompts into studio-grade outputs.',
     learningObjectives: [
-      'Choose effectively between ChatGPT, Claude, and Gemini for ideation, planning, and technical review.',
-      'Transform a rough client conversation into a structured website specification.',
-      'Rewrite weak prompts into clear, contextual, constraint-driven instructions.',
-      'Break complex websites into small iterative steps that avoid AI confusion.',
+      'Choose effectively between ChatGPT, Claude, and Gemini across ideation, planning, and critique.',
+      'Apply the 5-part structured prompt blueprint (Role, Context, Scope, Constraints, Guardrails).',
+      'Rewrite weak prompts into clear, testable instructions.',
+      'Use AI as a ruthless QA and UX reviewer before client demos.',
     ],
     videos: [
       {
         id: 'vid-m3-1',
         moduleId: 'mod-3-prompting',
-        title: 'Learn Prompt Engineering — Full Course',
-        creator: 'freeCodeCamp.org',
-        youtubeUrl: 'https://www.youtube.com/watch?v=dQ1n23EhrhS',
-        videoId: 'dQ1n23EhrhS',
+        title: 'Master the Perfect ChatGPT Prompt Formula (in just 8 minutes)!',
+        creator: 'Jeff Su',
+        youtubeUrl: 'https://www.youtube.com/watch?v=jC4v5AS4RIM',
+        videoId: 'jC4v5AS4RIM',
         whatYouWillLearn:
-          'Practical prompt structuring techniques, providing clear context, and reducing AI hallucinations when working with ChatGPT and modern LLMs.',
+          'Learn the 6-part Task, Context, Exemplars, Persona, Format, and Tone formula to immediately stop getting generic AI responses.',
+        verified: true,
       },
       {
         id: 'vid-m3-2',
         moduleId: 'mod-3-prompting',
-        title: 'Prompt Engineering for Web Developers',
-        creator: 'freeCodeCamp.org / Scrimba',
-        youtubeUrl: 'https://www.youtube.com/watch?v=HoShwUDxnVm',
-        videoId: 'HoShwUDxnVm',
+        title: 'Prompt Engineering Tutorial – Master ChatGPT and LLM Responses',
+        creator: 'freeCodeCamp.org',
+        youtubeUrl: 'https://www.youtube.com/watch?v=_ZvnD73m40o',
+        videoId: '_ZvnD73m40o',
         whatYouWillLearn:
-          'How to give AI models clear web specifications, iterate cleanly, and guide code generation without losing control of your project.',
+          'Deep dive into structured prompting, giving models rich context, and eliminating vague or hallucinated answers.',
+        verified: true,
       },
     ],
     lessons: [
@@ -670,94 +844,93 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-3-1',
         moduleId: 'mod-3-prompting',
         order: 1,
-        title: 'From Raw Idea to Structured Specification (ChatGPT, Claude & Gemini)',
+        title: 'Using ChatGPT, Claude & Gemini for Ideation, Specs & Surgical Prompting',
         description:
-          'Learn the 5-part prompt blueprint that turns messy client notes into professional development instructions.',
-        durationMinutes: 17,
+          'Master the 5-part prompt blueprint and inspect real Before & After prompt makeovers that elevate output quality immediately.',
+        durationMinutes: 18,
         isFree: true,
         status: 'published',
         learningObjectives: [
-          'Apply the Role + Context + Requirements + Constraints + Verification prompt formula.',
-          'Spot why weak prompts produce generic, broken websites.',
-          'Copy and adapt battle-tested prompt templates for client planning.',
+          'Combine ChatGPT, Claude, and Gemini strategically across project stages.',
+          'Apply the Role + Context + Scope + Visual Constraints + Do-Not-Break formula.',
+          'Break large websites into 4–6 clean, verifiable milestones.',
         ],
         content: {
           summary:
-            'The quality of an AI-built website is directly proportional to the clarity of your thinking. Great prompt engineering is really clear product communication.',
+            'Prompt engineering is not magic secret words—it is clear product leadership. When you give AI ambiguous wishes, it falls back on cliché templates. When you give it structured context and constraints, it builds like a disciplined team.',
           philosophy: {
             whatItIs:
-              'Structured prompting is giving an AI model the exact context, audience, functional goals, visual constraints, and quality criteria it needs to execute accurately.',
+              'Structured prompting means giving an AI model the exact business goal, target user, layout constraints, interactive rules, and preservation boundaries needed to execute cleanly.',
             whyItMatters:
-              'Vague prompts force AI to guess—and AI guesses using the most cliché, generic internet templates.',
+              'One crisp 12-line specification saves 25 frustrating "no, that’s not what I meant" back-and-forth turns.',
             howItWorks:
-              'Use ChatGPT, Claude, or Gemini FIRST as a planning partner to brainstorm pages, user journeys, and edge cases. Only after approving that written plan do you feed structured milestones into your builder tool.',
-            whereItIsUsed:
-              'Every project phase: discovery, copywriting, wireframe planning, implementation instructions, and pre-launch review.',
+              'Brainstorm and write your 1-page website plan with ChatGPT, Claude, or Gemini first. Slice that plan into logical milestones (Visual Shell → Core Pages → Interactive Forms → Backend/Database → QA Polish).',
+            whereItIsUsed: 'Client discovery, copywriting, Stitch design briefs, Google AI Studio builds, and pre-launch audits.',
             howAiHelps:
-              'ChatGPT excels at rapid ideation and client copy drafts; Claude shines at structured specification writing and careful code/UX critique; Gemini pairs seamlessly with visual context and Google AI Studio builds.',
+              'ChatGPT shines for rapid business brainstorming and copy drafts; Claude excels at structured specifications and careful UX/code critique; Gemini excels with multimodal references and Google AI Studio execution.',
             whatCanGoWrong:
-              'Overloading one prompt with 25 unrelated requests causes AI to skip half of them or introduce subtle bugs.',
+              'Stuffing 30 unrelated features into a single prompt causes AI to rush, skip edge cases, or invent fake placeholder data.',
             howToEvaluate:
-              'Before hitting Enter, ask: "If I handed this instruction to a human freelancer, would they know exactly what to build without guessing?"',
-            whenToUse:
-              'Use structured prompting before starting any new project and before every major feature iteration.',
+              'Ask before sending: "Could a skilled human freelancer build this accurately from my prompt without asking 10 follow-up questions?"',
+            whenToUse: 'Before starting any build and before every major feature milestone.',
           },
           keyConcepts: [
-            {
-              term: 'Weak Prompt vs. Strong Prompt',
-              definition:
-                'Weak: "Make a restaurant website." Strong: "Build a mobile-responsive restaurant website for Eko Spice Bistro with Homepage, Categorised Menu, About, Food Gallery, and Table Reservation form backed by a database."',
-            },
-            {
-              term: 'Iterative Decomposition',
-              definition:
-                'Building a website in deliberate stages (Foundation → Core Pages → Interactive Features → Database → Polish) instead of one giant leap.',
-            },
+            { term: 'Iterative Decomposition', definition: 'Shipping in small verified layers instead of asking AI to build everything at once.' },
+            { term: 'Negative Constraints', definition: 'Explicitly telling AI what to avoid (e.g., "Avoid generic left-text / right-box hero splits, neon purple gradients, or lorem ipsum").' },
           ],
-          workflowSteps: [
+          promptComparison: {
+            title: 'Before & After: Directing a Restaurant Website Build',
+            weakPrompt: 'Create a cool restaurant website with a menu and booking form.',
+            weakOutcome:
+              'Generic white template with 3 placeholder dishes in USD, broken booking submit button, and zero mobile menu polish.',
+            strongPrompt:
+              'Build a dark editorial website for Zaria Table Bistro in Abuja. Sections: full-bleed culinary hero, interactive categorised menu (Starters, Grills, Drinks) with aligned Naira prices, food gallery, and a Table Reservation form backed by POST /api/reservations that validates party size (1–20) and shows a confirmation code.',
+            strongOutcome:
+              'Bespoke hospitality atmosphere, real category filter tabs, Nigerian Naira pricing, and a validated server-backed booking flow.',
+            whyItWorks:
+              'Clear brand mood, explicit sections, real currency, exact validation bounds, and backend persistence expectation.',
+          },
+          officialDocs: [
             {
-              step: 1,
-              title: 'Capture Client Reality',
-              description: 'List business model, location, pricing currency, audience, and real customer goals.',
+              tool: 'OpenAI / ChatGPT',
+              logoKey: 'chatgpt',
+              title: 'OpenAI Prompt Engineering Guide',
+              description: 'Official strategies for writing clear instructions, reference text, and iterative steps.',
+              url: 'https://platform.openai.com/docs/guides/prompt-engineering',
             },
             {
-              step: 2,
-              title: 'Draft Specification with ChatGPT / Claude / Gemini',
-              description: 'Turn notes into a page map, feature list, and edge-case checklist.',
+              tool: 'Anthropic / Claude',
+              logoKey: 'claude',
+              title: 'Claude Prompt Engineering Overview',
+              description: 'Anthropic’s structured prompting best practices for clear specifications and review.',
+              url: 'https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview',
             },
             {
-              step: 3,
-              title: 'Slice into Milestones',
-              description: 'Break the build into 4–6 small, testable prompts.',
-            },
-            {
-              step: 4,
-              title: 'Review & Refine',
-              description: 'Use AI to audit the result for usability gaps and security holes.',
+              tool: 'Google Gemini',
+              logoKey: 'gemini',
+              title: 'Gemini Prompt Design Strategies',
+              description: 'Official Google guide for multimodal context and structured Gemini instructions.',
+              url: 'https://ai.google.dev/gemini-api/docs/prompting-strategies',
             },
           ],
           prompts: [INITIAL_PROMPT_LIBRARY[0], INITIAL_PROMPT_LIBRARY[3]],
-          commonMistakes: [
-            'Asking AI to "make it look amazing and modern" without specifying layout, tone, or colour restraint.',
-            'Never telling AI what NOT to change when requesting a small fix.',
-          ],
           knowledgeChecks: [
             {
               id: 'kc-3-1',
-              question: 'Why should you break a large client website into smaller prompts instead of one giant prompt?',
+              question: 'Why do negative constraints (telling AI what NOT to do) dramatically improve design output?',
               options: [
-                'Because AI tools charge extra for long paragraphs',
-                'Smaller, staged prompts keep context focused, let you verify each piece, and prevent AI from skipping requirements',
-                'Because websites can only have one page per prompt',
+                'They make the AI respond faster',
+                'They steer the model away from generic overused templates and prevent unwanted regressions on working sections',
+                'They reduce hosting costs',
               ],
               correctIndex: 1,
               explanation:
-                'Iterative decomposition keeps every build step verifiable and prevents regressions across unrelated pages.',
+                'Without guardrails, AI defaults to average internet patterns; naming what to avoid and what to preserve keeps quality sharp.',
             },
           ],
           takeaways: [
-            'Plan with ChatGPT, Claude, or Gemini BEFORE building.',
-            'Great prompts specify Role, Context, Exact Requirements, Constraints, and What Not to Break.',
+            'Plan in ChatGPT, Claude, or Gemini BEFORE opening your builder.',
+            'Include Role, Context, Exact Scope, Visual Constraints, and Do-Not-Break guardrails.',
           ],
         },
       },
@@ -765,29 +938,43 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-3-2',
         moduleId: 'mod-3-prompting',
         order: 2,
-        title: 'Improving Weak Prompts & Using AI as a Critical Reviewer',
+        title: 'Improving Weak Prompts & Using AI to Review and Critique Builds',
         description:
-          'Practice transforming vague requests into surgical instructions and using AI to catch UX and logic flaws before your client sees them.',
+          'Learn how to diagnose mediocre AI outputs, write surgical follow-up fixes, and run structured peer reviews before launching.',
         durationMinutes: 15,
         isFree: false,
-        status: 'outline',
+        status: 'published',
         learningObjectives: [
-          'Diagnose why an AI output missed your expectations.',
-          'Write targeted follow-up refinement prompts without causing full rewrites.',
-          'Run a structured AI peer review on copy, layout, and mobile ergonomics.',
+          'Diagnose why an AI response felt generic or incomplete.',
+          'Write surgical edit prompts that fix one section without breaking others.',
+          'Run a 4-point AI review covering UX, mobile layout, edge cases, and security.',
         ],
         content: {
           summary:
-            'Lesson outline ready for expansion in the Admin Studio. Includes side-by-side prompt makeovers and structured AI review checklists.',
+            'Your first AI draft is raw clay, never the final sculpture. Great AI builders separate themselves in Turns 2 through 6—critiquing spacing, copy authenticity, interactive states, and edge cases with surgical clarity.',
           keyConcepts: [
+            { term: 'Symptom-First Bug Prompting', definition: 'Describing exact action clicked, expected outcome, actual behaviour, and exact error text.' },
+            { term: 'Second-Model Critique', definition: 'Using Claude or ChatGPT to independently review a layout or backend route you built in Google AI Studio.' },
+          ],
+          troubleshootingQA: [
             {
-              term: 'Scoped Refinement Prompt',
-              definition:
-                'An instruction that names the exact component, exact visual or behavioural change, and explicitly preserves surrounding working code.',
+              id: 'qa-3-2',
+              question: 'Whenever I tell AI "Fix the mobile spacing", it randomly changes my colours and deletes my navbar links!',
+              context: 'Asked AI for a quick tweak and it rewrote the whole homepage in a completely different style.',
+              votes: 89,
+              tags: ['prompt-refinement', 'regressions', 'context-control'],
+              askerRole: 'Masterclass Student',
+              acceptedAnswer:
+                'Broad prompts like "fix spacing" invite the model to re-generate the whole page creatively. Always anchor edits to the exact section and add an explicit preservation rule.',
+              fixSteps: [
+                'Name the exact section: "In the Pricing section ONLY..."',
+                'Describe the exact change: "...stack the two columns vertically below 768px with 24px gap."',
+                'Add the preservation lock: "Keep the existing dark obsidian palette, typography, and top navigation completely unchanged."',
+              ],
             },
           ],
           takeaways: [
-            'Treat AI as a collaborator that improves dramatically when given specific critique.',
+            'Treat every build as iterative: Foundation → Features → Critique → Surgical Polish.',
           ],
         },
       },
@@ -798,25 +985,37 @@ export const INITIAL_MODULES: Module[] = [
     number: 4,
     code: 'Module 4',
     title: 'Website Design with Google Stitch',
-    subtitle: 'UI/UX principles, visual hierarchy, typography, colour restraint, layout rhythm, and Stitch-to-AI Studio handoff.',
+    subtitle: 'UI vs. UX, visual hierarchy, typography, 60-30-10 colour craft, layout rhythm, and Stitch-to-AI Studio handoff.',
     description:
-      'Develop an unmistakable eye for clean design without memorising CSS syntax. Learn why some interfaces feel trustworthy immediately and how to create visual references in Google Stitch before building.',
+      'Train an unmistakable creative director’s eye—without memorising CSS syntax. Learn why luxury sites feel effortless immediately and how to generate and critique bespoke visual references in Google Stitch before writing code.',
     learningObjectives: [
-      'Explain the difference between UI (visual craft) and UX (clarity and ease of flow).',
-      'Apply visual hierarchy, typography pairing, colour restraint, spacing, and alignment.',
-      'Generate and refine clean layout references in Google Stitch.',
-      'Transfer approved Google Stitch visual direction accurately into Google AI Studio.',
+      'Explain UI (visual polish) vs. UX (effortless user flow) with real examples.',
+      'Direct visual hierarchy, typography pairings, spacing, and 60-30-10 colour restraint.',
+      'Avoid generic AI template layouts (cluttered pill badges, boxy split clichés, neon noise).',
+      'Create design references in Google Stitch and transfer them accurately into Google AI Studio.',
     ],
     videos: [
       {
         id: 'vid-m4-1',
         moduleId: 'mod-4-design-stitch',
-        title: 'UI / UX Design Tutorial — Wireframe, Mockup & Design Principles',
+        title: 'UI / UX Design Tutorial – Wireframe, Mockup & Design in Figma',
         creator: 'freeCodeCamp.org',
         youtubeUrl: 'https://www.youtube.com/watch?v=c9Wg6Cb_YlU',
         videoId: 'c9Wg6Cb_YlU',
         whatYouWillLearn:
-          'Core visual hierarchy, spacing, wireframing, and layout alignment habits that immediately elevate your Google Stitch prompts and critiques.',
+          'Visual hierarchy, alignment grids, spacing rhythm, and wireframing fundamentals that directly sharpen your Google Stitch prompts.',
+        verified: true,
+      },
+      {
+        id: 'vid-m4-2',
+        moduleId: 'mod-4-design-stitch',
+        title: 'Learn CSS in 20 Minutes',
+        creator: 'Web Dev Simplified',
+        youtubeUrl: 'https://www.youtube.com/watch?v=1PnVor36_40',
+        videoId: '1PnVor36_40',
+        whatYouWillLearn:
+          'A light conceptual peek at spacing, colours, and layout rules so you can communicate visual tweaks clearly.',
+        verified: true,
       },
     ],
     lessons: [
@@ -824,56 +1023,43 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-4-1',
         moduleId: 'mod-4-design-stitch',
         order: 1,
-        title: 'UI, UX, Visual Hierarchy, Typography, Colour & Spacing Principles',
+        title: 'Visual Hierarchy, Typography, Colour Discipline & Escaping Generic AI Layouts',
         description:
-          'Train your designer’s eye so you can spot amateur clutter instantly and direct Google Stitch and AI Studio with confidence.',
+          'Learn the 5 design principles that immediately separate a ₦250,000 bespoke client website from an obvious AI template.',
         durationMinutes: 18,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Apply the 60-30-10 colour rule to avoid loud, amateur pages.',
-          'Create clear visual hierarchy so visitors scan headlines, proof, and actions effortlessly.',
-          'Use whitespace and alignment instead of crowded borders and boxes.',
+          'Apply the 60-30-10 colour system (obsidian/neutral canvas, structural slate, 10% focused accent).',
+          'Recognise and replace generic left-text / right-box layouts with full-bleed editorial compositions.',
+          'Use whitespace and hairline dividers instead of cluttered nested card boxes.',
         ],
         content: {
           summary:
-            'Most AI-generated websites fail visually for one reason: too many competing colours, cramped spacing, and no clear focal point. Five simple design principles immediately put your work in the top 5%.',
+            'Most beginners think great design requires adding MORE—more gradients, more badges, more shadows, more icons. True studio craft is disciplined subtraction: one commanding focal point, calm contrast, intentional typography, and generous breathing room.',
           philosophy: {
             whatItIs:
-              'UX (User Experience) is how effortlessly a visitor accomplishes their goal. UI (User Interface) is the visual craft—typography, colour, spacing, and alignment—that makes that journey feel trustworthy.',
+              'UX (User Experience) is how smoothly a visitor achieves their goal (booking a haircut, enrolling in a course). UI (User Interface) is the visual authority—typography, colour balance, alignment, and photography—that builds immediate trust.',
             whyItMatters:
-              'Visitors judge a business’s credibility in under 3 seconds. Clean hierarchy directly increases client bookings, enrolments, and trust.',
+              'People judge credibility in under 3 seconds. Even flawless backend code loses clients if the visual presentation looks noisy or amateur.',
             howItWorks:
-              'Use one dominant neutral canvas (60%), calm structural surfaces (30%), and one disciplined accent colour (10%) strictly for primary actions. Pair one expressive heading font with one crisp body font.',
-            whereItIsUsed:
-              'Every hero section, navigation bar, pricing table, service grid, and mobile checkout screen.',
-            howAiHelps:
-              'Google Stitch generates clean visual explorations rapidly when you specify calm neutral backgrounds, clear navigation limits, and whitespace rules.',
-            whatCanGoWrong:
-              'Adding rainbow badges, 5 competing buttons in a hero section, or tiny low-contrast grey text makes a site feel cheap and untrustworthy.',
-            howToEvaluate:
-              'Squint at your screen from arm’s length: can you immediately identify the #1 headline and the #1 action button? If everything shouts equally, hierarchy is broken.',
-            whenToUse:
-              'Before building in AI Studio—always refine design direction while changes are cheap.',
+              'Give 60% of the viewport to a calm dominant canvas, 30% to subtle surfaces and readable prose, and concentrate 10% accent colour strictly on the primary CTA and active states.',
+            whereItIsUsed: 'Hero sections, navigation bars, pricing blocks, project galleries, and lesson readers.',
+            howAiHelps: 'Google Stitch rapidly produces clean desktop and mobile screen explorations once you specify composition style, colour restraint, and typography mood.',
+            whatCanGoWrong: 'Falling for "AI slop": rainbow pill tags above every title, neon purple glows, 5 rival buttons in the hero, and cramped mobile spacing.',
+            howToEvaluate: 'Squint at the screen from arm’s length: does your eye land instantly on the headline and #1 action button? If 6 elements fight equally, simplify.',
+            whenToUse: 'Always refine design direction in Google Stitch BEFORE building full functionality in Google AI Studio.',
           },
           keyConcepts: [
-            {
-              term: 'Visual Hierarchy',
-              definition: 'Guiding the visitor’s eye intentionally from headline → value explanation → primary action → supporting proof.',
-            },
-            {
-              term: '60-30-10 Colour Discipline',
-              definition: '60% calm neutral canvas, 30% subtle surfaces and crisp typography, 10% focused accent strictly at interactive action points.',
-            },
-            {
-              term: 'Whitespace & Alignment',
-              definition: 'Generous breathing room around sections signals luxury and clarity; aligned edges make layouts feel engineered.',
-            },
+            { term: '60-30-10 Colour Discipline', definition: '60% calm canvas, 30% refined structural surfaces, 10% focused accent exclusively for high-intent actions.' },
+            { term: 'Measured Contrast Scrim', definition: 'A subtle dark gradient placed over full-bleed photography so white/gold typography always remains crisp and legible.' },
+            { term: 'Whitespace Over Box Clutter', definition: 'Separating sections with breathing room and 1px hairline dividers instead of stacking borders inside borders.' },
           ],
+          mockupType: 'stitch-hierarchy',
           prompts: [INITIAL_PROMPT_LIBRARY[1]],
           takeaways: [
-            'Restraint creates professionalism: fewer colours, clearer hierarchy, generous whitespace.',
-            'Fix layout and UX in Google Stitch before writing application logic.',
+            'Restraint looks expensive: fewer colours, stronger typography, generous whitespace.',
+            'Fix layout hierarchy in Google Stitch while iterations cost seconds.',
           ],
         },
       },
@@ -881,29 +1067,42 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-4-2',
         moduleId: 'mod-4-design-stitch',
         order: 2,
-        title: 'Creating Design References in Google Stitch & Handing Off to AI Studio',
+        title: 'Creating Visual References in Google Stitch & Handing Off to Google AI Studio',
         description:
-          'Step-by-step workflow for generating screens in Google Stitch, critiquing weak areas, and transferring visual intent cleanly into Google AI Studio.',
+          'Step-by-step playbook for generating screens in Google Stitch, critiquing weak areas, and translating them cleanly into live React builds.',
         durationMinutes: 15,
         isFree: false,
-        status: 'outline',
+        status: 'published',
         learningObjectives: [
-          'Prompt Google Stitch for desktop and mobile screen references.',
-          'Critique and iterate a Stitch concept before implementation.',
-          'Translate Stitch visual decisions into a structured AI Studio implementation brief.',
+          'Prompt Google Stitch for cohesive desktop + mobile visual references.',
+          'Spot navigation, contrast, and spacing flaws during Stitch review.',
+          'Write a clean Design-to-Build handoff brief for Google AI Studio.',
         ],
         content: {
           summary:
-            'Lesson outline ready for expansion in the Admin Studio. Covers Stitch prompt iteration, navigation clarity, responsive breakpoints, and smooth handoff into Google AI Studio.',
+            'Google Stitch acts as your visual sketchbook before construction starts. Once you love the rhythm, typography, and colour balance of your Stitch reference, handing it cleanly to Google AI Studio gives you both bespoke craft and real working interactivity.',
           keyConcepts: [
             {
-              term: 'Design-to-Build Handoff',
+              term: 'Visual Token Handoff',
               definition:
-                'Providing Google AI Studio with your Stitch reference plus explicit notes on palette, typography, section order, and interactive behaviour.',
+                'Extracting exact background hex codes, accent colour, font pairing, and section cadence from your Stitch design so AI Studio preserves the exact look.',
+              analogy:
+                'Handing a painter exact paint swatches and room dimensions instead of saying "paint it nice."',
+            },
+            {
+              term: 'Subtractive Critique',
+              definition:
+                'Improving a generated design primarily by deleting unnecessary badges, duplicate buttons, and filler paragraphs.',
             },
           ],
+          workflowSteps: [
+            { step: 1, title: 'Define Mood & Composition', description: 'Specify dark editorial vs. light gallery, full-bleed hero vs. asymmetric bento, and 1 accent colour.' },
+            { step: 2, title: 'Generate Key Screens in Stitch', description: 'Generate Hero, Services/Curriculum, and Mobile Navigation references first.' },
+            { step: 3, title: 'Critique & Subtract Clutter', description: 'Remove redundant pills, tighten headlines, and check mobile readability.' },
+            { step: 4, title: 'Handoff to Google AI Studio', description: 'Attach or describe the exact Stitch tokens (palette hexes, font pairings, section order) alongside functional requirements.' },
+          ],
           takeaways: [
-            'Always validate visual hierarchy and mobile navigation before implementing functionality.',
+            'Design first in Google Stitch, implement second in Google AI Studio.',
           ],
         },
       },
@@ -914,25 +1113,35 @@ export const INITIAL_MODULES: Module[] = [
     number: 5,
     code: 'Module 5',
     title: 'Building Websites with Google AI Studio',
-    subtitle: 'Starting projects cleanly, building modular components, managing context, debugging errors, and avoiding rewrites.',
+    subtitle: 'Starting projects cleanly, staged builds, managing context, debugging errors, avoiding rewrites, and mobile QA.',
     description:
-      'Master the practical Google AI Studio build loop: turning your plan and design into a real, responsive, tested website step by step while keeping full control of project context.',
+      'Turn your approved plan and Stitch visual direction into a real, responsive, error-free website inside Google AI Studio—maintaining complete control across dozens of iterations.',
     learningObjectives: [
-      'Start a Google AI Studio web project with a clean architectural foundation.',
-      'Build pages, components, and interactive features incrementally without breaking earlier work.',
-      'Diagnose and resolve generated errors calmly by sharing exact symptoms and context.',
-      'Verify both desktop and mobile layouts systematically before moving on.',
+      'Kick off a Google AI Studio build with clean modular structure.',
+      'Add pages, forms, and interactive states step by step without breaking earlier work.',
+      'Interpret build errors calmly and give AI exact diagnostic context.',
+      'Run systematic desktop + mobile QA passes after every milestone.',
     ],
     videos: [
       {
         id: 'vid-m5-1',
         moduleId: 'mod-5-ai-studio',
-        title: 'Prompt Engineering for Web Developers — Practical Workflow',
-        creator: 'freeCodeCamp.org / Scrimba',
-        youtubeUrl: 'https://www.youtube.com/watch?v=HoShwUDxnVm',
-        videoId: 'HoShwUDxnVm',
-        whatYouWillLearn:
-          'How to guide AI build iterations step by step, inspect generated output, and refine features cleanly.',
+        title: 'HTML Crash Course For Absolute Beginners',
+        creator: 'Traversy Media',
+        youtubeUrl: 'https://www.youtube.com/watch?v=UB1O30fR-EE',
+        videoId: 'UB1O30fR-EE',
+        whatYouWillLearn: 'Recognise semantic page blocks AI generates inside Google AI Studio so you can point to exact elements when requesting tweaks.',
+        verified: true,
+      },
+      {
+        id: 'vid-m5-2',
+        moduleId: 'mod-5-ai-studio',
+        title: "React Course - Beginner's Tutorial for React JavaScript Library [2022]",
+        creator: 'freeCodeCamp.org',
+        youtubeUrl: 'https://www.youtube.com/watch?v=bMknfKXIFA8',
+        videoId: 'bMknfKXIFA8',
+        whatYouWillLearn: 'Understand props, state, and components at a high level so debugging AI Studio React builds feels natural.',
+        verified: true,
       },
     ],
     lessons: [
@@ -940,57 +1149,68 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-5-1',
         moduleId: 'mod-5-ai-studio',
         order: 1,
-        title: 'The Google AI Studio Build Loop: Context, Iteration & Avoiding Rewrites',
+        title: 'The Google AI Studio Workflow: Context Control, Debugging & Zero-Rewrite Iteration',
         description:
-          'Learn how experienced AI builders keep complex apps stable across 20+ iterations without losing working features.',
-        durationMinutes: 16,
+          'Learn the disciplined build loop that lets you ship multi-page interactive apps in Google AI Studio without chaotic regressions.',
+        durationMinutes: 17,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Structure your kickoff prompt in Google AI Studio for maintainability.',
-          'Use targeted refinement prompts so AI edits only the intended area.',
-          'Report errors accurately so AI fixes root causes instead of guessing.',
+          'Sequence your build: Visual Shell → Navigation → Interactive Views → Backend → Polish.',
+          'Share exact error messages and reproduction steps so AI fixes root causes on Turn 1.',
+          'Perform a 60-second smoke test across desktop and mobile after every update.',
         ],
         content: {
           summary:
-            'The biggest frustration beginners hit in AI Studio is asking for one small tweak and watching AI accidentally redesign the whole site. The cure is disciplined context management and surgical prompts.',
+            'Google AI Studio lets you move from concept to live interactive preview in minutes. The secret to keeping larger projects rock-solid is simple: one clean milestone per prompt, explicit preservation rules, and calm symptom-based debugging.',
           philosophy: {
             whatItIs:
-              'The AI Studio development workflow is an interactive loop: Specify → Generate → Inspect Live Preview → Test Desktop & Mobile → Request Surgical Fix.',
+              'A structured build cycle: Specify milestone → Generate → Inspect live preview → Click every handler on desktop & mobile → Commit or refine surgically.',
             whyItMatters:
-              'Uncontrolled prompting creates regressions where fixing the footer breaks the booking form.',
+              'Unfocused prompting creates "whack-a-mole" builds where fixing one form breaks navigation.',
             howItWorks:
-              'Start with layout and navigation first, then build one feature per turn, explicitly stating what must stay untouched.',
-            whereItIsUsed:
-              'Every multi-page business site, dashboard, and client prototype built in Google AI Studio.',
-            howAiHelps:
-              'Google AI Studio lets you preview live changes immediately, iterate visually, and connect real backend routes.',
-            whatCanGoWrong:
-              'Saying "it is broken, fix it" without describing what you clicked, what you expected, and what actually appeared.',
-            howToEvaluate:
-              'After every change, click through previous features (smoke testing) and toggle mobile viewport size.',
-            whenToUse:
-              'Throughout the entire build phase of Modules 8’s practical projects.',
+              'Keep your visual foundation stable first, then layer interactive views and backend routes cleanly without mixing 8 unrelated tasks in one prompt.',
+            whereItIsUsed: 'Every practical project in Module 8 and real freelance client deliveries.',
+            howAiHelps: 'Google AI Studio handles TypeScript compilation, Tailwind styling, live previewing, and full-stack Express routing in one unified workspace.',
+            whatCanGoWrong: 'Typing "it’s broken" with zero context forces AI to guess blindly and often overwrite good code.',
+            howToEvaluate: 'Check browser console for zero red errors, test empty/invalid form inputs, and toggle mobile view before proceeding.',
+            whenToUse: 'Throughout every active construction sprint.',
           },
           keyConcepts: [
+            { term: '60-Second Smoke Test', definition: 'Clicking navigation, key CTA, one form submission, and resizing to mobile after every AI edit.' },
+            { term: 'Surgical Diff Prompt', definition: 'Targeting a single component/route and instructing AI to keep unrelated modules untouched.' },
+          ],
+          officialDocs: [
             {
-              term: 'Smoke Testing',
-              definition: 'A quick 60-second check of core navigation, forms, and mobile view after every AI edit.',
-            },
-            {
-              term: 'Surgical Follow-Up',
-              definition: 'Naming the exact section, describing the exact change, and saying "Keep all other pages and styling unchanged."',
+              tool: 'Google AI Studio',
+              logoKey: 'aistudio',
+              title: 'Google AI Studio Official Documentation',
+              description: 'Official docs covering workspace workflows, models, and deploying web builds.',
+              url: 'https://ai.google.dev/aistudio',
             },
           ],
-          diagramType: 'ai-workflow',
+          troubleshootingQA: [
+            {
+              id: 'qa-5-1',
+              question: 'My preview suddenly went blank with a TypeScript error after adding a new section—what should I send AI?',
+              context: 'Added a new modal component and saw a red build error referencing a missing import.',
+              errorSnippet: "TS2304: Cannot find name 'CheckCircle2' in src/components/CheckoutModal.tsx:42",
+              votes: 64,
+              tags: ['google-ai-studio', 'typescript-error', 'debugging'],
+              askerRole: 'Beginner Builder',
+              acceptedAnswer:
+                'Copy the exact error line verbatim and paste it into AI Studio. Never paraphrase compiler errors—exact file paths and line numbers let AI resolve the root cause in seconds.',
+              fixSteps: [
+                'Copy the exact error text including the filename and line number.',
+                'Paste it with a calm prompt: "Fix this build error without changing any visual styling."',
+                'Verify the preview reloads cleanly and re-test the button you just added.',
+              ],
+            },
+          ],
           prompts: [INITIAL_PROMPT_LIBRARY[2]],
-          commonMistakes: [
-            'Chaining 6 unrelated bug fixes and new features into a single message.',
-            'Ignoring console or build error messages instead of pasting the exact error text to AI.',
-          ],
           takeaways: [
-            'Build foundation first, features second, polish third.',
-            'Exact bug reports ("When I click X on mobile, Y happens instead of Z") produce instant fixes.',
+            'One clear milestone per prompt keeps complex apps clean and predictable.',
+            'Exact error logs + reproduction steps produce instant surgical fixes.',
           ],
         },
       },
@@ -1001,25 +1221,45 @@ export const INITIAL_MODULES: Module[] = [
     number: 6,
     code: 'Module 6',
     title: 'Backend and Database Integration',
-    subtitle: 'APIs, PostgreSQL, Supabase, Clerk authentication, user roles, server secrets, and Resend transactional emails.',
+    subtitle: 'Supabase & PostgreSQL tables, SQL fundamentals, Clerk authentication, user roles, Paystack verification, server secrets & Resend.',
     description:
-      'Move beyond static pages. Understand how real websites store customer records safely in PostgreSQL/Supabase, verify users with Clerk, protect private credentials on the server, and send reliable emails with Resend.',
+      'Power real business applications with persistent data, secure logins, role-based access control, server-verified Nigerian payments, and automated transactional emails.',
     learningObjectives: [
-      'Explain why real applications need a backend server and relational database.',
-      'Model clean PostgreSQL tables and relationships in Supabase.',
-      'Understand how Clerk manages user sign-in and how user roles enforce access permissions.',
-      'Protect private API keys strictly on the server and know when to integrate Resend for transactional emails.',
+      'Model clean relational tables and foreign keys in PostgreSQL / Supabase.',
+      'Integrate Clerk authentication and enforce Admin vs. Student role checks on the server.',
+      'Keep private secrets (`SUPABASE_SERVICE_ROLE_KEY`, `PAYSTACK_SECRET_KEY`, `CLERK_SECRET_KEY`) strictly on the server.',
+      'Know when and how to trigger transactional emails with Resend.',
     ],
     videos: [
       {
         id: 'vid-m6-1',
         moduleId: 'mod-6-backend-db',
-        title: 'Learn PostgreSQL Tutorial — Full Course for Beginners',
+        title: 'Learn Supabase (Firebase Alternative) – Full Tutorial for Beginners',
+        creator: 'freeCodeCamp.org',
+        youtubeUrl: 'https://www.youtube.com/watch?v=dU7GwCOgvNY',
+        videoId: 'dU7GwCOgvNY',
+        whatYouWillLearn: 'Hands-on walkthrough of Supabase PostgreSQL tables, Row-Level Security, and connecting web apps cleanly.',
+        verified: true,
+      },
+      {
+        id: 'vid-m6-2',
+        moduleId: 'mod-6-backend-db',
+        title: 'Learn PostgreSQL Tutorial - Full Course for Beginners',
         creator: 'freeCodeCamp.org',
         youtubeUrl: 'https://www.youtube.com/watch?v=qw--VYLpxG4',
         videoId: 'qw--VYLpxG4',
-        whatYouWillLearn:
-          'Understand tables, columns, primary keys, relationships, and how PostgreSQL powers tools like Supabase.',
+        whatYouWillLearn: 'Understand tables, primary keys, foreign keys, and SQL querying fundamentals.',
+        verified: true,
+      },
+      {
+        id: 'vid-m6-3',
+        moduleId: 'mod-6-backend-db',
+        title: 'How to build a REST API with Node js & Express',
+        creator: 'Programming with Mosh',
+        youtubeUrl: 'https://www.youtube.com/watch?v=pKd0Rpw7O48',
+        videoId: 'pKd0Rpw7O48',
+        whatYouWillLearn: 'See how Express server routes receive requests, validate inputs, and send structured JSON responses.',
+        verified: true,
       },
     ],
     lessons: [
@@ -1027,73 +1267,94 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-6-1',
         moduleId: 'mod-6-backend-db',
         order: 1,
-        title: 'Tables, Relationships, Supabase, Clerk, Server Secrets & Resend',
+        title: 'Supabase, PostgreSQL Tables, Server Secrets & Transactional Email (Resend)',
         description:
-          'A clear architectural guide to connecting databases, authentication, role permissions, and transactional email safely.',
+          'Understand how structured tables store real customer records safely in Supabase, why private keys stay server-side, and when to add Resend emails.',
         durationMinutes: 20,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Map business records into connected database tables (Users, Enrollments, Payments).',
-          'Understand why Supabase service keys, Paystack secret keys, and Resend keys must never enter frontend code.',
-          'Verify that AI-generated authentication actually protects server endpoints.',
+          'Design connected tables (`users`, `coupons`, `payments`, `lessons`) with primary & foreign keys.',
+          'Audit `.env` variables to keep service keys strictly off the browser.',
+          'Identify ideal use cases for Resend transactional emails (receipts, booking confirmations).',
         ],
         content: {
           summary:
-            'Connecting external services is where a simple website becomes a serious business platform. Your focus is not memorising SQL joins—it is ensuring data is organised cleanly and private keys never leak.',
+            'Real businesses need permanent records that survive reloads and work across devices. Supabase gives you a full PostgreSQL database; Clerk handles user identity; Paystack settles Naira payments; Resend delivers reliable receipts—and your Express server coordinates all four privately.',
           philosophy: {
             whatItIs:
-              'Supabase gives you a hosted PostgreSQL database. Clerk handles user sign-up, login sessions, and identity. Resend sends automated transactional emails (receipts, booking confirmations, welcome notes).',
+              'Supabase hosts your PostgreSQL tables. Clerk manages user accounts and login sessions. Resend delivers event-driven emails (payment receipts, booking confirmations).',
             whyItMatters:
-              'A booking form that only shows "Thank you!" without saving to a database or notifying the business loses real customers.',
+              'A reservation or payment that isn’t saved to a real database and verified on the server causes lost revenue and angry customers.',
             howItWorks:
-              'Your backend server holds secret credentials in environment variables (.env). When an authenticated user submits a form, the server validates input, saves the row to PostgreSQL, and triggers Resend if needed.',
-            whereItIsUsed:
-              'Restaurant reservations, school news CMS, course platforms with Paystack payments, and client management portals.',
-            howAiHelps:
-              'AI generates table schemas, API handlers, and webhook verifiers rapidly when you clearly specify which data belongs to whom and which actions require admin privileges.',
-            whatCanGoWrong:
-              'Exposing private keys with public frontend prefixes, forgetting Row-Level Security or server role checks, or trusting unverified payment callbacks.',
-            howToEvaluate:
-              'Inspect `.env.example` to confirm private keys have no `VITE_` prefix, test unauthorised access attempts, and verify data still exists after refreshing the browser.',
-            whenToUse:
-              'Whenever user records, bookings, accounts, or paid access must persist reliably.',
+              'Your backend reads secrets from server environment variables (`process.env`), validates every incoming request, executes parameterized queries against Supabase/PostgreSQL, and triggers Resend notifications when key events succeed.',
+            whereItIsUsed: 'Course platforms, restaurant bookings, school admin portals, and business management dashboards.',
+            howAiHelps: 'AI writes clean SQL schemas, Express routes, and Paystack verification logic once you specify exact tables, permissions, and secret rules.',
+            whatCanGoWrong: 'Leaving Supabase RLS misconfigured, leaking `SUPABASE_SERVICE_ROLE_KEY` into React, or trusting client-submitted prices.',
+            howToEvaluate: 'Inspect `.env.example`, confirm records persist after hard reload, and verify unauthorised requests are rejected by the server.',
+            whenToUse: 'Every time data must persist across users, sessions, and devices.',
           },
           keyConcepts: [
-            {
-              term: 'Relational Tables & Foreign Keys',
-              definition: 'Storing users in one table and their payments/bookings in another, linked cleanly by a user ID.',
-            },
-            {
-              term: 'Server-Only Secrets (.env)',
-              definition: 'Private keys (Paystack Secret, Supabase Service Role, Clerk Secret, Resend API Key) must stay strictly inside server environment variables.',
-            },
-            {
-              term: 'Transactional Email (Resend)',
-              definition: 'Automated emails triggered by a real event: payment receipt, booking confirmation, or account alert.',
-            },
+            { term: 'Primary Key & Foreign Key', definition: 'Every row has a unique ID (Primary Key); related tables point to it (Foreign Key) so user info is never duplicated.' },
+            { term: 'Row-Level Security (RLS)', definition: 'PostgreSQL rules in Supabase ensuring users only access rows they are authorised to see.' },
+            { term: 'Transactional Email (Resend)', definition: 'Automated event-triggered emails—booking confirmations, payment receipts, password resets—not bulk spam.' },
           ],
           diagramType: 'database-relations',
-          warnings: [
-            'Never paste private API keys directly into prompts or commit `.env` files to GitHub. Always keep real keys inside platform Secrets / environment configuration.',
-          ],
-          knowledgeChecks: [
+          mockupType: 'env-audit',
+          officialDocs: [
             {
-              id: 'kc-6-1',
-              question: 'Where should a Paystack Secret Key or Resend API Key be used?',
-              options: [
-                'Directly inside a React button onClick handler so checkout is faster',
-                'Strictly on the backend server via environment variables, never sent to the browser',
-                'Hardcoded in index.html for convenience',
-              ],
-              correctIndex: 1,
-              explanation:
-                'Anything in browser code can be viewed by any visitor. Private keys must live exclusively on the backend server.',
+              tool: 'Supabase',
+              logoKey: 'supabase',
+              title: 'Supabase Database & Auth Documentation',
+              description: 'Official guide to PostgreSQL tables, SQL Editor, and Row-Level Security.',
+              url: 'https://supabase.com/docs',
+            },
+            {
+              tool: 'Clerk',
+              logoKey: 'clerk',
+              title: 'Clerk Authentication Documentation',
+              description: 'Official docs for React sign-in flows, user roles, and backend token verification.',
+              url: 'https://clerk.com/docs',
+            },
+            {
+              tool: 'Paystack',
+              logoKey: 'paystack',
+              title: 'Paystack Transaction Verification Docs',
+              description: 'Official Nigerian payment API guide for initializing and verifying NGN transactions server-side.',
+              url: 'https://paystack.com/docs/payments/verify-payments/',
+            },
+            {
+              tool: 'Resend',
+              logoKey: 'resend',
+              title: 'Resend Transactional Email Docs',
+              description: 'Clean API reference for sending booking confirmations and enrolment receipts from your server.',
+              url: 'https://resend.com/docs',
             },
           ],
+          troubleshootingQA: [
+            {
+              id: 'qa-6-1',
+              question: 'I created a `reservations` table in Supabase and inserted rows, but my website query returns an empty array `[]`!',
+              context: 'Table clearly has 5 rows inside Supabase Table Editor, yet querying from the app returns zero rows without throwing an error.',
+              errorSnippet: 'GET /rest/v1/reservations -> 200 OK []',
+              votes: 94,
+              tags: ['supabase', 'postgresql', 'rls'],
+              askerRole: 'Intermediate Student',
+              acceptedAnswer:
+                'Supabase enables Row-Level Security (RLS) by default—which denies ALL reads until you add an explicit policy OR query through your authenticated Express server using the server-only `SUPABASE_SERVICE_ROLE_KEY`.',
+              fixSteps: [
+                'Keep sensitive writes/reads routed through your Express backend server (which checks Clerk/session auth first).',
+                'Or add explicit Supabase RLS policies defining exactly which authenticated users can read or insert rows.',
+                'Never put `SUPABASE_SERVICE_ROLE_KEY` in frontend `VITE_*` variables!',
+              ],
+            },
+          ],
+          warnings: [
+            'Never paste real Paystack, Supabase, Clerk, or Resend secret keys into prompts, chat screenshots, or GitHub commits.',
+          ],
           takeaways: [
-            'Design clear database tables before asking AI to write persistence logic.',
-            'Keep all private credentials strictly on the server and verify every permission server-side.',
+            'Model tables cleanly first, then wire server-side API endpoints.',
+            'Secrets live strictly in server environment settings—never in React.',
           ],
         },
       },
@@ -1101,28 +1362,41 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-6-2',
         moduleId: 'mod-6-backend-db',
         order: 2,
-        title: 'Authentication, User Roles & Server-Side Access Verification',
+        title: 'Authentication (Clerk), User Roles & Server-Side Paystack Verification',
         description:
-          'Trace how Clerk or session authentication pairs with role checks to lock premium content and admin controls properly.',
-        durationMinutes: 16,
+          'Trace how sign-in gates, Admin vs. Student roles, coupon validation, and Paystack verification work together securely.',
+        durationMinutes: 17,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Distinguish public, signed-in student, premium student, and admin roles.',
-          'Trace how a server rejects unauthorised access to paid lessons.',
+          'Enforce a strict Sign-In Gate so unauthenticated visitors cannot read lesson content.',
+          'Restrict Admin Studio endpoints strictly to the verified Instructor email (`mularn622@gmail.com`).',
+          'Verify Paystack transactions and coupon discounts strictly on the server before granting access.',
         ],
         content: {
           summary:
-            'Every multi-user platform needs clear access rules. Explore the interactive Authentication & Authorisation flow diagram below to see how server-side gating protects paid content.',
+            'Look at how Isaac Ameh Masterclass itself is engineered: visitors inspect the public landing page, must sign in before opening any lesson, can apply a verified coupon code (`₦25,000` → `₦10,000`), and only unlock premium modules after the backend confirms payment directly with Paystack.',
           keyConcepts: [
-            {
-              term: 'Role-Based Access Control (RBAC)',
-              definition: 'Assigning clear roles (visitor, student, paid student, admin) and enforcing permissions on the server before returning data.',
-            },
+            { term: 'Server-Enforced Paywall', definition: 'Withholding locked lesson text inside the API response itself instead of blurring it in CSS.' },
+            { term: 'Coupon Usage Integrity', definition: 'Tracking max redemptions and expiry dates on the server so a 1-use ₦10,000 coupon cannot be shared indefinitely.' },
           ],
           diagramType: 'auth-flow',
+          knowledgeChecks: [
+            {
+              id: 'kc-6-2',
+              question: 'Where should a ₦10,000 discount coupon be validated and applied before sending the amount to Paystack?',
+              options: [
+                'Inside the browser JavaScript state before calling Paystack',
+                'Strictly on the backend server, which checks expiry, usage limits, and calculates the exact kobo amount',
+                'Inside a hidden HTML input field',
+              ],
+              correctIndex: 1,
+              explanation:
+                'Browser code can be modified by any visitor. Authoritative coupon validation and kobo pricing must always happen on the server.',
+            },
+          ],
           takeaways: [
-            'Never send locked premium content to the browser and merely hide it with a blur overlay—withhold it on the server.',
+            'Never trust browser-supplied totals or role flags—verify identity, coupons, and Paystack receipts on the server.',
           ],
         },
       },
@@ -1133,25 +1407,35 @@ export const INITIAL_MODULES: Module[] = [
     number: 7,
     code: 'Module 7',
     title: 'GitHub, Deployment and Maintenance',
-    subtitle: 'Version control, protecting credentials, pre-launch testing, domains, client handover, and ongoing support.',
+    subtitle: 'Version control, keeping secrets out of Git, pre-launch testing, custom domains, client handover & maintenance.',
     description:
-      'Turn a working project on your laptop into a live, maintainable client website backed up cleanly on GitHub—with zero leaked credentials and a professional client handover.',
+      'Turn a working build into a live, backed-up, maintainable production website on GitHub and cloud hosting—with zero leaked credentials and a polished client handover.',
     learningObjectives: [
-      'Explain what GitHub is and why version control protects every project.',
-      'Keep private credentials out of source code using `.gitignore` and environment variables.',
-      'Execute a complete pre-launch testing and deployment checklist.',
-      'Deliver a clean client handover and recognise when specialist technical support is needed.',
+      'Save clean versioned milestones in GitHub so you can roll back any bad edit.',
+      'Audit `.gitignore` and environment secrets before every push.',
+      'Execute a complete pre-launch testing checklist across mobile, forms, and HTTPS.',
+      'Deliver a clean client handover pack and define clear maintenance boundaries.',
     ],
     videos: [
       {
         id: 'vid-m7-1',
         moduleId: 'mod-7-github-deploy',
-        title: 'Git and GitHub for Beginners — Crash Course',
+        title: 'Learn Git In 15 Minutes',
+        creator: 'Colt Steele',
+        youtubeUrl: 'https://www.youtube.com/watch?v=USjZcfj8yxE',
+        videoId: 'USjZcfj8yxE',
+        whatYouWillLearn: 'A fast, crystal-clear visual guide to commits, branches, and version safety in Git.',
+        verified: true,
+      },
+      {
+        id: 'vid-m7-2',
+        moduleId: 'mod-7-github-deploy',
+        title: 'Git and GitHub for Beginners - Crash Course',
         creator: 'freeCodeCamp.org',
         youtubeUrl: 'https://www.youtube.com/watch?v=RGOj5yH7evk',
         videoId: 'RGOj5yH7evk',
-        whatYouWillLearn:
-          'Understand repositories, commits, version history, and why backing up your AI-built projects to GitHub saves you from accidental regressions.',
+        whatYouWillLearn: 'Push repositories safely to GitHub, manage updates, and collaborate professionally.',
+        verified: true,
       },
     ],
     lessons: [
@@ -1159,77 +1443,70 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-7-1',
         moduleId: 'mod-7-github-deploy',
         order: 1,
-        title: 'GitHub Version Control, Secret Safety, Pre-Launch QA & Client Handover',
+        title: 'GitHub Version Control, Secret Hygiene, Pre-Launch QA & Client Handover',
         description:
-          'Learn how to safeguard your work in versions, prepare cleanly for production hosting, test thoroughly, and hand over a site like an agency.',
-        durationMinutes: 17,
+          'Protect every hour of progress with GitHub milestones, verify zero leaked keys, launch cleanly, and hand over like a senior agency.',
+        durationMinutes: 18,
         isFree: false,
         status: 'published',
         learningObjectives: [
-          'Save clean project milestones in GitHub so you can always roll back a bad edit.',
-          'Verify `.env` is ignored and secrets are stored only in hosting settings.',
-          'Run a 10-point launch checklist before handing over a client website.',
+          'Commit verified milestones to GitHub before every major experiment.',
+          'Ensure `.env` is ignored and only `.env.example` placeholder names enter Git.',
+          'Deliver a crisp client handover guide and set realistic maintenance agreements.',
         ],
         content: {
           summary:
-            'Building the website is only 75% of the job. Version control, pre-launch testing, clean domain setup, and thoughtful client handover are what make clients refer you to others.',
+            'Version control is your seatbelt. Whenever you finish a working homepage, booking form, or admin panel, commit a clean snapshot to GitHub before experimenting further. Pair that with a disciplined pre-launch checklist and you will launch calmly every single time.',
           philosophy: {
             whatItIs:
-              'GitHub is a cloud vault for your project’s complete version history. Deployment is publishing your verified build onto a live hosting server connected to a custom domain.',
+              'GitHub stores your complete timestamped history in the cloud. Deployment publishes your tested build onto live production servers connected to your client’s domain.',
             whyItMatters:
-              'Without version control, one accidental AI rewrite can wipe out hours of working progress. Without pre-launch QA, clients discover broken mobile layouts themselves.',
+              'One bad prompt without version history can erase hours of craft. One committed `.env` file can compromise a client’s live Paystack account.',
             howItWorks:
-              'Commit after every verified milestone → confirm zero secrets are in code → configure production environment variables in your host → connect custom domain & HTTPS → test live flows → hand over documentation.',
-            whereItIsUsed:
-              'Every client project before going live and during ongoing monthly maintenance.',
-            howAiHelps:
-              'AI can generate release checklists, client handover guides, and troubleshooting steps for deployment logs.',
-            whatCanGoWrong:
-              'Committing `.env` secrets to a public GitHub repo, deploying with test payment keys still active, or failing to test forms on real mobile devices.',
-            howToEvaluate:
-              'Open your live URL on a real phone, submit a real test enquiry, inspect page titles/previews, and verify HTTPS padlock.',
-            whenToUse:
-              'At the close of every project milestone and before every production launch.',
+              'Audit `.gitignore` → push clean milestone to GitHub → configure live environment secrets on host → connect custom domain + HTTPS → run real mobile QA → hand over credentials & guide.',
+            whereItIsUsed: 'Every client launch, retainer update, and portfolio showcase.',
+            howAiHelps: 'AI helps write clear commit notes, client handover PDFs, and troubleshoot host build logs.',
+            whatCanGoWrong: 'Deploying with test Paystack keys still active, pushing `.env` to a public repo, or skipping smartphone QA.',
+            howToEvaluate: 'Test your live HTTPS URL on a fresh smartphone over mobile data, submit a real test form, and inspect the WhatsApp/LinkedIn link preview card.',
+            whenToUse: 'After every major milestone and before every production handover.',
           },
           keyConcepts: [
+            { term: 'GitHub Commit Snapshot', definition: 'A saved restore point you can return to instantly if a later change breaks something.', analogy: 'Save checkpoints before a boss fight in a video game.' },
+            { term: '`.gitignore` Safety Net', definition: 'Tells Git to never upload `.env`, local databases, or `node_modules` to GitHub.' },
+          ],
+          mockupType: 'github-timeline',
+          officialDocs: [
             {
-              term: 'Version Control (GitHub)',
-              definition: 'A timestamped safety net recording every working version of your project.',
-              analogy: 'Like Google Docs version history for your entire website.',
-            },
-            {
-              term: 'Client Handover Pack',
-              definition: 'A concise guide covering login URLs, how to update content, domain/hosting renewal dates, and support boundaries.',
+              tool: 'GitHub Docs',
+              logoKey: 'github',
+              title: 'GitHub Get Started Guide',
+              description: 'Official guide to repositories, commits, and keeping secrets out of source code.',
+              url: 'https://docs.github.com/en/get-started',
             },
           ],
-          workflowSteps: [
+          troubleshootingQA: [
             {
-              step: 1,
-              title: 'Secret & `.gitignore` Audit',
-              description: 'Confirm `.env` is excluded and no private keys exist in source files.',
-            },
-            {
-              step: 2,
-              title: 'Push Clean Milestone to GitHub',
-              description: 'Save a labelled version before deployment so rollback is always one click away.',
-            },
-            {
-              step: 3,
-              title: 'Deploy & Configure Production Secrets',
-              description: 'Set live environment variables on your hosting provider and connect the domain.',
-            },
-            {
-              step: 4,
-              title: 'Live QA & Client Walkthrough',
-              description: 'Test desktop, mobile, forms, and admin tools on the live URL before handover.',
+              id: 'qa-7-1',
+              question: 'Help! I accidentally pushed my `.env` file with my Paystack secret key to GitHub!',
+              context: 'Forgot to check `.gitignore` before pushing my repository.',
+              votes: 112,
+              tags: ['github', 'secrets', 'security-incident'],
+              askerRole: 'Builder Preparing Launch',
+              acceptedAnswer:
+                'Deleting the file in a new commit is NOT enough because old Git history still contains the key. Treat any pushed key as immediately compromised and rotate it right away.',
+              fixSteps: [
+                'Immediately log into Paystack/Supabase/Clerk and REVOKE / regenerate the exposed key.',
+                'Add `.env*` and `!.env.example` to `.gitignore` and remove `.env` from Git tracking.',
+                'Place the brand-new secret strictly inside your hosting provider’s Environment Secrets panel.',
+              ],
             },
           ],
           warnings: [
-            'If a secret key is ever accidentally pushed to a public GitHub repository, assume it is compromised immediately—revoke and rotate the key right away.',
+            'Never leave test payment keys in production or commit real `.env` files to GitHub.',
           ],
           takeaways: [
-            'Commit working milestones frequently so experimentation is stress-free.',
-            'A structured handover and honest maintenance boundary build long-term client trust.',
+            'Commit working milestones frequently so you never fear experimenting.',
+            'Professional handover documentation turns one-off website buyers into repeat retainer clients.',
           ],
         },
       },
@@ -1240,26 +1517,26 @@ export const INITIAL_MODULES: Module[] = [
     number: 8,
     code: 'Module 8',
     title: 'Professional Practical Projects',
-    subtitle: 'Five real-world client builds arranged from beginner business sites to a database-backed management app and final portfolio.',
+    subtitle: 'Five real-world client projects arranged from beginner business site to database-backed management app and portfolio.',
     description:
-      'Apply every principle from Modules 1–7 across five progressive projects—each complete with project brief, client requirements, planning, design direction, copyable AI prompts, step-by-step build guide, testing checklist, deployment, and deliverables.',
+      'Put every principle from Modules 1–7 into action across 5 complete client builds—each featuring a full 10-stage agency blueprint, copyable AI prompts, and interactive QA testing checklists.',
     learningObjectives: [
-      'Deliver a mobile-responsive small business website (Barbing Salon).',
-      'Connect structured menu data and database-backed reservations (Restaurant).',
-      'Build a multi-section institutional website with an Admin CMS (School).',
-      'Architect a role-based management application with authentication, search, and charts.',
-      'Independently plan, design, build, and deploy your own Professional Portfolio Website.',
+      'Ship Project 1: Barbing Salon Website (mobile-responsive business site + booking request).',
+      'Ship Project 2: Restaurant Website (categorised menu + gallery + database-backed reservations).',
+      'Ship Project 3: School Website (admissions portal + protected Admin CMS for announcements).',
+      'Ship Project 4: Management Website (user auth, roles, searchable DB records & data charts).',
+      'Ship Final Project: Your independent Professional Portfolio Website.',
     ],
     videos: [
       {
         id: 'vid-m8-1',
         moduleId: 'mod-8-projects',
-        title: 'Git & GitHub Crash Course for Shipping Projects',
+        title: 'Git & GitHub Crash Course for Beginners [2026]',
         creator: 'freeCodeCamp.org',
         youtubeUrl: 'https://www.youtube.com/watch?v=mAFoROnOfHs',
         videoId: 'mAFoROnOfHs',
-        whatYouWillLearn:
-          'Manage each of your 5 portfolio projects cleanly in dedicated GitHub repositories ready for live client demos.',
+        whatYouWillLearn: 'Organise all 5 portfolio projects in polished GitHub repositories ready to show prospective clients.',
+        verified: true,
       },
     ],
     lessons: [
@@ -1267,29 +1544,25 @@ export const INITIAL_MODULES: Module[] = [
         id: 'les-8-1',
         moduleId: 'mod-8-projects',
         order: 1,
-        title: 'How to Execute & Showcase Your 5 Capstone Projects',
+        title: 'Executing Your 5 Capstone Client Projects Using the 10-Stage Playbook',
         description:
-          'Understand how the five projects progress in complexity and how to track your testing checklist in the Projects Workspace.',
-        durationMinutes: 10,
+          'How to work through Projects 1 to 5 in the Projects workspace, tick off every QA check, and turn them into live client-winning case studies.',
+        durationMinutes: 12,
         isFree: true,
         status: 'published',
         learningObjectives: [
-          'Follow the 10-step professional delivery sequence on every project.',
-          'Track testing checklists and build a live portfolio clients actually trust.',
+          'Follow the 10-stage delivery sequence cleanly on every project.',
+          'Track and verify every mobile, database, and security item in your Projects checklist.',
         ],
         content: {
           summary:
-            'Each project in Module 8 follows the exact 10-stage professional agency workflow. Open the Projects tab in the top navigation bar to explore every project brief, copyable AI prompts, and interactive testing checklists.',
+            'Open the **Projects** tab in the top navigation bar to access all 5 complete project briefs, copyable prompts, step-by-step build instructions, and saved interactive QA checklists.',
           keyConcepts: [
-            {
-              term: 'Progressive Mastery',
-              definition:
-                'Moving deliberately from static business pages (Salon) → database forms (Restaurant) → content admin (School) → authenticated role-based dashboards (Management App) → independent capstone (Portfolio).',
-            },
+            { term: 'Progressive Mastery Track', definition: 'Business Website (Salon) → Database Forms (Restaurant) → Admin CMS (School) → Role-Based App (Management) → Independent Capstone (Portfolio).' },
           ],
           diagramType: 'dev-lifecycle',
           takeaways: [
-            'Never skip the testing checklist—real clients care most about reliability on their own phones.',
+            'By Project 5, you will have 4 deployed client-grade case studies inside your own live portfolio.',
           ],
         },
       },
@@ -1303,64 +1576,64 @@ export const INITIAL_PROJECTS: PracticalProject[] = [
     order: 1,
     level: 'Beginner',
     title: 'Project 1: Barbing Salon Website',
-    subtitle: 'Modern grooming studio site with services, pricing, about story, and booking enquiry.',
+    subtitle: 'Luxury grooming studio website with transparent Naira pricing, craft story, and validated booking requests.',
     imageUrl: '/src/assets/images/project_barbing_salon_1798072657440.jpg',
     brief:
-      'Build a refined, mobile-responsive business website for a modern barbing salon ("Oak & Steel Grooming"). The owner wants local walk-in and busy professional clients to browse haircut packages, inspect grooming standards, find the studio address effortlessly, and submit a booking request.',
+      'Build a refined, mobile-responsive business website for a modern barbing salon ("Oak & Steel Grooming"). Busy clients need to inspect grooming packages in Naira, trust hygiene and barber craft, find the studio address easily, and submit an appointment request from their phones.',
     learningObjectives: [
-      'Translate a local service business brief into a clear 4-page structure.',
-      'Direct Google Stitch and Google AI Studio to maintain cohesive luxury grooming visuals.',
-      'Build and test a validated booking enquiry form with clear confirmation feedback.',
+      'Translate a local service brief into a cohesive 4-page structure.',
+      'Direct Google Stitch and Google AI Studio to maintain warm, high-trust hospitality visuals.',
+      'Build and test a validated booking enquiry flow with crisp confirmation feedback.',
     ],
     clientRequirements: [
-      'Homepage with clear grooming value proposition and prominent Book Appointment CTA.',
-      'About page sharing studio story, hygiene standards, and master barbers.',
-      'Services page with transparent pricing in Naira (Haircut, Beard Sculpt, VIP Grooming, Kids Cut).',
-      'Contact page with studio address, opening hours, phone/WhatsApp info, and location guidance.',
+      'Homepage with commanding value proposition and single Book Appointment CTA.',
+      'About page highlighting studio philosophy, hygiene standards, and master barbers.',
+      'Services page with clear Naira pricing (Executive Cut, Beard Sculpt, VIP Package, Kids Cut).',
+      'Contact page with studio address, opening hours, and phone/WhatsApp info.',
       'Service enquiry / booking request form (name, phone, service, preferred date/time).',
-      'Smooth mobile-responsive experience for clients booking from their phones.',
+      'Effortless mobile responsiveness for clients booking on smartphones.',
     ],
     websitePlanning: [
-      'Map 4 top-level pages: Home, About, Services, Contact + Booking Drawer or Section.',
-      'Keep navigation single-row with 1 clear "Book Appointment" button.',
-      'Prepare real service names, realistic durations (30–60 mins), and honest pricing.',
+      'Map 4 clear sections/pages: Home, About, Services, Contact + Booking form.',
+      'Keep top navigation single-row with 1 crisp Book Appointment action.',
+      'Gather real grooming packages, realistic durations (30–60 min), and accurate Naira rates.',
     ],
     designDirection:
-      'Warm architectural minimalism: crisp neutral light background with matte charcoal ink, subtle oak/brass accents, generous whitespace, and clear service tables with aligned Naira pricing.',
+      'Architectural grooming elegance: dark matte charcoal & warm oak tones, subtle burnished brass accents, aligned tabular Naira pricing, and generous whitespace.',
     aiPrompts: [
       {
         id: 'p1-prompt-1',
-        title: 'Salon Layout & Pages Prompt',
+        title: 'Barbing Salon Bespoke Layout & Booking Prompt',
         tool: 'Google AI Studio',
-        useCase: 'Build the complete 4-page structure and booking form.',
-        prompt: `Build a mobile-responsive website for Oak & Steel Barbing Salon with 4 clean sections/pages: Homepage, About, Services (with Naira pricing), and Contact + Booking Request form.
-Keep the aesthetic calm, editorial, and uncluttered—neutral stone background, charcoal typography, and warm brass primary actions.
-Ensure the booking request validates name, phone, selected service, and preferred time, and displays an immediate booking confirmation summary.`,
+        useCase: 'Build the complete responsive 4-page salon website and booking workflow.',
+        prompt: `Build a refined, mobile-responsive website for Oak & Steel Barbing Salon with Homepage, About, Services (with aligned Naira prices from ₦8,000 to ₦25,000), and Contact + Booking Request form.
+Use a full-bleed atmospheric editorial hero (avoid generic left-text / right-box templates), warm charcoal surfaces, and subtle brass accents.
+Validate customer name, phone number, selected service, and preferred date/time before displaying a clean booking summary reference.`,
       },
     ],
     stepByStepImplementation: [
-      'Draft the client brief and service price list in ChatGPT or Claude.',
-      'Generate a clean desktop and mobile visual reference in Google Stitch.',
-      'Build the navigation shell, hero, and Services page first in Google AI Studio.',
-      'Add the About section, Contact info, and interactive Booking Request form.',
-      'Test every form validation state and check layout at 375px mobile width.',
+      'Draft the 1-page client specification and service price table in ChatGPT or Claude.',
+      'Generate desktop and mobile visual references in Google Stitch.',
+      'Build the navigation shell, full-bleed hero, and Services page in Google AI Studio.',
+      'Add the About story, Contact details, and validated Booking Request form.',
+      'Test every form validation case and inspect mobile ergonomics at 375px.',
     ],
     testingChecklist: [
-      'Homepage communicates what the salon offers and where it is located within 5 seconds.',
-      'All navigation links work cleanly on both desktop and mobile menus.',
-      'Services display clear Naira prices with aligned numerals.',
-      'Booking form rejects empty required fields and confirms valid submissions.',
-      'No horizontal overflow or cramped buttons on mobile screens.',
+      'Homepage communicates services, location, and booking CTA within 5 seconds.',
+      'Navigation works smoothly on both 1440px desktop and 375px mobile.',
+      'All Naira service prices use aligned tabular figures.',
+      'Booking form rejects empty fields and confirms valid submissions clearly.',
+      'Zero horizontal scroll overflow or clipped text on mobile.',
     ],
     deployment: [
-      'Push verified project milestone to a dedicated GitHub repository.',
-      'Deploy live preview URL and verify HTTPS works cleanly.',
-      'Test booking submission on a real smartphone before client walkthrough.',
+      'Commit verified build to a dedicated GitHub repository.',
+      'Deploy live HTTPS URL and verify on a real smartphone.',
+      'Prepare a 1-page handover note showing how to update hours or prices.',
     ],
     finalDeliverables: [
-      'Live deployed mobile-responsive salon website URL.',
-      'Clean GitHub repository with project README.',
-      '1-page client handover summary explaining how to update prices and hours.',
+      'Live deployed mobile-responsive barbing salon website.',
+      'Clean GitHub repository with concise README.',
+      'Client handover summary.',
     ],
   },
   {
@@ -1368,63 +1641,63 @@ Ensure the booking request validates name, phone, selected service, and preferre
     order: 2,
     level: 'Intermediate',
     title: 'Project 2: Restaurant Website',
-    subtitle: 'Full dining showcase with categorised menu, food gallery, and database-backed table reservations.',
+    subtitle: 'Contemporary dining showcase with filterable menu, food gallery, and Supabase-backed table reservations.',
     imageUrl: '/src/assets/images/project_restaurant_bistro_1798072658303.jpg',
     brief:
-      'Create an appetizing, high-trust website for an upscale contemporary restaurant ("Zaria Table Bistro"). Diners must be able to filter menu categories, browse a crisp food gallery, read the culinary story, and submit real table reservations or takeaway order requests saved permanently to a database.',
+      'Create a high-craft dining website for "Zaria Table Bistro". Guests must filter menu categories effortlessly, browse signature dish photography, learn the chef’s story, and submit real table reservations or order requests stored persistently in a PostgreSQL/Supabase database.',
     learningObjectives: [
-      'Structure interactive category filtering for a multi-section restaurant menu.',
-      'Connect a frontend reservation/order form to a backend API and PostgreSQL/Supabase table.',
-      'Verify that submitted reservations persist safely across page refreshes.',
+      'Build instant category filtering for multi-section restaurant menus.',
+      'Connect a reservation/order form through a server API into PostgreSQL/Supabase.',
+      'Verify persistence across browser reloads and enforce server-side validation.',
     ],
     clientRequirements: [
-      'Homepage with hero culinary showcase, opening hours, and Reserve a Table CTA.',
-      'Categorised Menu (Starters, Mains, Grills, Drinks, Desserts) with dietary tags and Naira prices.',
-      'About section highlighting chef philosophy and sourcing.',
-      'Food Gallery showcasing signature dishes cleanly across grid breakpoints.',
-      'Contact information with address, reservation line, and hours.',
-      'Order or table reservation request saved to a real database with server validation.',
+      'Full-bleed culinary hero with opening hours and Reserve a Table CTA.',
+      'Filterable Menu (Starters, Mains, Grills, Drinks, Desserts) with Naira prices.',
+      'About section highlighting culinary craft and ingredient sourcing.',
+      'Food Gallery with balanced aspect ratios across breakpoints.',
+      'Contact info with address, phone line, and operating hours.',
+      'Database-backed reservation or order request with confirmation reference.',
     ],
     websitePlanning: [
-      'Design two core data structures: menu_items (or static curated menu) and reservations (id, guest_name, phone, guests_count, date, time, notes, status).',
-      'Plan smooth category filter tabs so diners never scroll through an endless wall of dishes.',
+      'Design `reservations` table (id, guest_name, phone, party_size, date, time, notes, status).',
+      'Use clean segmented category filter buttons so diners never scroll through an endless list.',
     ],
     designDirection:
-      'Editorial hospitality: dark stoneware photography framed against clean off-white pages, refined serif or architectural display headings, scannable menu typography, and subtle warm amber accents.',
+      'Editorial dark hospitality: rich stoneware food photography, refined display headings, crisp scannable menu pricing, and warm amber/gold action accents.',
     aiPrompts: [
       {
         id: 'p2-prompt-1',
-        title: 'Restaurant Database & Reservation Prompt',
+        title: 'Restaurant Reservation Backend & Supabase Prompt',
         tool: 'Google AI Studio',
-        useCase: 'Wire the backend reservation API and database persistence.',
-        prompt: `Add a Table Reservation & Order Request backend endpoint for Zaria Table Bistro.
-Store each reservation (guest name, phone, party size, date, time, special notes, status) in the database via a server-side API route.
-Validate guest count (1-20), required contact details, and future date on the server. Return a clear reservation confirmation reference to the user.`,
+        useCase: 'Wire server-side reservation validation and PostgreSQL/Supabase storage.',
+        prompt: `Implement a backend POST /api/reservations endpoint for Zaria Table Bistro connected to PostgreSQL/Supabase.
+Validate guest name, Nigerian phone format, party size (1–20), and booking date on the server.
+Persist every booking cleanly, return a unique reservation confirmation code, and keep all database credentials strictly in server environment variables.`,
       },
     ],
     stepByStepImplementation: [
-      'Plan the menu categories and database table fields in Claude or ChatGPT.',
-      'Create the visual direction in Google Stitch focusing on menu readability.',
-      'Build Homepage, Filterable Menu, About, Food Gallery, and Contact sections.',
-      'Connect the backend API and PostgreSQL/Supabase table for reservations.',
-      'Verify new reservations persist in the database after reloading the browser.',
+      'Plan menu categories and PostgreSQL table columns in Claude or ChatGPT.',
+      'Create visual menu and gallery direction in Google Stitch.',
+      'Build Homepage, Filterable Menu, About, Food Gallery, and Contact views.',
+      'Connect the backend reservation API and PostgreSQL/Supabase persistence.',
+      'Run the Hard Refresh Test to prove submitted reservations persist permanently.',
     ],
     testingChecklist: [
-      'Menu category filter buttons switch dishes smoothly without page jump.',
-      'Food gallery images load cleanly with consistent aspect ratios.',
-      'Reservation form validates invalid guest counts or missing phone numbers.',
-      'Submitted reservations are saved on the server and remain persisted after refresh.',
-      'Private database keys remain strictly on the server.',
+      'Menu filter tabs switch categories smoothly with zero layout jump.',
+      'Food gallery photography loads cleanly across desktop and mobile.',
+      'Reservation form rejects invalid party sizes or missing contact info.',
+      'Reservations persist in the database after a full browser refresh.',
+      'No private database credentials appear in frontend files.',
     ],
     deployment: [
-      'Confirm `.env` database credentials are excluded from GitHub.',
-      'Configure production environment variables in your hosting dashboard.',
-      'Run a live end-to-end reservation test after deployment.',
+      'Verify `.env` is ignored in `.gitignore` before pushing to GitHub.',
+      'Set production Supabase environment variables in hosting settings.',
+      'Complete a live end-to-end table booking test after launch.',
     ],
     finalDeliverables: [
-      'Live restaurant website with working database-backed reservations.',
-      'Documented database schema for reservations/orders.',
-      'GitHub repository and client usage notes.',
+      'Live restaurant website with persistent database reservations.',
+      'Documented PostgreSQL/Supabase schema.',
+      'GitHub repository and client handover notes.',
     ],
   },
   {
@@ -1432,63 +1705,63 @@ Validate guest count (1-20), required contact details, and future date on the se
     order: 3,
     level: 'Intermediate',
     title: 'Project 3: School Website',
-    subtitle: 'Public institutional website paired with a protected Admin Dashboard for managing announcements and programmes.',
+    subtitle: 'Public institutional portal paired with an authenticated Admin CMS for managing news and announcements.',
     imageUrl: '/src/assets/images/project_school_campus_1798072659147.jpg',
     brief:
-      'Build a trustworthy institutional website for "Crescent Ridge Academy". Parents and prospective students need clear admissions guidance, academic programme details, and timely school announcements—while school administrators need a protected admin dashboard to publish and edit news without touching code.',
+      'Build a trustworthy institutional platform for "Crescent Ridge Academy". Prospective parents need admissions steps, academic programmes, and campus updates—while school staff need an authenticated Admin Dashboard to publish, edit, and remove announcements independently.',
     learningObjectives: [
-      'Architect a dual-audience platform: public parent portal + authenticated staff CMS.',
-      'Protect admin content mutations with server-side authentication.',
-      'Ensure newly published announcements appear immediately on the public site.',
+      'Architect a dual-audience system: public parent portal + authenticated staff CMS.',
+      'Enforce server-side authentication on all admin create/update/delete routes.',
+      'Verify newly published announcements appear live on the public News page immediately.',
     ],
     clientRequirements: [
-      'Homepage communicating academic vision, key dates, and admissions CTA.',
+      'Homepage communicating academic vision, key dates, and Admissions CTA.',
       'About the school (mission, leadership, campus facilities).',
       'Academic programmes (Primary, Junior Secondary, Senior Secondary, STEM & Arts).',
-      'Admissions information (process steps, requirements, enquiry form).',
+      'Admissions page with clear step-by-step process and enquiry form.',
       'News and announcements feed.',
-      'Contact page with campus address and admissions office hours.',
-      'Protected Admin Dashboard for creating, editing, and removing news and announcements.',
+      'Contact page with campus address and admissions hours.',
+      'Protected Admin Dashboard for publishing and managing school announcements.',
     ],
     websitePlanning: [
-      'Separate public routes (Home, About, Programmes, Admissions, News, Contact) from protected Admin routes.',
-      'Define the announcements table (id, title, category, summary, published_at, published).',
+      'Separate public institutional routes from authenticated Admin CMS endpoints.',
+      'Define `announcements` table (id, title, category, summary, published_at, published).',
     ],
     designDirection:
-      'Scholarly institutional clarity: crisp paper-white canvas, deep navy/slate ink, clean architectural grids, clear academic timelines, and calm cobalt primary actions.',
+      'Authoritative academic editorial: structured architectural grids, calm institutional typography, clear admissions timelines, and high-contrast legibility.',
     aiPrompts: [
       {
         id: 'p3-prompt-1',
-        title: 'School Admin Content Dashboard Prompt',
+        title: 'Protected School Admin CMS Prompt',
         tool: 'Google AI Studio',
-        useCase: 'Implement authenticated staff management for school announcements.',
-        prompt: `Create a protected Admin Dashboard for Crescent Ridge Academy allowing authenticated administrators to create, edit, and delete News & Announcements.
-Enforce authentication on every server-side write route (POST, PUT, DELETE).
-Public visitors can read published announcements on the News page, while unauthenticated requests to admin endpoints must be rejected with HTTP 401/403.`,
+        useCase: 'Build authenticated staff controls for managing announcements.',
+        prompt: `Build an authenticated Admin Dashboard for Crescent Ridge Academy allowing signed-in school admins to create, edit, publish, and delete News & Announcements.
+Protect all POST, PUT, and DELETE routes on the server with authentication and admin role checks (returning HTTP 401/403 to unauthorised callers).
+Reflect changes immediately on the public News & Announcements feed.`,
       },
     ],
     stepByStepImplementation: [
-      'Outline public parent journeys and staff CMS permissions.',
-      'Design the institutional homepage and admissions steps in Google Stitch.',
-      'Build the 6 public pages with realistic academic content.',
-      'Add server-side authentication and the Admin Announcements Dashboard.',
-      'Test that unauthenticated visitors cannot modify announcements, while signed-in admins can publish live updates.',
+      'Map public parent journeys and staff CMS permissions.',
+      'Establish institutional visual direction in Google Stitch.',
+      'Build all 6 public pages with realistic Nigerian school content.',
+      'Add Clerk / server authentication and the Admin Announcements CMS.',
+      'Test both authorised admin publishing and unauthorised API rejection.',
     ],
     testingChecklist: [
-      'Admissions steps and contact details are easy to find on mobile.',
-      'Creating an announcement in the Admin Dashboard immediately updates the public News page.',
-      'Editing and deleting announcements work reliably with confirmation.',
-      'Direct API calls to admin endpoints without login are blocked by the server.',
-      'All forms display clear validation and error states.',
+      'Admissions process and contact details are effortless to locate on mobile.',
+      'Creating an announcement in Admin updates the public News feed instantly.',
+      'Editing and deleting announcements work cleanly with clear feedback.',
+      'Unauthenticated requests to admin write endpoints return HTTP 401/403.',
+      'All enquiry and CMS forms display validation and error states.',
     ],
     deployment: [
-      'Set admin authentication secrets via hosting environment variables.',
-      'Push final verified version to GitHub and deploy.',
-      'Walk the school administrator through publishing their first live announcement.',
+      'Configure authentication and database secrets in production host.',
+      'Push milestone to GitHub and deploy live URL.',
+      'Walk school administrator through publishing their first live announcement.',
     ],
     finalDeliverables: [
       'Live school website + protected Admin CMS.',
-      'Staff quick-start guide for publishing news and updating admissions dates.',
+      'Staff quick-start publishing guide.',
       'Clean GitHub repository.',
     ],
   },
@@ -1497,65 +1770,65 @@ Public visitors can read published announcements on the News page, while unauthe
     order: 4,
     level: 'Advanced',
     title: 'Project 4: Management Website',
-    subtitle: 'Full-stack authenticated operations platform with database records, search, filters, RBAC, and data visualisation.',
+    subtitle: 'Full-stack authenticated operations application with database records, search, filters, RBAC, and charts.',
     imageUrl: '/src/assets/images/project_management_workspace_1798072659391.jpg',
     brief:
-      'Design and build a functional operations management web application (for example, an Inventory, Client Projects, or Staff Operations Manager). Users must register and sign in, manage structured records stored in a database, search and filter efficiently, experience role-based access controls, and review live visual analytics.',
+      'Architect and deliver a real operations management web app (Inventory, Client Projects, or Staff Operations Manager). Users register and sign in, manage persistent database records, search and filter rapidly, experience strict Admin vs. Staff roles, and monitor live charts.',
     learningObjectives: [
-      'Implement complete user registration, login, and role-based access control (Admin vs. Staff).',
-      'Build real-time search, multi-criteria filtering, and full record CRUD against a database.',
-      'Present live KPIs and visual charts derived accurately from real database records.',
+      'Implement full registration, sign-in, and role-based access control (Admin vs. Staff).',
+      'Build fast search, status/category filtering, and full CRUD against PostgreSQL/Supabase.',
+      'Render live summary KPIs and charts computed accurately from database rows.',
     ],
     clientRequirements: [
-      'User registration and login with secure server-side password/token verification.',
-      'Role-based access controls (e.g., Admin can delete records and manage users; Staff can view/add records).',
+      'User registration and login with secure server-side verification.',
+      'Role-based access controls (Admin manages users & deletions; Staff manages operational records).',
       'Database-backed record creation, editing, status updates, and deletion.',
-      'Fast search and category/status filtering.',
-      'Clean Admin Dashboard with summary metrics and data visualisation charts.',
+      'Instant search and multi-criteria filtering.',
+      'Admin Dashboard with live KPI metrics and data visualisation.',
     ],
     websitePlanning: [
-      'Define users table (id, name, email, role) and operations_records table (id, title, category, status, amount, assigned_to, created_at).',
-      'Specify exact permissions matrix: who can view, create, edit, and delete each record.',
+      'Define `users` and `operations_records` tables plus an explicit Admin vs. Staff permission matrix.',
+      'Plan tabular numeric alignment so amounts and counts scan effortlessly.',
     ],
     designDirection:
-      'Precision operational dashboard: sidebar navigation, crisp tabular numerals, high-legibility data tables, clean single-elevation cards, and semantic status labels paired with icons (never hue-only).',
+      'Precision dark/clean operations console: crisp sidebar layout, tabular monospace metrics, hairline-bordered data tables, and dual-coded status labels (icon + text).',
     aiPrompts: [
       {
         id: 'p4-prompt-1',
-        title: 'Role-Based Management App Specification',
+        title: 'Role-Based Management System Blueprint Prompt',
         tool: 'Claude',
-        useCase: 'Specify strict permissions and data visualisations before implementation.',
-        prompt: `Plan the database schema, API routes, and RBAC permission matrix for a business Operations Management web application with two roles: Admin and Staff.
+        useCase: 'Specify exact tables, RBAC rules, and analytics endpoints before building.',
+        prompt: `Design the PostgreSQL schema, Express API endpoints, and Admin vs. Staff RBAC matrix for a Business Operations Management application.
 Include:
-1. Secure auth routes (register, login, current user)
-2. Records CRUD routes with search and status filtering
-3. Analytics summary endpoint returning counts and totals for charts
-4. Explicit server-side checks ensuring Staff cannot access Admin-only user management or delete actions.`,
+1. Authenticated session routes (register, sign in, current profile)
+2. Records CRUD routes with server-side search and status filtering
+3. Live analytics summary endpoint powering dashboard charts
+4. Strict server-side checks blocking Staff from Admin-only user management or destructive deletes.`,
       },
     ],
     stepByStepImplementation: [
-      'Write the role permissions matrix and database schema first.',
-      'Build authentication (register, sign in, sign out) and verify session handling.',
-      'Implement database-backed record creation, editing, search, and filtering.',
-      'Add live summary charts computed from actual database records.',
-      'Audit every API route to verify role permissions are strictly enforced on the server.',
+      'Draft the RBAC permission matrix and database tables first.',
+      'Implement authentication and verify protected route gating.',
+      'Build database-backed CRUD, search, and category/status filters.',
+      'Connect real-time summary metrics and visual charts to stored records.',
+      'Audit both Admin and Staff sessions to verify server-side access enforcement.',
     ],
     testingChecklist: [
-      'New users can register and sign in without exposing passwords or tokens in localStorage.',
-      'Search and status filters return accurate database records.',
-      'Charts and summary counts update immediately when records are created or updated.',
-      'Staff accounts are denied Admin-only actions both in UI and on server endpoints.',
-      'Tabular figures align cleanly in tables and summary cards.',
+      'Registration and sign-in keep tokens out of localStorage and passwords hashed on server.',
+      'Search and status filters match real persisted database rows.',
+      'Charts and KPI figures update immediately after creating or editing records.',
+      'Staff users are denied Admin-only routes by both UI and server API.',
+      'All currency and numeric columns align cleanly with tabular numerals.',
     ],
     deployment: [
-      'Review `.env.example` and verify all secrets live in server environment settings.',
-      'Commit tagged release to GitHub and deploy to production.',
-      'Test both Admin and Staff accounts on the live deployed URL.',
+      'Audit `.env.example` and verify all secrets live in host configuration.',
+      'Tag release in GitHub and deploy to production.',
+      'Verify both Admin and Staff accounts live after launch.',
     ],
     finalDeliverables: [
       'Live deployed Management Web Application.',
-      'Role permissions documentation and database schema diagram.',
-      'GitHub repository with deployment notes.',
+      'Role permissions & database schema documentation.',
+      'Clean GitHub repository.',
     ],
   },
   {
@@ -1563,65 +1836,65 @@ Include:
     order: 5,
     level: 'Capstone',
     title: 'Final Project: Professional Portfolio Website',
-    subtitle: 'Independently plan, design, build, and deploy your own agency-grade AI Web Builder portfolio.',
+    subtitle: 'Independently plan, design, build, and deploy your agency-grade AI Web Builder portfolio showcasing Projects 1–4.',
+    imageUrl: '/src/assets/images/backdrop_portfolio_cinema_1798074833063.jpg',
     brief:
-      'Your graduation milestone: independently apply the entire AI-assisted website development workflow from blank page to live launch. Showcase your 4 completed course projects with clear case studies, explain your process to prospective clients, and include a working project enquiry form.',
+      'Your graduation capstone: independently execute the entire Isaac Ameh Masterclass workflow from blank canvas to live deployment. Showcase Projects 1–4 as persuasive client case studies, explain your structured process, and capture real project enquiries.',
     learningObjectives: [
-      'Execute the complete end-to-end workflow independently without hand-holding.',
-      'Present technical and business case studies that convert visitors into paying clients.',
-      'Deploy a fast, custom-branded personal portfolio backed by GitHub version control.',
+      'Run the full Discovery → Stitch → AI Studio → Backend → GitHub → Launch workflow solo.',
+      'Write concise Problem → Process → Outcome case studies that win paying clients.',
+      'Deploy a fast, custom-branded personal portfolio with working lead capture.',
     ],
     clientRequirements: [
-      'Distinct personal brand identity (not a generic template).',
-      'Clear positioning statement explaining how you plan, design, and deliver websites.',
-      'Case study showcase featuring Projects 1–4 with live links, goals, and outcomes.',
-      'Clear Services & Process section explaining how clients work with you.',
-      'Working Client Project Enquiry form with server-side storage or email notification.',
-      'Custom metadata, clean mobile responsiveness, and fast load performance.',
+      'Unmistakable personal brand identity (not a generic template).',
+      'Sharp positioning statement communicating what you build and who you serve.',
+      'Case study gallery showcasing Projects 1–4 with live previews and outcomes.',
+      'Clear 4-step client delivery process.',
+      'Working Client Project Enquiry form with server storage or Resend email.',
+      'Clean OpenGraph link previews, HTTPS, and mobile responsiveness.',
     ],
     websitePlanning: [
-      'Audit all 4 completed projects and write 3-line Problem → Process → Outcome summaries for each.',
-      'Choose 1 clear primary CTA across the entire portfolio (e.g., "Start a Project").',
+      'Draft concise 3-line Problem → Process → Outcome summaries for Projects 1–4.',
+      'Commit to ONE clear primary CTA across the portfolio ("Start a Project").',
     ],
     designDirection:
-      'Editorial personal studio: unmistakable typographic voice, disciplined 60-30-10 neutral palette, real screenshots of your completed projects, and zero vanity metrics or fake testimonials.',
+      'Bespoke dark or gallery editorial studio: distinctive display typography, full-bleed project showcase, zero fake vanity metrics or placeholder testimonials.',
     aiPrompts: [
       {
         id: 'p5-prompt-1',
-        title: 'Independent Portfolio Architecture Prompt',
+        title: 'Independent Capstone Portfolio Kickoff Prompt',
         tool: 'Google AI Studio',
-        useCase: 'Kick off your custom portfolio after finishing your Stitch visual reference.',
-        prompt: `Build my personal Professional Web Builder Portfolio website based on my attached planning brief and visual direction.
+        useCase: 'Build your personal studio portfolio from your approved Stitch reference.',
+        prompt: `Build my personal AI Web Builder Portfolio website based on my attached planning brief and Stitch design direction.
 Include:
-1. Editorial Hero introducing my name, focus, and primary Start a Project action
-2. Selected Work showcasing my 4 case studies (Barbing Salon, Restaurant, School, Management App) with clickable case-study details
-3. My 4-Step Delivery Process (Discovery, Design, Build & Verify, Launch)
-4. Working Client Enquiry Form with validation and confirmation.
-Keep the design crisp, authentic, mobile-responsive, and completely free of placeholder lorem ipsum.`,
+1. Full-bleed editorial Hero with my positioning and primary "Start a Project" CTA
+2. Interactive Case Study showcase for my 4 completed builds (Barbing Salon, Restaurant, School, Management App)
+3. My 4-Step Delivery Process (Discovery, Stitch Design, AI Studio Build & QA, Launch)
+4. Validated Client Project Enquiry form saved on the server with instant confirmation.`,
       },
     ],
     stepByStepImplementation: [
-      'Write your own personal brand positioning and case study notes.',
-      'Design your unique layout reference in Google Stitch and critique it ruthlessly.',
-      'Build iteratively in Google AI Studio, verifying desktop and mobile at every milestone.',
-      'Connect your enquiry form to persistent storage or transactional email.',
-      'Run a full pre-launch QA check and deploy to your live portfolio domain.',
+      'Write your authentic positioning copy and 4 case study summaries.',
+      'Generate and ruthlessly critique your unique layout in Google Stitch.',
+      'Build iteratively in Google AI Studio, verifying mobile at every stage.',
+      'Wire your Client Enquiry form to persistent storage or Resend.',
+      'Execute a complete pre-launch QA check and deploy live.',
     ],
     testingChecklist: [
-      'Every project link and case study opens cleanly with zero broken images.',
-      'Copy reads authentically in your own voice with zero placeholder text.',
-      'Enquiry form works reliably on desktop and mobile.',
-      'Page title, OpenGraph preview, and favicon/branding look sharp when shared on WhatsApp/LinkedIn.',
-      'Code is safely committed to GitHub with zero exposed secrets.',
+      'All 4 case studies open smoothly with zero broken visuals or dead links.',
+      'Every word reads in your authentic voice with zero lorem ipsum.',
+      'Client enquiry form validates inputs and confirms receipt on desktop and mobile.',
+      'WhatsApp and LinkedIn link previews show crisp title and description.',
+      'GitHub repo is cleanly committed with zero exposed secrets.',
     ],
     deployment: [
-      'Publish live portfolio to production hosting and connect your custom domain if available.',
-      'Share your live URL in your student dashboard and with prospective clients.',
+      'Deploy live production portfolio and attach your custom domain if available.',
+      'Share your live link with Isaac and prospective clients.',
     ],
     finalDeliverables: [
       'Live deployed Professional Portfolio Website.',
-      'Four documented case studies linked from your portfolio.',
-      'Complete GitHub portfolio showcasing clean project structure.',
+      'Four documented client-ready case studies.',
+      'Complete GitHub portfolio demonstrating clean engineering hygiene.',
     ],
   },
 ];

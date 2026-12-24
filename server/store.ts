@@ -3,12 +3,19 @@ import fs from 'fs';
 import path from 'path';
 import {
   DEFAULT_PRICING,
+  INITIAL_COUPONS,
+  INITIAL_FAQS,
   INITIAL_MODULES,
   INITIAL_PROJECTS,
   INITIAL_PROMPT_LIBRARY,
+  INSTRUCTOR_ADMIN_EMAIL,
+  MASTERCLASS_NAME,
 } from '../src/data/courseSeed.ts';
 import type {
+  Coupon,
+  CouponValidationResult,
   CoursePricing,
+  FaqItem,
   Lesson,
   LessonPreview,
   Module,
@@ -34,12 +41,16 @@ export interface SessionRecord {
 }
 
 interface PersistedState {
+  schemaVersion: number;
   courseTitle: string;
   courseSubtitle: string;
+  instructorName: string;
   pricing: CoursePricing;
   modules: Module[];
   projects: PracticalProject[];
   promptLibrary: PromptTemplate[];
+  faqs: FaqItem[];
+  coupons: Coupon[];
   users: StoredUser[];
   payments: PaymentRecord[];
   claimedAdminHash?: string;
@@ -47,6 +58,7 @@ interface PersistedState {
   claimedAdminEmail?: string;
 }
 
+const CURRENT_SCHEMA_VERSION = 2;
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const STORE_FILE = path.join(DATA_DIR, 'academy-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
@@ -103,6 +115,27 @@ export function extractYoutubeId(rawUrl: string): string | null {
   }
 }
 
+// Optional non-blocking mirror to Supabase when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are configured
+async function syncRowToSupabase(table: string, row: Record<string, unknown>) {
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !serviceKey) return;
+  try {
+    await fetch(`${url}/rest/v1/${encodeURIComponent(table)}`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify(row),
+    });
+  } catch (err) {
+    console.error(`Supabase mirror sync skipped for ${table}:`, err);
+  }
+}
+
 class AcademyStore {
   private state: PersistedState;
   private sessions: Map<string, SessionRecord> = new Map();
@@ -114,13 +147,17 @@ class AcademyStore {
 
   private createDefaultState(): PersistedState {
     return {
-      courseTitle: 'Building Professional Websites with AI',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      courseTitle: MASTERCLASS_NAME,
       courseSubtitle:
-        'Master website architecture, visual design with Google Stitch, structured building in Google AI Studio, and real backend deployment—without memorising code syntax.',
+        'Master website architecture, UI/UX design with Google Stitch, iterative builds in Google AI Studio, Supabase, Clerk, and Paystack deployment—without memorising code syntax.',
+      instructorName: 'Isaac Ameh',
       pricing: { ...DEFAULT_PRICING },
       modules: structuredClone(INITIAL_MODULES),
       projects: structuredClone(INITIAL_PROJECTS),
       promptLibrary: structuredClone(INITIAL_PROMPT_LIBRARY),
+      faqs: structuredClone(INITIAL_FAQS),
+      coupons: structuredClone(INITIAL_COUPONS),
       users: [],
       payments: [],
     };
@@ -130,9 +167,20 @@ class AcademyStore {
     try {
       if (fs.existsSync(STORE_FILE)) {
         const raw = fs.readFileSync(STORE_FILE, 'utf-8');
-        const parsed = JSON.parse(raw) as PersistedState;
+        const parsed = JSON.parse(raw) as Partial<PersistedState>;
         if (parsed && Array.isArray(parsed.modules) && parsed.pricing) {
-          return parsed;
+          // Upgrade seamlessly from v1 store to v2 Isaac Ameh Masterclass enriched curriculum & verified videos
+          if ((parsed.schemaVersion ?? 1) < CURRENT_SCHEMA_VERSION) {
+            const upgraded: PersistedState = {
+              ...this.createDefaultState(),
+              users: Array.isArray(parsed.users) ? parsed.users : [],
+              payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+              pricing: { ...DEFAULT_PRICING, ...parsed.pricing },
+            };
+            this.saveState(upgraded);
+            return upgraded;
+          }
+          return parsed as PersistedState;
         }
       }
     } catch (err) {
@@ -164,10 +212,13 @@ class AcademyStore {
 
   public claimFirstAdmin(email: string, name: string, password: string): { user: UserProfile; token: string } {
     if (this.isAdminConfigured()) {
-      throw new Error('Admin access has already been configured.');
+      throw new Error('Instructor admin access is already configured. Please sign in.');
     }
     const cleanEmail = email.trim().toLowerCase();
-    const cleanName = name.trim() || 'Course Instructor';
+    if (cleanEmail !== INSTRUCTOR_ADMIN_EMAIL) {
+      throw new Error(`Instructor ownership is reserved exclusively for ${INSTRUCTOR_ADMIN_EMAIL}.`);
+    }
+    const cleanName = name.trim() || 'Isaac Ameh';
     const { hash, salt } = hashPassword(password);
 
     this.state.claimedAdminHash = hash;
@@ -183,7 +234,7 @@ class AcademyStore {
         role: 'admin',
         hasPremiumAccess: true,
         accessSource: 'manual_grant',
-        accessNote: 'Course Instructor',
+        accessNote: 'Masterclass Instructor & Admin',
         completedLessonIds: [],
         projectChecklistProgress: {},
         createdAt: new Date().toISOString(),
@@ -193,17 +244,31 @@ class AcademyStore {
       this.state.users.push(adminUser);
     } else {
       adminUser.role = 'admin';
+      adminUser.name = cleanName;
       adminUser.hasPremiumAccess = true;
       adminUser.passwordHash = hash;
       adminUser.passwordSalt = salt;
     }
 
     this.saveState();
+    void syncRowToSupabase('users', {
+      id: adminUser.id,
+      name: adminUser.name,
+      email: adminUser.email,
+      role: adminUser.role,
+      has_premium_access: true,
+      access_source: 'manual_grant',
+    });
     const token = this.createSession(adminUser.id, 'admin');
     return { user: this.toPublicUser(adminUser), token };
   }
 
   public loginAdmin(passcode: string, emailInput?: string): { user: UserProfile; token: string } | null {
+    const cleanEmail = (emailInput || INSTRUCTOR_ADMIN_EMAIL).trim().toLowerCase();
+    if (cleanEmail !== INSTRUCTOR_ADMIN_EMAIL) {
+      return null;
+    }
+
     const envPass = (process.env.ADMIN_PASSCODE || '').trim();
     let valid = false;
 
@@ -217,20 +282,17 @@ class AcademyStore {
 
     if (!valid) return null;
 
-    const targetEmail = (emailInput || this.state.claimedAdminEmail || 'instructor@blueprintacademy.local')
-      .trim()
-      .toLowerCase();
-    let adminUser = this.state.users.find((u) => u.role === 'admin');
+    let adminUser = this.state.users.find((u) => u.email === INSTRUCTOR_ADMIN_EMAIL);
     if (!adminUser) {
       const { hash, salt } = hashPassword(crypto.randomBytes(24).toString('hex'));
       adminUser = {
         id: `usr_admin_${crypto.randomUUID().slice(0, 8)}`,
-        name: 'Course Instructor',
-        email: targetEmail,
+        name: 'Isaac Ameh',
+        email: INSTRUCTOR_ADMIN_EMAIL,
         role: 'admin',
         hasPremiumAccess: true,
         accessSource: 'manual_grant',
-        accessNote: 'Course Instructor',
+        accessNote: 'Masterclass Instructor & Admin',
         completedLessonIds: [],
         projectChecklistProgress: {},
         createdAt: new Date().toISOString(),
@@ -238,6 +300,10 @@ class AcademyStore {
         passwordSalt: salt,
       };
       this.state.users.push(adminUser);
+      this.saveState();
+    } else if (adminUser.role !== 'admin') {
+      adminUser.role = 'admin';
+      adminUser.hasPremiumAccess = true;
       this.saveState();
     }
 
@@ -247,9 +313,14 @@ class AcademyStore {
 
   public registerStudent(name: string, email: string, password: string): { user: UserProfile; token: string } {
     const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail === INSTRUCTOR_ADMIN_EMAIL) {
+      throw new Error(
+        `This email (${INSTRUCTOR_ADMIN_EMAIL}) is reserved for Instructor Admin access. Switch to the Instructor tab to sign in or set your admin password.`,
+      );
+    }
     const cleanName = name.trim();
     if (this.state.users.some((u) => u.email === cleanEmail)) {
-      throw new Error('An account with this email already exists.');
+      throw new Error('An account with this email already exists. Please sign in instead.');
     }
     const { hash, salt } = hashPassword(password);
     const user: StoredUser = {
@@ -267,12 +338,23 @@ class AcademyStore {
     };
     this.state.users.push(user);
     this.saveState();
+    void syncRowToSupabase('users', {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      has_premium_access: false,
+      access_source: 'free',
+    });
     const token = this.createSession(user.id, 'student');
     return { user: this.toPublicUser(user), token };
   }
 
   public loginStudent(email: string, password: string): { user: UserProfile; token: string } | null {
     const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail === INSTRUCTOR_ADMIN_EMAIL) {
+      return this.loginAdmin(password, cleanEmail);
+    }
     const user = this.state.users.find((u) => u.email === cleanEmail);
     if (!user) return null;
     if (!verifyPassword(password, user.passwordHash, user.passwordSalt)) {
@@ -330,8 +412,9 @@ class AcademyStore {
     };
   }
 
-  // Strictly enforces premium content gating on the server
+  // Strictly enforces Sign-In Gate on ALL lessons AND server-side Premium gating
   public getPublicCourseData(user: UserProfile | null): PublicCourseData {
+    const isAuthenticated = Boolean(user);
     const canViewPremium = Boolean(user && (user.hasPremiumAccess || user.role === 'admin'));
 
     const publicModules: PublicModule[] = this.state.modules
@@ -350,7 +433,7 @@ class AcademyStore {
           .slice()
           .sort((a, b) => a.order - b.order)
           .map((lesson): LessonPreview => {
-            const unlocked = lesson.isFree || canViewPremium;
+            const unlocked = isAuthenticated && (lesson.isFree || canViewPremium);
             return {
               id: lesson.id,
               moduleId: lesson.moduleId,
@@ -362,6 +445,7 @@ class AcademyStore {
               status: lesson.status,
               learningObjectives: [...lesson.learningObjectives],
               locked: !unlocked,
+              requiresAuth: !isAuthenticated,
               ...(unlocked ? { content: structuredClone(lesson.content) } : {}),
             };
           }),
@@ -370,17 +454,26 @@ class AcademyStore {
     return {
       courseTitle: this.state.courseTitle,
       courseSubtitle: this.state.courseSubtitle,
+      instructorName: this.state.instructorName,
+      adminEmail: INSTRUCTOR_ADMIN_EMAIL,
       pricing: { ...this.state.pricing },
       modules: publicModules,
       projects: structuredClone(this.state.projects),
       promptLibrary: structuredClone(this.state.promptLibrary),
+      faqs: structuredClone(this.state.faqs),
       paystackConfigured: Boolean((process.env.PAYSTACK_SECRET_KEY || '').trim()),
+      supabaseConfigured: Boolean(
+        (process.env.SUPABASE_URL || '').trim() && (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+      ),
+      clerkConfigured: Boolean(
+        (process.env.CLERK_SECRET_KEY || '').trim() && (process.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim(),
+      ),
       adminClaimed: this.isAdminConfigured(),
     };
   }
 
-  public getLessonForUser(lessonId: string, user: UserProfile | null): LessonPreview | null {
-    const canViewPremium = Boolean(user && (user.hasPremiumAccess || user.role === 'admin'));
+  public getLessonForUser(lessonId: string, user: UserProfile): LessonPreview | null {
+    const canViewPremium = user.hasPremiumAccess || user.role === 'admin';
     for (const mod of this.state.modules) {
       const lesson = mod.lessons.find((l) => l.id === lessonId);
       if (lesson) {
@@ -459,16 +552,137 @@ class AcademyStore {
     return { ...this.state.pricing };
   }
 
-  public getActiveCheckoutAmountNgn(): number {
+  public getBaseCheckoutAmountNgn(): number {
     return this.state.pricing.introductoryOfferActive
       ? this.state.pricing.introductoryPriceNgn
       : this.state.pricing.standardPriceNgn;
+  }
+
+  // ---- COUPON ENGINE (SERVER-AUTHORITATIVE) ----
+
+  public validateCoupon(rawCode: string): CouponValidationResult {
+    const code = rawCode.trim().toUpperCase();
+    const basePrice = this.getBaseCheckoutAmountNgn();
+
+    if (!code) {
+      throw new Error('Please enter a coupon code.');
+    }
+
+    const coupon = this.state.coupons.find((c) => c.code.toUpperCase() === code);
+    if (!coupon) {
+      throw new Error(`Coupon "${code}" was not found.`);
+    }
+    if (!coupon.active) {
+      throw new Error(`Coupon "${code}" is currently inactive.`);
+    }
+    if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() < Date.now()) {
+      throw new Error(`Coupon "${code}" has expired.`);
+    }
+    if (coupon.maxUses > 0 && coupon.usedCount >= coupon.maxUses) {
+      throw new Error(`Coupon "${code}" has reached its maximum redemption limit.`);
+    }
+
+    let finalPrice = basePrice;
+    if (coupon.discountType === 'fixed_price') {
+      finalPrice = Math.max(0, Math.min(basePrice, Math.round(coupon.value)));
+    } else if (coupon.discountType === 'fixed_off') {
+      finalPrice = Math.max(0, basePrice - Math.round(coupon.value));
+    } else if (coupon.discountType === 'percent_off') {
+      const pct = Math.max(0, Math.min(100, coupon.value));
+      finalPrice = Math.max(0, Math.round(basePrice * (1 - pct / 100)));
+    }
+
+    return {
+      valid: true,
+      code: coupon.code,
+      description: coupon.description,
+      originalPriceNgn: basePrice,
+      finalPriceNgn: finalPrice,
+      savingsNgn: Math.max(0, basePrice - finalPrice),
+    };
+  }
+
+  public upsertCoupon(payload: {
+    id?: string;
+    code: string;
+    description: string;
+    discountType: Coupon['discountType'];
+    value: number;
+    maxUses: number;
+    expiresAt?: string;
+    active: boolean;
+  }): Coupon {
+    const cleanCode = payload.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (cleanCode.length < 3 || cleanCode.length > 32) {
+      throw new Error('Coupon code must be 3–32 letters or numbers.');
+    }
+
+    const duplicate = this.state.coupons.find(
+      (c) => c.code.toUpperCase() === cleanCode && c.id !== payload.id,
+    );
+    if (duplicate) {
+      throw new Error(`A coupon with code "${cleanCode}" already exists.`);
+    }
+
+    if (payload.id) {
+      const existing = this.state.coupons.find((c) => c.id === payload.id);
+      if (existing) {
+        existing.code = cleanCode;
+        existing.description = payload.description.trim().slice(0, 200);
+        existing.discountType = payload.discountType;
+        existing.value = Math.max(0, Math.round(payload.value));
+        existing.maxUses = Math.max(0, Math.round(payload.maxUses));
+        existing.expiresAt = payload.expiresAt ? payload.expiresAt : undefined;
+        existing.active = Boolean(payload.active);
+        this.saveState();
+        return { ...existing };
+      }
+    }
+
+    const created: Coupon = {
+      id: `cpn-${crypto.randomUUID().slice(0, 8)}`,
+      code: cleanCode,
+      description: payload.description.trim().slice(0, 200),
+      discountType: payload.discountType,
+      value: Math.max(0, Math.round(payload.value)),
+      maxUses: Math.max(0, Math.round(payload.maxUses)),
+      usedCount: 0,
+      expiresAt: payload.expiresAt ? payload.expiresAt : undefined,
+      active: payload.active !== false,
+      createdAt: new Date().toISOString(),
+    };
+    this.state.coupons.unshift(created);
+    this.saveState();
+    void syncRowToSupabase('coupons', {
+      id: created.id,
+      code: created.code,
+      description: created.description,
+      discount_type: created.discountType,
+      value: created.value,
+      max_uses: created.maxUses,
+      used_count: 0,
+      expires_at: created.expiresAt ?? null,
+      active: created.active,
+    });
+    return { ...created };
+  }
+
+  public deleteCoupon(couponId: string): boolean {
+    const before = this.state.coupons.length;
+    this.state.coupons = this.state.coupons.filter((c) => c.id !== couponId);
+    if (this.state.coupons.length !== before) {
+      this.saveState();
+      return true;
+    }
+    return false;
   }
 
   public recordVerifiedPaystackPayment(params: {
     reference: string;
     userId: string;
     amountNgn: number;
+    originalAmountNgn?: number;
+    couponCode?: string;
   }): { user: UserProfile; payment: PaymentRecord } {
     const user = this.state.users.find((u) => u.id === params.userId);
     if (!user) throw new Error('User not found.');
@@ -481,25 +695,55 @@ class AcademyStore {
       return { user: this.toPublicUser(user), payment: existing };
     }
 
+    // Increment coupon redemption count atomically if a coupon was applied
+    if (params.couponCode) {
+      const cpn = this.state.coupons.find(
+        (c) => c.code.toUpperCase() === params.couponCode!.trim().toUpperCase(),
+      );
+      if (cpn) {
+        cpn.usedCount += 1;
+      }
+    }
+
     const payment: PaymentRecord = {
       id: `pay_${crypto.randomUUID().slice(0, 10)}`,
       reference: params.reference,
       userId: user.id,
       userName: user.name,
       userEmail: user.email,
+      originalAmountNgn: params.originalAmountNgn ?? this.getBaseCheckoutAmountNgn(),
       amountNgn: params.amountNgn,
+      couponCode: params.couponCode || undefined,
       currency: 'NGN',
       status: 'verified',
       provider: 'paystack',
-      note: 'Verified via Paystack server API',
+      note: params.couponCode
+        ? `Verified via Paystack (Coupon: ${params.couponCode})`
+        : 'Verified via Paystack server API',
       verifiedAt: new Date().toISOString(),
     };
 
     user.hasPremiumAccess = true;
     user.accessSource = 'paystack';
-    user.accessNote = `Paystack Ref: ${params.reference}`;
+    user.accessNote = params.couponCode
+      ? `Paystack Verified · Coupon ${params.couponCode}`
+      : `Paystack Ref: ${params.reference}`;
     this.state.payments.unshift(payment);
     this.saveState();
+    void syncRowToSupabase('payments', {
+      id: payment.id,
+      reference: payment.reference,
+      user_id: payment.userId,
+      user_name: payment.userName,
+      user_email: payment.userEmail,
+      original_amount_ngn: payment.originalAmountNgn,
+      amount_ngn: payment.amountNgn,
+      coupon_code: payment.couponCode ?? null,
+      currency: payment.currency,
+      status: payment.status,
+      provider: payment.provider,
+      note: payment.note,
+    });
     return { user: this.toPublicUser(user), payment };
   }
 
@@ -511,6 +755,7 @@ class AcademyStore {
       projects: structuredClone(this.state.projects),
       promptLibrary: structuredClone(this.state.promptLibrary),
       pricing: { ...this.state.pricing },
+      coupons: structuredClone(this.state.coupons),
       students: this.state.users.map((u) => this.toPublicUser(u)),
       payments: structuredClone(this.state.payments),
     };
@@ -662,6 +907,7 @@ class AcademyStore {
         existing.youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
         existing.videoId = videoId;
         existing.whatYouWillLearn = payload.whatYouWillLearn;
+        existing.verified = true;
         this.saveState();
         return { ...existing };
       }
@@ -675,6 +921,7 @@ class AcademyStore {
       youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`,
       videoId,
       whatYouWillLearn: payload.whatYouWillLearn,
+      verified: true,
     };
     mod.videos.push(created);
     this.saveState();
@@ -693,7 +940,14 @@ class AcademyStore {
     return false;
   }
 
-  public upsertPromptTemplate(payload: Partial<PromptTemplate> & { title: string; prompt: string; tool: PromptTemplate['tool']; useCase: string }): PromptTemplate {
+  public upsertPromptTemplate(
+    payload: Partial<PromptTemplate> & {
+      title: string;
+      prompt: string;
+      tool: PromptTemplate['tool'];
+      useCase: string;
+    },
+  ): PromptTemplate {
     if (payload.id) {
       const existing = this.state.promptLibrary.find((p) => p.id === payload.id);
       if (existing) {
@@ -738,7 +992,7 @@ class AcademyStore {
 
     user.hasPremiumAccess = params.grant;
     user.accessSource = params.grant ? 'manual_grant' : 'free';
-    user.accessNote = params.note?.trim() || (params.grant ? 'Manually granted by instructor' : 'Access revoked');
+    user.accessNote = params.note?.trim() || (params.grant ? 'Manually granted by Isaac Ameh' : 'Access revoked');
 
     let payment: PaymentRecord | undefined;
     if (params.grant) {
@@ -749,6 +1003,7 @@ class AcademyStore {
         userId: user.id,
         userName: user.name,
         userEmail: user.email,
+        originalAmountNgn: this.state.pricing.standardPriceNgn,
         amountNgn: amt,
         currency: 'NGN',
         status: 'manual_grant',

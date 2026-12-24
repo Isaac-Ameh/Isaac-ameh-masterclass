@@ -1,4 +1,6 @@
 import type {
+  Coupon,
+  CouponValidationResult,
   CoursePricing,
   Lesson,
   LessonPreview,
@@ -48,7 +50,12 @@ export const api = {
     apiFetch<{ lesson: LessonPreview }>(`/api/lessons/${encodeURIComponent(lessonId)}`),
 
   getMe: () =>
-    apiFetch<{ user: UserProfile | null; adminClaimed: boolean; envAdminConfigured: boolean }>('/api/auth/me'),
+    apiFetch<{
+      user: UserProfile | null;
+      adminClaimed: boolean;
+      envAdminConfigured: boolean;
+      adminEmail: string;
+    }>('/api/auth/me'),
 
   register: (payload: { name: string; email: string; password: string }) =>
     apiFetch<{ user: UserProfile; token: string }>('/api/auth/register', {
@@ -88,15 +95,31 @@ export const api = {
       body: JSON.stringify({ projectId, checkIndex }),
     }),
 
-  initializePaystack: () =>
-    apiFetch<{ authorizationUrl: string; reference: string; amountNgn: number }>('/api/payments/initialize', {
+  validateCoupon: (code: string) =>
+    apiFetch<{ coupon: CouponValidationResult }>('/api/coupons/validate', {
       method: 'POST',
+      body: JSON.stringify({ code }),
     }),
 
-  verifyPaystack: (reference: string) =>
+  initializePaystack: (couponCode?: string) =>
+    apiFetch<{
+      authorizationUrl?: string;
+      instantUnlock?: boolean;
+      user?: UserProfile;
+      payment?: PaymentRecord;
+      reference: string;
+      amountNgn: number;
+      originalAmountNgn: number;
+      couponCode?: string;
+    }>('/api/payments/initialize', {
+      method: 'POST',
+      body: JSON.stringify({ couponCode: couponCode || undefined }),
+    }),
+
+  verifyPaystack: (reference: string, couponCode?: string) =>
     apiFetch<{ verified: boolean; user: UserProfile; payment: PaymentRecord }>('/api/payments/verify', {
       method: 'POST',
-      body: JSON.stringify({ reference }),
+      body: JSON.stringify({ reference, couponCode: couponCode || undefined }),
     }),
 
   // Admin routes
@@ -106,6 +129,7 @@ export const api = {
       projects: PracticalProject[];
       promptLibrary: PromptTemplate[];
       pricing: CoursePricing;
+      coupons: Coupon[];
       students: UserProfile[];
       payments: PaymentRecord[];
     }>('/api/admin/overview'),
@@ -114,6 +138,38 @@ export const api = {
     apiFetch<{ pricing: CoursePricing }>('/api/admin/pricing', {
       method: 'PUT',
       body: JSON.stringify(pricing),
+    }),
+
+  saveCoupon: (payload: {
+    id?: string;
+    code: string;
+    description: string;
+    discountType: Coupon['discountType'];
+    value: number;
+    maxUses: number;
+    expiresAt?: string;
+    active: boolean;
+  }) =>
+    apiFetch<{ coupon: Coupon }>('/api/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCoupon: (couponId: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/coupons/${encodeURIComponent(couponId)}`, {
+      method: 'DELETE',
+    }),
+
+  lookupYoutubeOembed: (youtubeUrl: string) =>
+    apiFetch<{
+      videoId: string;
+      youtubeUrl: string;
+      title: string;
+      creator: string;
+      verified: boolean;
+    }>('/api/admin/youtube-oembed', {
+      method: 'POST',
+      body: JSON.stringify({ youtubeUrl }),
     }),
 
   saveModule: (payload: {
@@ -162,7 +218,14 @@ export const api = {
       { method: 'DELETE' },
     ),
 
-  savePrompt: (payload: Partial<PromptTemplate> & { title: string; tool: PromptTemplate['tool']; useCase: string; prompt: string }) =>
+  savePrompt: (
+    payload: Partial<PromptTemplate> & {
+      title: string;
+      tool: PromptTemplate['tool'];
+      useCase: string;
+      prompt: string;
+    },
+  ) =>
     apiFetch<{ prompt: PromptTemplate }>('/api/admin/prompts', {
       method: 'POST',
       body: JSON.stringify(payload),

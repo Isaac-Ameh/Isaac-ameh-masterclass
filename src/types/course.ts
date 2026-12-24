@@ -7,6 +7,27 @@ export type DiagramType =
   | 'dev-lifecycle'
   | 'ai-workflow';
 
+export type MockupType =
+  | 'responsive-viewport'
+  | 'devtools-network'
+  | 'stitch-hierarchy'
+  | 'env-audit'
+  | 'github-timeline';
+
+export type ToolLogoKey =
+  | 'chatgpt'
+  | 'claude'
+  | 'gemini'
+  | 'stitch'
+  | 'aistudio'
+  | 'supabase'
+  | 'clerk'
+  | 'github'
+  | 'paystack'
+  | 'resend'
+  | 'mdn'
+  | 'react';
+
 export interface ConceptItem {
   term: string;
   definition: string;
@@ -25,6 +46,35 @@ export interface PromptTemplate {
   tool: 'ChatGPT' | 'Claude' | 'Gemini' | 'Google Stitch' | 'Google AI Studio';
   useCase: string;
   prompt: string;
+}
+
+export interface PromptComparison {
+  title: string;
+  weakPrompt: string;
+  weakOutcome: string;
+  strongPrompt: string;
+  strongOutcome: string;
+  whyItWorks: string;
+}
+
+export interface TroubleshootingQA {
+  id: string;
+  question: string;
+  context: string;
+  errorSnippet?: string;
+  votes: number;
+  tags: string[];
+  askerRole: string;
+  acceptedAnswer: string;
+  fixSteps: string[];
+}
+
+export interface OfficialDocResource {
+  tool: string;
+  logoKey: ToolLogoKey;
+  title: string;
+  description: string;
+  url: string;
 }
 
 export interface KnowledgeCheck {
@@ -57,7 +107,11 @@ export interface LessonContent {
   philosophy?: PhilosophyBreakdown;
   keyConcepts: ConceptItem[];
   diagramType?: DiagramType;
+  mockupType?: MockupType;
   uploadedDiagrams?: UploadedDiagram[];
+  promptComparison?: PromptComparison;
+  troubleshootingQA?: TroubleshootingQA[];
+  officialDocs?: OfficialDocResource[];
   workflowSteps?: WorkflowStep[];
   realWorldExample?: {
     title: string;
@@ -100,6 +154,7 @@ export interface LessonPreview {
   status: 'published' | 'outline';
   learningObjectives: string[];
   locked: boolean;
+  requiresAuth?: boolean;
   content?: LessonContent;
 }
 
@@ -111,6 +166,7 @@ export interface VideoResource {
   youtubeUrl: string;
   videoId: string;
   whatYouWillLearn: string;
+  verified?: boolean;
 }
 
 export interface Module {
@@ -156,6 +212,35 @@ export interface PracticalProject {
   finalDeliverables: string[];
 }
 
+export interface FaqItem {
+  id: string;
+  category: string;
+  question: string;
+  answer: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string;
+  discountType: 'fixed_price' | 'fixed_off' | 'percent_off';
+  value: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface CouponValidationResult {
+  valid: boolean;
+  code: string;
+  description: string;
+  originalPriceNgn: number;
+  finalPriceNgn: number;
+  savingsNgn: number;
+}
+
 export interface CoursePricing {
   currency: 'NGN';
   standardPriceNgn: number;
@@ -185,7 +270,9 @@ export interface PaymentRecord {
   userId: string;
   userName: string;
   userEmail: string;
+  originalAmountNgn?: number;
   amountNgn: number;
+  couponCode?: string;
   currency: 'NGN';
   status: 'verified' | 'manual_grant' | 'revoked';
   provider: 'paystack' | 'manual';
@@ -196,10 +283,15 @@ export interface PaymentRecord {
 export interface PublicCourseData {
   courseTitle: string;
   courseSubtitle: string;
+  instructorName: string;
+  adminEmail: string;
   pricing: CoursePricing;
   modules: PublicModule[];
   projects: PracticalProject[];
   promptLibrary: PromptTemplate[];
+  faqs: FaqItem[];
   paystackConfigured: boolean;
+  supabaseConfigured: boolean;
+  clerkConfigured: boolean;
   adminClaimed: boolean;
 }

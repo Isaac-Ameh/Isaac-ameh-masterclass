@@ -5,8 +5,9 @@ import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { academyStore, UPLOADS_DIR } from './server/store.ts';
-import type { UserProfile } from './src/types/course.ts';
+import { academyStore, extractYoutubeId, UPLOADS_DIR } from './server/store.ts';
+import { INSTRUCTOR_ADMIN_EMAIL, MASTERCLASS_NAME } from './src/data/courseSeed.ts';
+import type { Coupon, UserProfile } from './src/types/course.ts';
 
 dotenv.config();
 
@@ -33,7 +34,7 @@ function attachUser(req: AuthedRequest, _res: Response, next: NextFunction) {
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   if (!req.user) {
-    res.status(401).json({ error: 'Please sign in to continue.' });
+    res.status(401).json({ error: 'Please sign in to access Isaac Ameh Masterclass lessons and workspaces.' });
     return;
   }
   next();
@@ -41,11 +42,11 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
 
 function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
   if (!req.user) {
-    res.status(401).json({ error: 'Admin sign-in is required.' });
+    res.status(401).json({ error: 'Instructor admin sign-in is required.' });
     return;
   }
   if (req.user.role !== 'admin') {
-    res.status(403).json({ error: 'Administrator privileges are required for this action.' });
+    res.status(403).json({ error: `Instructor privileges (${INSTRUCTOR_ADMIN_EMAIL}) are required for this action.` });
     return;
   }
   next();
@@ -68,19 +69,20 @@ async function startServer() {
     res.json(data);
   });
 
-  app.get('/api/lessons/:lessonId', (req: AuthedRequest, res: Response) => {
+  // Strict Sign-In Gate: ALL lessons require an authenticated student or instructor session
+  app.get('/api/lessons/:lessonId', requireAuth, (req: AuthedRequest, res: Response) => {
     const lessonId = String(req.params.lessonId || '').trim();
     if (!lessonId || lessonId.length > 80) {
       res.status(400).json({ error: 'Invalid lesson ID.' });
       return;
     }
-    const lesson = academyStore.getLessonForUser(lessonId, req.user ?? null);
+    const lesson = academyStore.getLessonForUser(lessonId, req.user!);
     if (!lesson) {
       res.status(404).json({ error: 'Lesson not found.' });
       return;
     }
-    if (req.user && !lesson.locked) {
-      academyStore.setLastLesson(req.user.id, lesson.id);
+    if (!lesson.locked) {
+      academyStore.setLastLesson(req.user!.id, lesson.id);
     }
     res.json({ lesson });
   });
@@ -90,6 +92,7 @@ async function startServer() {
       user: req.user ?? null,
       adminClaimed: academyStore.isAdminConfigured(),
       envAdminConfigured: academyStore.isEnvAdminConfigured(),
+      adminEmail: INSTRUCTOR_ADMIN_EMAIL,
     });
   });
 
@@ -136,30 +139,30 @@ async function startServer() {
       return;
     }
     if (!isValidEmail(email)) {
-      res.status(400).json({ error: 'Please enter a valid instructor email address.' });
+      res.status(400).json({ error: `Please enter the instructor email (${INSTRUCTOR_ADMIN_EMAIL}).` });
       return;
     }
     if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
-      res.status(400).json({ error: 'Admin password must be at least 8 characters long.' });
+      res.status(400).json({ error: 'Instructor password must be at least 8 characters long.' });
       return;
     }
     try {
-      const result = academyStore.claimFirstAdmin(email, typeof name === 'string' ? name : 'Course Instructor', password);
+      const result = academyStore.claimFirstAdmin(email, typeof name === 'string' ? name : 'Isaac Ameh', password);
       res.status(201).json(result);
     } catch (err) {
-      res.status(409).json({ error: err instanceof Error ? err.message : 'Unable to claim admin access.' });
+      res.status(403).json({ error: err instanceof Error ? err.message : 'Unable to claim instructor access.' });
     }
   });
 
   app.post('/api/auth/admin-login', (req: Request, res: Response) => {
     const { passcode, email } = req.body ?? {};
     if (typeof passcode !== 'string' || !passcode.trim()) {
-      res.status(400).json({ error: 'Please enter your instructor passcode.' });
+      res.status(400).json({ error: 'Please enter your instructor password.' });
       return;
     }
-    const result = academyStore.loginAdmin(passcode, typeof email === 'string' ? email : undefined);
+    const result = academyStore.loginAdmin(passcode, typeof email === 'string' ? email : INSTRUCTOR_ADMIN_EMAIL);
     if (!result) {
-      res.status(401).json({ error: 'Invalid instructor passcode.' });
+      res.status(401).json({ error: `Invalid instructor credentials for ${INSTRUCTOR_ADMIN_EMAIL}.` });
       return;
     }
     res.json(result);
@@ -204,29 +207,77 @@ async function startServer() {
     res.json({ user: updated });
   });
 
-  // ---- PAYSTACK SERVER-SIDE PAYMENT ROUTES ----
+  // ---- SERVER-AUTHORITATIVE COUPON & PAYSTACK PAYMENT ROUTES ----
+
+  app.post('/api/coupons/validate', (req: Request, res: Response) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    try {
+      const coupon = academyStore.validateCoupon(code);
+      res.json({ coupon });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid coupon code.' });
+    }
+  });
 
   app.post('/api/payments/initialize', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     if (user.hasPremiumAccess) {
-      res.status(400).json({ error: 'Your account already has full premium course access.' });
+      res.status(400).json({ error: 'Your account already has full premium masterclass access.' });
       return;
     }
 
-    const secretKey = (process.env.PAYSTACK_SECRET_KEY || '').trim();
-    const amountNgn = academyStore.getActiveCheckoutAmountNgn();
+    const rawCoupon = typeof req.body?.couponCode === 'string' ? req.body.couponCode.trim() : '';
+    const originalAmountNgn = academyStore.getBaseCheckoutAmountNgn();
+    let amountNgn = originalAmountNgn;
+    let appliedCouponCode: string | undefined;
 
-    if (!secretKey) {
-      res.status(503).json({
-        error:
-          'Online Paystack checkout is awaiting server configuration (PAYSTACK_SECRET_KEY). Add your Paystack secret key in Settings -> Secrets, or ask the instructor to grant manual access.',
-        paystackConfigured: false,
-        expectedAmountNgn: amountNgn,
+    if (rawCoupon) {
+      try {
+        const validated = academyStore.validateCoupon(rawCoupon);
+        amountNgn = validated.finalPriceNgn;
+        appliedCouponCode = validated.code;
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid coupon code.' });
+        return;
+      }
+    }
+
+    // If a valid 100%-off instructor coupon drops total to ₦0, grant access immediately on server
+    if (amountNgn === 0 && appliedCouponCode) {
+      const reference = `IAM-FREE-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const result = academyStore.recordVerifiedPaystackPayment({
+        reference,
+        userId: user.id,
+        amountNgn: 0,
+        originalAmountNgn,
+        couponCode: appliedCouponCode,
+      });
+      res.json({
+        instantUnlock: true,
+        user: result.user,
+        payment: result.payment,
+        reference,
+        amountNgn: 0,
+        originalAmountNgn,
+        couponCode: appliedCouponCode,
       });
       return;
     }
 
-    const reference = `BPA-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const secretKey = (process.env.PAYSTACK_SECRET_KEY || '').trim();
+    if (!secretKey) {
+      res.status(503).json({
+        error:
+          'Online Paystack checkout is awaiting server configuration (PAYSTACK_SECRET_KEY). Add your Paystack secret key in Settings -> Secrets, or ask Isaac Ameh to grant manual access.',
+        paystackConfigured: false,
+        expectedAmountNgn: amountNgn,
+        originalAmountNgn,
+        couponCode: appliedCouponCode,
+      });
+      return;
+    }
+
+    const reference = `IAM-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
     try {
@@ -245,7 +296,9 @@ async function startServer() {
           metadata: {
             userId: user.id,
             studentName: user.name,
-            course: 'Building Professional Websites with AI',
+            course: MASTERCLASS_NAME,
+            couponCode: appliedCouponCode ?? '',
+            originalAmountNgn,
           },
         }),
       });
@@ -267,6 +320,8 @@ async function startServer() {
         authorizationUrl: psJson.data.authorization_url,
         reference: psJson.data.reference || reference,
         amountNgn,
+        originalAmountNgn,
+        couponCode: appliedCouponCode,
       });
     } catch (err) {
       console.error('Paystack initialize error:', err);
@@ -307,7 +362,7 @@ async function startServer() {
           currency?: string;
           reference?: string;
           customer?: { email?: string };
-          metadata?: { userId?: string };
+          metadata?: { userId?: string; couponCode?: string; originalAmountNgn?: number };
         };
       };
 
@@ -317,7 +372,28 @@ async function startServer() {
       }
 
       const tx = psJson.data;
-      const expectedNgn = academyStore.getActiveCheckoutAmountNgn();
+      const originalAmountNgn = academyStore.getBaseCheckoutAmountNgn();
+      const rawAppliedCode =
+        (typeof tx.metadata?.couponCode === 'string' && tx.metadata.couponCode.trim()) ||
+        (typeof req.body?.couponCode === 'string' && req.body.couponCode.trim()) ||
+        '';
+
+      let expectedNgn = originalAmountNgn;
+      let verifiedCouponCode: string | undefined;
+
+      if (rawAppliedCode) {
+        try {
+          const validated = academyStore.validateCoupon(rawAppliedCode);
+          expectedNgn = validated.finalPriceNgn;
+          verifiedCouponCode = validated.code;
+        } catch (err) {
+          res.status(400).json({
+            error: err instanceof Error ? err.message : 'The coupon attached to this transaction is no longer valid.',
+          });
+          return;
+        }
+      }
+
       const paidNgn = Math.round((tx.amount ?? 0) / 100);
 
       if (tx.status !== 'success') {
@@ -352,6 +428,8 @@ async function startServer() {
         reference: tx.reference || reference,
         userId: user.id,
         amountNgn: paidNgn,
+        originalAmountNgn,
+        couponCode: verifiedCouponCode,
       });
 
       res.json({ verified: true, user: result.user, payment: result.payment });
@@ -382,7 +460,7 @@ async function startServer() {
     res.sendFile(resolved);
   });
 
-  // ---- ADMIN STUDIO ROUTES (ALL SERVER-PROTECTED) ----
+  // ---- ADMIN STUDIO ROUTES (ALL SERVER-PROTECTED FOR mularn622@gmail.com) ----
 
   app.get('/api/admin/overview', requireAdmin, (_req: AuthedRequest, res: Response) => {
     res.json(academyStore.getAdminOverview());
@@ -391,6 +469,87 @@ async function startServer() {
   app.put('/api/admin/pricing', requireAdmin, (req: AuthedRequest, res: Response) => {
     const pricing = academyStore.updatePricing(req.body ?? {});
     res.json({ pricing });
+  });
+
+  // Admin Coupon CRUD
+  app.post('/api/admin/coupons', requireAdmin, (req: AuthedRequest, res: Response) => {
+    const { id, code, description, discountType, value, maxUses, expiresAt, active } = req.body ?? {};
+    const allowedTypes: Coupon['discountType'][] = ['fixed_price', 'fixed_off', 'percent_off'];
+    if (typeof code !== 'string' || !code.trim()) {
+      res.status(400).json({ error: 'Coupon code is required.' });
+      return;
+    }
+    if (!allowedTypes.includes(discountType)) {
+      res.status(400).json({ error: 'Valid discountType (fixed_price, fixed_off, or percent_off) is required.' });
+      return;
+    }
+    const numValue = Number(value);
+    const numMaxUses = Number(maxUses ?? 0);
+    if (!Number.isFinite(numValue) || numValue < 0) {
+      res.status(400).json({ error: 'Discount value must be a non-negative number.' });
+      return;
+    }
+    if (!Number.isFinite(numMaxUses) || numMaxUses < 0) {
+      res.status(400).json({ error: 'Usage limit must be 0 (unlimited) or a positive integer.' });
+      return;
+    }
+    try {
+      const coupon = academyStore.upsertCoupon({
+        id: typeof id === 'string' && id ? id : undefined,
+        code,
+        description: typeof description === 'string' ? description : '',
+        discountType,
+        value: numValue,
+        maxUses: numMaxUses,
+        expiresAt: typeof expiresAt === 'string' && expiresAt.trim() ? expiresAt.trim() : undefined,
+        active: active !== false,
+      });
+      res.json({ coupon });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to save coupon.' });
+    }
+  });
+
+  app.delete('/api/admin/coupons/:couponId', requireAdmin, (req: AuthedRequest, res: Response) => {
+    const ok = academyStore.deleteCoupon(String(req.params.couponId || ''));
+    if (!ok) {
+      res.status(404).json({ error: 'Coupon not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // Admin live YouTube oEmbed verifier (strictly allowlisted YouTube endpoint, zero SSRF)
+  app.post('/api/admin/youtube-oembed', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const rawUrl = typeof req.body?.youtubeUrl === 'string' ? req.body.youtubeUrl.trim() : '';
+    const videoId = extractYoutubeId(rawUrl);
+    if (!videoId) {
+      res.status(400).json({ error: 'Please paste a valid youtube.com/watch?v= or youtu.be/ URL.' });
+      return;
+    }
+    const canonicalUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    try {
+      const oembedRes = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalUrl)}&format=json`,
+      );
+      if (!oembedRes.ok) {
+        res.status(404).json({
+          error: 'YouTube could not confirm this video is public and embeddable. Check the video ID and try again.',
+        });
+        return;
+      }
+      const data = (await oembedRes.json()) as { title?: string; author_name?: string };
+      res.json({
+        videoId,
+        youtubeUrl: canonicalUrl,
+        title: typeof data.title === 'string' ? data.title : '',
+        creator: typeof data.author_name === 'string' ? data.author_name : '',
+        verified: true,
+      });
+    } catch (err) {
+      console.error('YouTube oEmbed verification failed:', err);
+      res.status(502).json({ error: 'Could not reach YouTube oEmbed right now. Please try again.' });
+    }
   });
 
   app.post('/api/admin/modules', requireAdmin, (req: AuthedRequest, res: Response) => {
@@ -599,7 +758,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Blueprint Academy server listening on http://localhost:${PORT}`);
+    console.log(`${MASTERCLASS_NAME} server listening on http://localhost:${PORT}`);
   });
 }
 

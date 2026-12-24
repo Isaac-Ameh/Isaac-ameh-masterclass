@@ -1,1012 +1,1064 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  BadgeCheck,
   BookOpen,
-  CheckCircle2,
+  Check,
+  Copy,
   CreditCard,
-  ImagePlus,
-  Lock,
+  Database,
+  Layers,
   Plus,
-  ShieldCheck,
+  Sparkles,
+  Tag,
   Trash2,
-  Unlock,
+  Upload,
   Users,
   Video,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type {
+  Coupon,
   CoursePricing,
-  DiagramType,
   Lesson,
   Module,
   PaymentRecord,
   PromptTemplate,
-  UploadedDiagram,
   UserProfile,
 } from '../types/course';
-import { formatNaira } from './ReusableBlocks';
 
 interface AdminDashboardViewProps {
-  user: UserProfile | null;
-  adminClaimed: boolean;
-  onRequireAdminAuth: () => void;
-  onCourseMutated: () => void;
+  supabaseConfigured: boolean;
+  clerkConfigured: boolean;
+  paystackConfigured: boolean;
+  adminEmail: string;
+  onCourseChanged: () => Promise<void>;
 }
 
-type AdminTab = 'curriculum' | 'resources' | 'students' | 'payments';
+type AdminTab = 'coupons' | 'curriculum' | 'videos' | 'prompts' | 'students' | 'pricing';
 
-export function AdminDashboardView({
-  user,
-  adminClaimed,
-  onRequireAdminAuth,
-  onCourseMutated,
-}: AdminDashboardViewProps) {
-  const [tab, setTab] = useState<AdminTab>('curriculum');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
+  supabaseConfigured,
+  clerkConfigured,
+  paystackConfigured,
+  adminEmail,
+  onCourseChanged,
+}) => {
+  const [tab, setTab] = useState<AdminTab>('coupons');
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const [modules, setModules] = useState<Module[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
-  const [pricing, setPricing] = useState<CoursePricing | null>(null);
   const [students, setStudents] = useState<UserProfile[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [pricing, setPricing] = useState<CoursePricing>({
+    currency: 'NGN',
+    standardPriceNgn: 25000,
+    introductoryPriceNgn: 10000,
+    introductoryOfferLabel: 'Founding Student Coupon Eligible',
+    introductoryOfferActive: false,
+    paystackEnabled: true,
+  });
 
-  // Selected module for editing
-  const [selectedModuleId, setSelectedModuleId] = useState<string>('');
+  // Coupon form state
+  const [couponForm, setCouponForm] = useState({
+    id: '',
+    code: '',
+    description: '',
+    discountType: 'fixed_price' as Coupon['discountType'],
+    value: 10000,
+    maxUses: 1,
+    expiresAt: '',
+    active: true,
+  });
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Module form
-  const [editingModuleId, setEditingModuleId] = useState<string>('');
-  const [modNumber, setModNumber] = useState<number>(9);
-  const [modCode, setModCode] = useState('');
-  const [modTitle, setModTitle] = useState('');
-  const [modSubtitle, setModSubtitle] = useState('');
-  const [modDescription, setModDescription] = useState('');
-  const [modObjectivesText, setModObjectivesText] = useState('');
+  // Module & lesson editor state
+  const [selectedModuleId, setSelectedModuleId] = useState('');
+  const [modForm, setModForm] = useState({
+    id: '',
+    number: 9,
+    code: 'Module 9',
+    title: '',
+    subtitle: '',
+    description: '',
+    objectivesText: '',
+  });
+  const [lessonForm, setLessonForm] = useState({
+    id: '',
+    title: '',
+    description: '',
+    durationMinutes: 15,
+    isFree: false,
+    summary: '',
+    takeawaysText: '',
+    uploadedDiagrams: [] as { id: string; url: string; caption: string }[],
+  });
+  const [uploadCaption, setUploadCaption] = useState('');
+  const [uploadingImg, setUploadingImg] = useState(false);
 
-  // Lesson form
-  const [editingLessonId, setEditingLessonId] = useState<string>('');
-  const [lesTitle, setLesTitle] = useState('');
-  const [lesDescription, setLesDescription] = useState('');
-  const [lesDuration, setLesDuration] = useState(15);
-  const [lesIsFree, setLesIsFree] = useState(false);
-  const [lesStatus, setLesStatus] = useState<'published' | 'outline'>('published');
-  const [lesObjectivesText, setLesObjectivesText] = useState('');
-  const [lesSummary, setLesSummary] = useState('');
-  const [lesDiagramType, setLesDiagramType] = useState<DiagramType | ''>('');
-  const [lesTakeawaysText, setLesTakeawaysText] = useState('');
-  const [lesUploadedDiagrams, setLesUploadedDiagrams] = useState<UploadedDiagram[]>([]);
-  const [diagramCaption, setDiagramCaption] = useState('');
-  const [uploadingImage, setUploadingImage] = useState(false);
+  // Video form + live oEmbed verifier state
+  const [videoModuleId, setVideoModuleId] = useState('');
+  const [videoForm, setVideoForm] = useState({
+    youtubeUrl: '',
+    title: '',
+    creator: '',
+    whatYouWillLearn: '',
+  });
+  const [verifyingYoutube, setVerifyingYoutube] = useState(false);
+  const [youtubeVerified, setYoutubeVerified] = useState(false);
 
-  // Video form
-  const [vidModuleId, setVidModuleId] = useState('');
-  const [editingVidId, setEditingVidId] = useState('');
-  const [vidTitle, setVidTitle] = useState('');
-  const [vidCreator, setVidCreator] = useState('');
-  const [vidUrl, setVidUrl] = useState('');
-  const [vidLearn, setVidLearn] = useState('');
+  // Prompt library state
+  const [promptForm, setPromptForm] = useState({
+    title: '',
+    tool: 'Google AI Studio' as PromptTemplate['tool'],
+    useCase: '',
+    prompt: '',
+  });
 
-  // Prompt form
-  const [editingPromptId, setEditingPromptId] = useState('');
-  const [promptTitle, setPromptTitle] = useState('');
-  const [promptTool, setPromptTool] = useState<PromptTemplate['tool']>('ChatGPT');
-  const [promptUseCase, setPromptUseCase] = useState('');
-  const [promptBody, setPromptBody] = useState('');
+  // Manual student enrolment state
+  const [enrollForm, setEnrollForm] = useState({
+    name: '',
+    email: '',
+    tempPassword: '',
+    amountNgn: 10000,
+    note: 'First-student founding discount (₦10,000)',
+  });
 
-  // Manual student enrol form (supports first student ₦10,000 discount)
-  const [stuName, setStuName] = useState('');
-  const [stuEmail, setStuEmail] = useState('');
-  const [stuPassword, setStuPassword] = useState('');
-  const [stuAmount, setStuAmount] = useState(10000);
-  const [stuNote, setStuNote] = useState('First-student founding discount (₦10,000)');
-
-  // Pricing form
-  const [stdPrice, setStdPrice] = useState(25000);
-  const [introPrice, setIntroPrice] = useState(10000);
-  const [introLabel, setIntroLabel] = useState('');
-  const [introActive, setIntroActive] = useState(false);
+  const flashNotice = (msg: string) => {
+    setNotice(msg);
+    setError(null);
+    setTimeout(() => setNotice(null), 4000);
+  };
 
   const loadOverview = useCallback(async () => {
-    if (!user || user.role !== 'admin') return;
     setLoading(true);
-    setError(null);
     try {
       const data = await api.getAdminOverview();
       setModules(data.modules);
+      setCoupons(data.coupons);
       setPrompts(data.promptLibrary);
-      setPricing(data.pricing);
       setStudents(data.students);
       setPayments(data.payments);
-
-      setStdPrice(data.pricing.standardPriceNgn);
-      setIntroPrice(data.pricing.introductoryPriceNgn);
-      setIntroLabel(data.pricing.introductoryOfferLabel);
-      setIntroActive(data.pricing.introductoryOfferActive);
-
-      if (!selectedModuleId && data.modules[0]) {
-        setSelectedModuleId(data.modules[0].id);
-        setVidModuleId(data.modules[0].id);
+      setPricing(data.pricing);
+      if (data.modules.length > 0) {
+        setSelectedModuleId((prev) => prev || data.modules[0].id);
+        setVideoModuleId((prev) => prev || data.modules[0].id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load admin data.');
+      setError(err instanceof Error ? err.message : 'Unable to load Instructor Studio.');
     } finally {
       setLoading(false);
     }
-  }, [user, selectedModuleId]);
+  }, []);
 
   useEffect(() => {
-    loadOverview();
+    void loadOverview();
   }, [loadOverview]);
 
-  if (!user || user.role !== 'admin') {
-    return (
-      <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-5">
-        <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-[#1D4ED8]">
-          <ShieldCheck className="w-6 h-6" />
-        </div>
-        <h1 className="text-3xl font-display font-bold text-slate-900">Instructor Admin Studio</h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          {adminClaimed
-            ? 'Sign in with your instructor passcode to manage curriculum modules, lessons, YouTube resources, student progress, pricing, and verified payments.'
-            : 'No instructor account has been claimed yet. Claim first-run admin ownership to configure your curriculum and enrol your first student at ₦10,000.'}
-        </p>
-        <button
-          type="button"
-          onClick={onRequireAdminAuth}
-          className="px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer"
-        >
-          {adminClaimed ? 'Sign In as Instructor' : 'Claim Instructor Admin Access'}
-        </button>
-      </div>
-    );
-  }
-
-  const activeModule = modules.find((m) => m.id === selectedModuleId) || modules[0];
-  const totalLessonCount = modules.reduce((sum, m) => sum + m.lessons.length, 0);
-  const totalRevenueNgn = payments.reduce((sum, p) => sum + p.amountNgn, 0);
-
-  const showSuccess = (msg: string) => {
-    setNotice(msg);
-    setError(null);
-    setTimeout(() => setNotice(null), 3500);
-  };
-
-  const resetModuleForm = () => {
-    setEditingModuleId('');
-    setModNumber(modules.length);
-    setModCode(`Module ${modules.length}`);
-    setModTitle('');
-    setModSubtitle('');
-    setModDescription('');
-    setModObjectivesText('');
-  };
-
-  const loadModuleIntoForm = (m: Module) => {
-    setEditingModuleId(m.id);
-    setModNumber(m.number);
-    setModCode(m.code);
-    setModTitle(m.title);
-    setModSubtitle(m.subtitle);
-    setModDescription(m.description);
-    setModObjectivesText(m.learningObjectives.join('\n'));
-  };
-
-  const handleSaveModule = async (e: FormEvent) => {
+  // ---- COUPON HANDLERS ----
+  const handleSaveCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      const res = await api.saveModule({
-        id: editingModuleId || undefined,
-        number: Number(modNumber),
-        code: modCode,
-        title: modTitle,
-        subtitle: modSubtitle,
-        description: modDescription,
-        learningObjectives: modObjectivesText
+      await api.saveCoupon({
+        id: couponForm.id || undefined,
+        code: couponForm.code,
+        description: couponForm.description,
+        discountType: couponForm.discountType,
+        value: Number(couponForm.value),
+        maxUses: Number(couponForm.maxUses),
+        expiresAt: couponForm.expiresAt || undefined,
+        active: couponForm.active,
+      });
+      setCouponForm({
+        id: '',
+        code: '',
+        description: '',
+        discountType: 'fixed_price',
+        value: 10000,
+        maxUses: 1,
+        expiresAt: '',
+        active: true,
+      });
+      await loadOverview();
+      flashNotice('Coupon saved and active for checkout.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save coupon.');
+    }
+  };
+
+  const handleToggleCouponActive = async (cpn: Coupon) => {
+    try {
+      await api.saveCoupon({
+        id: cpn.id,
+        code: cpn.code,
+        description: cpn.description,
+        discountType: cpn.discountType,
+        value: cpn.value,
+        maxUses: cpn.maxUses,
+        expiresAt: cpn.expiresAt,
+        active: !cpn.active,
+      });
+      await loadOverview();
+      flashNotice(`Coupon ${cpn.code} ${!cpn.active ? 'activated' : 'paused'}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to toggle coupon.');
+    }
+  };
+
+  const handleDeleteCoupon = async (couponId: string) => {
+    try {
+      await api.deleteCoupon(couponId);
+      await loadOverview();
+      flashNotice('Coupon deleted.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete coupon.');
+    }
+  };
+
+  // ---- YOUTUBE OEMBED HANDLERS ----
+  const handleVerifyYoutube = async () => {
+    if (!videoForm.youtubeUrl.trim()) return;
+    setVerifyingYoutube(true);
+    setYoutubeVerified(false);
+    setError(null);
+    try {
+      const res = await api.lookupYoutubeOembed(videoForm.youtubeUrl.trim());
+      setVideoForm((prev) => ({
+        ...prev,
+        youtubeUrl: res.youtubeUrl,
+        title: res.title || prev.title,
+        creator: res.creator || prev.creator,
+      }));
+      setYoutubeVerified(true);
+      flashNotice(`Verified live on YouTube: "${res.title}" by ${res.creator}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not verify YouTube video.');
+    } finally {
+      setVerifyingYoutube(false);
+    }
+  };
+
+  const handleSaveVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!videoModuleId) return;
+    setError(null);
+    try {
+      await api.saveVideo(videoModuleId, videoForm);
+      setVideoForm({ youtubeUrl: '', title: '', creator: '', whatYouWillLearn: '' });
+      setYoutubeVerified(false);
+      await loadOverview();
+      await onCourseChanged();
+      flashNotice('Verified YouTube companion added to module.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save video.');
+    }
+  };
+
+  const handleDeleteVideo = async (moduleId: string, videoId: string) => {
+    try {
+      await api.deleteVideo(moduleId, videoId);
+      await loadOverview();
+      await onCourseChanged();
+      flashNotice('Video removed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete video.');
+    }
+  };
+
+  // ---- CURRICULUM HANDLERS ----
+  const handleSaveModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await api.saveModule({
+        id: modForm.id || undefined,
+        number: Number(modForm.number),
+        code: modForm.code,
+        title: modForm.title,
+        subtitle: modForm.subtitle,
+        description: modForm.description,
+        learningObjectives: modForm.objectivesText
           .split('\n')
           .map((s) => s.trim())
           .filter(Boolean),
       });
+      setModForm({
+        id: '',
+        number: modules.length + 1,
+        code: `Module ${modules.length + 1}`,
+        title: '',
+        subtitle: '',
+        description: '',
+        objectivesText: '',
+      });
       await loadOverview();
-      onCourseMutated();
-      setSelectedModuleId(res.module.id);
-      resetModuleForm();
-      showSuccess('Module saved.');
+      await onCourseChanged();
+      flashNotice('Module saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save module.');
+      setError(err instanceof Error ? err.message : 'Unable to save module.');
     }
   };
 
-  const resetLessonForm = () => {
-    setEditingLessonId('');
-    setLesTitle('');
-    setLesDescription('');
-    setLesDuration(15);
-    setLesIsFree(false);
-    setLesStatus('published');
-    setLesObjectivesText('');
-    setLesSummary('');
-    setLesDiagramType('');
-    setLesTakeawaysText('');
-    setLesUploadedDiagrams([]);
-  };
-
-  const loadLessonIntoForm = (l: Lesson) => {
-    setEditingLessonId(l.id);
-    setLesTitle(l.title);
-    setLesDescription(l.description);
-    setLesDuration(l.durationMinutes);
-    setLesIsFree(l.isFree);
-    setLesStatus(l.status);
-    setLesObjectivesText(l.learningObjectives.join('\n'));
-    setLesSummary(l.content.summary);
-    setLesDiagramType(l.content.diagramType || '');
-    setLesTakeawaysText((l.content.takeaways || []).join('\n'));
-    setLesUploadedDiagrams(l.content.uploadedDiagrams || []);
-  };
-
-  const handleUploadDiagramFile = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingImage(true);
+    setUploadingImg(true);
     setError(null);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onload = () => resolve(String(reader.result));
         reader.onerror = () => reject(new Error('Could not read file.'));
         reader.readAsDataURL(file);
       });
-      const res = await api.uploadDiagramImage(dataUrl, diagramCaption || file.name);
-      setLesUploadedDiagrams((prev) => [...prev, res.diagram]);
-      setDiagramCaption('');
-      showSuccess('Diagram image uploaded safely to server.');
+      const res = await api.uploadDiagramImage(dataUrl, uploadCaption || file.name);
+      setLessonForm((prev) => ({
+        ...prev,
+        uploadedDiagrams: [...prev.uploadedDiagrams, res.diagram],
+      }));
+      setUploadCaption('');
+      flashNotice('Diagram uploaded and attached to lesson draft.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Image upload failed.');
     } finally {
-      setUploadingImage(false);
-      e.target.value = '';
+      setUploadingImg(false);
     }
   };
 
-  const handleSaveLesson = async (e: FormEvent) => {
+  const handleSaveLesson = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeModule) return;
+    if (!selectedModuleId) return;
     setError(null);
-    const existingLesson = activeModule.lessons.find((l) => l.id === editingLessonId);
     try {
-      await api.saveLesson(activeModule.id, {
-        id: editingLessonId || undefined,
-        title: lesTitle,
-        description: lesDescription,
-        durationMinutes: Number(lesDuration) || 12,
-        isFree: lesIsFree,
-        status: lesStatus,
-        learningObjectives: lesObjectivesText
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
+      await api.saveLesson(selectedModuleId, {
+        id: lessonForm.id || undefined,
+        title: lessonForm.title,
+        description: lessonForm.description,
+        durationMinutes: Number(lessonForm.durationMinutes),
+        isFree: lessonForm.isFree,
+        status: 'published',
         content: {
-          ...(existingLesson?.content || { keyConcepts: [] }),
-          summary: lesSummary || lesDescription,
-          diagramType: lesDiagramType || undefined,
-          uploadedDiagrams: lesUploadedDiagrams,
-          takeaways: lesTakeawaysText
+          summary: lessonForm.summary || lessonForm.description,
+          keyConcepts: [],
+          uploadedDiagrams: lessonForm.uploadedDiagrams,
+          takeaways: lessonForm.takeawaysText
             .split('\n')
             .map((s) => s.trim())
             .filter(Boolean),
         },
       });
-      await loadOverview();
-      onCourseMutated();
-      resetLessonForm();
-      showSuccess('Lesson saved and synced to live curriculum.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save lesson.');
-    }
-  };
-
-  const handleToggleLessonFree = async (modId: string, lesson: Lesson) => {
-    try {
-      await api.saveLesson(modId, {
-        id: lesson.id,
-        title: lesson.title,
-        description: lesson.description,
-        isFree: !lesson.isFree,
+      setLessonForm({
+        id: '',
+        title: '',
+        description: '',
+        durationMinutes: 15,
+        isFree: false,
+        summary: '',
+        takeawaysText: '',
+        uploadedDiagrams: [],
       });
       await loadOverview();
-      onCourseMutated();
-      showSuccess(`Lesson marked as ${!lesson.isFree ? 'Free Preview' : 'Premium Locked'}.`);
+      await onCourseChanged();
+      flashNotice('Lesson published to module.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update access tier.');
+      setError(err instanceof Error ? err.message : 'Unable to save lesson.');
     }
   };
 
-  const handleDeleteLesson = async (modId: string, lessonId: string) => {
+  const handleEditLesson = (l: Lesson) => {
+    setSelectedModuleId(l.moduleId);
+    setLessonForm({
+      id: l.id,
+      title: l.title,
+      description: l.description,
+      durationMinutes: l.durationMinutes,
+      isFree: l.isFree,
+      summary: l.content.summary || '',
+      takeawaysText: (l.content.takeaways || []).join('\n'),
+      uploadedDiagrams: l.content.uploadedDiagrams || [],
+    });
+  };
+
+  const handleDeleteLesson = async (moduleId: string, lessonId: string) => {
     try {
-      await api.deleteLesson(modId, lessonId);
+      await api.deleteLesson(moduleId, lessonId);
       await loadOverview();
-      onCourseMutated();
-      showSuccess('Lesson deleted.');
+      await onCourseChanged();
+      flashNotice('Lesson deleted.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete lesson.');
+      setError(err instanceof Error ? err.message : 'Unable to delete lesson.');
     }
   };
 
-  const handleSaveVideo = async (e: FormEvent) => {
+  // ---- PROMPT & STUDENT & PRICING HANDLERS ----
+  const handleSavePrompt = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetMod = vidModuleId || activeModule?.id;
-    if (!targetMod) return;
-    setError(null);
     try {
-      await api.saveVideo(targetMod, {
-        id: editingVidId || undefined,
-        title: vidTitle,
-        creator: vidCreator,
-        youtubeUrl: vidUrl,
-        whatYouWillLearn: vidLearn,
-      });
+      await api.savePrompt(promptForm);
+      setPromptForm({ title: '', tool: 'Google AI Studio', useCase: '', prompt: '' });
       await loadOverview();
-      onCourseMutated();
-      setEditingVidId('');
-      setVidTitle('');
-      setVidCreator('');
-      setVidUrl('');
-      setVidLearn('');
-      showSuccess('Verified YouTube resource saved.');
+      await onCourseChanged();
+      flashNotice('Prompt template added.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save YouTube resource.');
+      setError(err instanceof Error ? err.message : 'Unable to save prompt.');
     }
   };
 
-  const handleSavePrompt = async (e: FormEvent) => {
+  const handleManualEnroll = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    try {
-      await api.savePrompt({
-        id: editingPromptId || undefined,
-        title: promptTitle,
-        tool: promptTool,
-        useCase: promptUseCase,
-        prompt: promptBody,
-      });
-      await loadOverview();
-      onCourseMutated();
-      setEditingPromptId('');
-      setPromptTitle('');
-      setPromptUseCase('');
-      setPromptBody('');
-      showSuccess('Prompt template saved.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save prompt template.');
-    }
-  };
-
-  const handleManualEnroll = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
     try {
       await api.manualEnrollStudent({
-        name: stuName,
-        email: stuEmail,
-        tempPassword: stuPassword,
+        ...enrollForm,
         grantPremium: true,
-        amountNgn: Number(stuAmount),
-        note: stuNote,
+        amountNgn: Number(enrollForm.amountNgn),
+      });
+      setEnrollForm({
+        name: '',
+        email: '',
+        tempPassword: '',
+        amountNgn: 10000,
+        note: 'First-student founding discount (₦10,000)',
       });
       await loadOverview();
-      setStuName('');
-      setStuEmail('');
-      setStuPassword('');
-      showSuccess('Student account enrolled with premium access granted.');
+      flashNotice('Student enrolled with full masterclass access.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Manual enrolment failed.');
+      setError(err instanceof Error ? err.message : 'Unable to enrol student.');
     }
   };
 
-  const handleToggleStudentAccess = async (student: UserProfile, grant: boolean, amountNgn?: number) => {
-    setError(null);
+  const handleToggleStudentAccess = async (student: UserProfile) => {
     try {
       await api.updateStudentAccess(student.id, {
-        grant,
-        amountNgn,
-        note: grant
-          ? amountNgn === 10000
-            ? 'First-student founding discount (₦10,000)'
-            : `Manual access granted (${formatNaira(amountNgn ?? 25000)})`
-          : 'Premium access revoked by instructor',
+        grant: !student.hasPremiumAccess,
+        amountNgn: 10000,
+        note: !student.hasPremiumAccess ? 'Manual grant by Isaac Ameh' : 'Access revoked by Isaac Ameh',
       });
       await loadOverview();
-      showSuccess(grant ? `Granted premium access to ${student.name}.` : `Revoked access for ${student.name}.`);
+      flashNotice(`Updated access for ${student.name}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update student access.');
+      setError(err instanceof Error ? err.message : 'Unable to update student access.');
     }
   };
 
-  const handleSavePricing = async (e: FormEvent) => {
+  const handleSavePricing = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     try {
-      await api.updatePricing({
-        standardPriceNgn: Number(stdPrice),
-        introductoryPriceNgn: Number(introPrice),
-        introductoryOfferLabel: introLabel,
-        introductoryOfferActive: introActive,
-      });
+      await api.updatePricing(pricing);
       await loadOverview();
-      onCourseMutated();
-      showSuccess('Course pricing configuration updated.');
+      await onCourseChanged();
+      flashNotice('Masterclass pricing updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update pricing.');
+      setError(err instanceof Error ? err.message : 'Unable to save pricing.');
     }
   };
+
+  const activeModule = modules.find((m) => m.id === selectedModuleId) || modules[0];
+
+  const inputClass =
+    'w-full rounded-xl border border-white/15 bg-[#07090D] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]';
 
   return (
-    <div className="max-w-[1280px] mx-auto px-6 py-10 space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-[#1D4ED8]">Instructor Administration</p>
-          <h1 className="text-3xl font-display font-bold text-slate-900 mt-1">Course Management Studio</h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Gradually expand lessons, manage YouTube resources and prompts, grant discounted access, and review verified payments.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto">
-          {[
-            { id: 'curriculum', label: 'Modules & Lessons', icon: BookOpen },
-            { id: 'resources', label: 'YouTube & Prompts', icon: Video },
-            { id: 'students', label: 'Students & Access', icon: Users },
-            { id: 'payments', label: 'Pricing & Payments', icon: CreditCard },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as AdminTab)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                tab === item.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <item.icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Curriculum</p>
-          <p className="text-2xl font-display font-bold text-slate-900 tabular-nums mt-1">
-            {modules.length} Modules · {totalLessonCount} Lessons
-          </p>
-        </div>
-        <div className="p-5 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Registered Students</p>
-          <p className="text-2xl font-display font-bold text-slate-900 tabular-nums mt-1">
-            {students.filter((s) => s.role === 'student').length}
-          </p>
-        </div>
-        <div className="p-5 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Premium Students</p>
-          <p className="text-2xl font-display font-bold text-[#047857] tabular-nums mt-1">
-            {students.filter((s) => s.role === 'student' && s.hasPremiumAccess).length}
-          </p>
-        </div>
-        <div className="p-5 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Recorded Revenue</p>
-          <p className="text-2xl font-display font-bold text-slate-900 tabular-nums mt-1">
-            {formatNaira(totalRevenueNgn)}
-          </p>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-4 rounded-lg border border-[#BE123C]/25 bg-[#FFF1F2] text-xs text-[#BE123C]">{error}</div>
-      )}
-      {notice && (
-        <div className="p-4 rounded-lg border border-[#047857]/25 bg-[#ECFDF5] text-xs text-[#047857] flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{notice}</span>
-        </div>
-      )}
-      {loading && <p className="text-xs text-slate-500">Refreshing studio data...</p>}
-
-      {/* TAB 1: MODULES & LESSONS */}
-      {tab === 'curriculum' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: Module list & Module editor */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Modules</h2>
-                <button
-                  type="button"
-                  onClick={resetModuleForm}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#1D4ED8] cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> New Module
-                </button>
-              </div>
-              <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto">
-                {modules.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`px-5 py-3 flex items-center justify-between gap-2 ${
-                      activeModule?.id === m.id ? 'bg-[#EFF6FF]/70' : 'bg-white'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedModuleId(m.id);
-                        resetLessonForm();
-                      }}
-                      className="text-left flex-1 min-w-0 cursor-pointer"
-                    >
-                      <p className="text-xs font-semibold text-[#1D4ED8]">{m.code}</p>
-                      <p className="text-sm font-medium text-slate-900 truncate">{m.title}</p>
-                      <p className="text-xs text-slate-500 tabular-nums">{m.lessons.length} lessons</p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => loadModuleIntoForm(m)}
-                      className="px-2.5 py-1 text-xs text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveModule} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3.5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                {editingModuleId ? 'Edit Module' : 'Create New Module'}
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">Order #</label>
-                  <input
-                    type="number"
-                    value={modNumber}
-                    onChange={(e) => setModNumber(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">Module Code</label>
-                  <input
-                    type="text"
-                    required
-                    value={modCode}
-                    onChange={(e) => setModCode(e.target.value)}
-                    placeholder="Module 9"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Module Title</label>
-                <input
-                  type="text"
-                  required
-                  value={modTitle}
-                  onChange={(e) => setModTitle(e.target.value)}
-                  placeholder="e.g. Client Freelancing & Pricing"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Subtitle</label>
-                <input
-                  type="text"
-                  value={modSubtitle}
-                  onChange={(e) => setModSubtitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={modDescription}
-                  onChange={(e) => setModDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Learning Objectives (one per line)</label>
-                <textarea
-                  rows={3}
-                  value={modObjectivesText}
-                  onChange={(e) => setModObjectivesText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                {editingModuleId ? 'Update Module' : 'Create Module'}
-              </button>
-            </form>
+    <div className="bg-[#07090D] min-h-[calc(100vh-4rem)] text-slate-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+        <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
+              Instructor Studio · Locked to {adminEmail}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white mt-1.5 tracking-tight">
+              Isaac Ameh Masterclass Control Center
+            </h1>
           </div>
 
-          {/* Right: Lessons in selected module + Lesson editor */}
-          <div className="lg:col-span-7 space-y-6">
-            {activeModule && (
-              <>
-                <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-slate-900">
-                      Lessons in {activeModule.code}: {activeModule.title}
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { key: 'coupons', label: 'Coupons', icon: Tag },
+                { key: 'curriculum', label: 'Modules & Lessons', icon: BookOpen },
+                { key: 'videos', label: 'YouTube Verifier', icon: Video },
+                { key: 'prompts', label: 'Prompt Library', icon: Sparkles },
+                { key: 'students', label: 'Students', icon: Users },
+                { key: 'pricing', label: 'Pricing & Stack', icon: CreditCard },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setTab(item.key)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                    tab === item.key
+                      ? 'bg-[#D9AE5F] text-[#07090D]'
+                      : 'border border-white/10 bg-[#0D1119] text-slate-300 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        {notice && (
+          <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200">
+            {notice}
+          </div>
+        )}
+        {error && (
+          <div className="rounded-xl border border-rose-400/35 bg-rose-950/35 px-4 py-3 text-sm text-rose-200">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-12 text-center font-mono text-sm text-slate-400">
+            Loading instructor data...
+          </div>
+        ) : (
+          <>
+            {/* TAB 1: COUPONS ENGINE */}
+            {tab === 'coupons' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <form
+                  onSubmit={handleSaveCoupon}
+                  className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4 h-fit"
+                >
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F]">
+                      Server-Enforced Discount Engine
+                    </p>
+                    <h2 className="font-display text-xl font-semibold text-white mt-1">
+                      {couponForm.id ? 'Edit Coupon Code' : 'Create Custom Coupon'}
                     </h2>
-                    <button
-                      type="button"
-                      onClick={resetLessonForm}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#1D4ED8] cursor-pointer whitespace-nowrap"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add Lesson
-                    </button>
-                  </div>
-                  <div className="divide-y divide-slate-100">
-                    {activeModule.lessons.length === 0 ? (
-                      <p className="p-5 text-xs text-slate-500">No lessons in this module yet. Add one below.</p>
-                    ) : (
-                      activeModule.lessons.map((l) => (
-                        <div key={l.id} className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-slate-900">{l.title}</p>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              {l.durationMinutes} min · {l.status === 'outline' ? 'Outline' : 'Published'} ·{' '}
-                              <span className={l.isFree ? 'text-[#047857] font-medium' : 'text-slate-600'}>
-                                {l.isFree ? 'Free Preview' : 'Premium Locked'}
-                              </span>
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleLessonFree(activeModule.id, l)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-                            >
-                              {l.isFree ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                              <span>{l.isFree ? 'Set Premium' : 'Set Free'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => loadLessonIntoForm(l)}
-                              className="px-2.5 py-1 text-xs border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteLesson(activeModule.id, l.id)}
-                              aria-label="Delete lesson"
-                              className="p-1.5 text-slate-400 hover:text-[#BE123C] cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                <form onSubmit={handleSaveLesson} className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    {editingLessonId ? 'Edit Lesson Content & Assets' : `Add Lesson to ${activeModule.code}`}
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs text-slate-600 mb-1">Lesson Title</label>
-                      <input
-                        type="text"
-                        required
-                        value={lesTitle}
-                        onChange={(e) => setLesTitle(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-slate-600 mb-1">Duration (mins)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={180}
-                        value={lesDuration}
-                        onChange={(e) => setLesDuration(Number(e.target.value))}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                      />
-                    </div>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Example: set &ldquo;Fixed Final Price&rdquo; to ₦10,000 with max 1 use for your first student.
+                    </p>
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-600 mb-1">Short Description (Shown on Locked Preview)</label>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Coupon Code</label>
                     <input
                       type="text"
                       required
-                      value={lesDescription}
-                      onChange={(e) => setLesDescription(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs text-slate-600 mb-1">Access Tier</label>
-                      <select
-                        value={lesIsFree ? 'free' : 'premium'}
-                        onChange={(e) => setLesIsFree(e.target.value === 'free')}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white"
-                      >
-                        <option value="free">Free Preview</option>
-                        <option value="premium">Premium (Server-Locked)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-slate-600 mb-1">Completion Status</label>
-                      <select
-                        value={lesStatus}
-                        onChange={(e) => setLesStatus(e.target.value as 'published' | 'outline')}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white"
-                      >
-                        <option value="published">Published Lesson</option>
-                        <option value="outline">Curriculum Outline</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-slate-600 mb-1">Interactive Diagram</label>
-                      <select
-                        value={lesDiagramType}
-                        onChange={(e) => setLesDiagramType(e.target.value as DiagramType | '')}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white"
-                      >
-                        <option value="">None</option>
-                        <option value="browser-server">Browser &amp; Server Cycle</option>
-                        <option value="frontend-backend">Frontend vs. Backend</option>
-                        <option value="api-lifecycle">API Request &amp; Response</option>
-                        <option value="database-relations">Database Tables &amp; Relations</option>
-                        <option value="auth-flow">Authentication &amp; Authorisation</option>
-                        <option value="dev-lifecycle">Website Development Lifecycle</option>
-                        <option value="ai-workflow">AI-Assisted Workflow</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-slate-600 mb-1">Learning Objectives (one per line)</label>
-                    <textarea
-                      rows={3}
-                      value={lesObjectivesText}
-                      onChange={(e) => setLesObjectivesText(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
+                      value={couponForm.code}
+                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                      placeholder="e.g. FIRSTSTUDENT10K"
+                      className={`${inputClass} font-mono uppercase`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-600 mb-1">Core Lesson Explanation / Summary</label>
-                    <textarea
-                      rows={3}
-                      value={lesSummary}
-                      onChange={(e) => setLesSummary(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Description</label>
+                    <input
+                      type="text"
+                      value={couponForm.description}
+                      onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })}
+                      placeholder="Drops ₦25,000 fee to ₦10,000"
+                      className={inputClass}
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs text-slate-600 mb-1">Key Takeaways (one per line)</label>
-                    <textarea
-                      rows={2}
-                      value={lesTakeawaysText}
-                      onChange={(e) => setLesTakeawaysText(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                    />
-                  </div>
-
-                  {/* Upload Image / Diagram to Lesson */}
-                  <div className="p-4 rounded-lg bg-[#F8FAFC] border border-slate-200 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                      <ImagePlus className="w-4 h-4 text-[#1D4ED8]" />
-                      <span>Upload Custom Diagram or Screenshot (PNG / JPEG / WebP)</span>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Discount Type</label>
+                      <select
+                        value={couponForm.discountType}
+                        onChange={(e) =>
+                          setCouponForm({
+                            ...couponForm,
+                            discountType: e.target.value as Coupon['discountType'],
+                          })
+                        }
+                        className={inputClass}
+                      >
+                        <option value="fixed_price">Fixed Final Price (₦)</option>
+                        <option value="fixed_off">Amount Off (₦)</option>
+                        <option value="percent_off">Percent Off (%)</option>
+                      </select>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <input
-                        type="text"
-                        value={diagramCaption}
-                        onChange={(e) => setDiagramCaption(e.target.value)}
-                        placeholder="Optional diagram caption"
-                        className="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white"
-                      />
-                      <label className="px-3.5 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer">
-                        <span>{uploadingImage ? 'Uploading...' : 'Choose Image'}</span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={handleUploadDiagramFile}
-                          className="hidden"
-                        />
+                    <div>
+                      <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                        {couponForm.discountType === 'percent_off' ? 'Percent (%)' : 'Amount (₦)'}
                       </label>
+                      <input
+                        type="number"
+                        min={0}
+                        required
+                        value={couponForm.value}
+                        onChange={(e) => setCouponForm({ ...couponForm, value: Number(e.target.value) })}
+                        className={`${inputClass} font-mono tabular-nums`}
+                      />
                     </div>
-                    {lesUploadedDiagrams.length > 0 && (
-                      <ul className="space-y-1.5 text-xs">
-                        {lesUploadedDiagrams.map((d) => (
-                          <li key={d.id} className="flex items-center justify-between bg-white px-3 py-1.5 rounded border border-slate-200">
-                            <span className="truncate">{d.caption}</span>
-                            <button
-                              type="button"
-                              onClick={() => setLesUploadedDiagrams((prev) => prev.filter((x) => x.id !== d.id))}
-                              className="text-[#BE123C] text-[11px] ml-2 cursor-pointer"
-                            >
-                              Remove
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                        Usage Limit (0 = Unlimited)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={couponForm.maxUses}
+                        onChange={(e) => setCouponForm({ ...couponForm, maxUses: Number(e.target.value) })}
+                        className={`${inputClass} font-mono tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                        Expiry Date (Optional)
+                      </label>
+                      <input
+                        type="date"
+                        value={couponForm.expiresAt}
+                        onChange={(e) => setCouponForm({ ...couponForm, expiresAt: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
                   >
-                    {editingLessonId ? 'Save Lesson Changes' : 'Create Lesson'}
+                    <Plus className="w-4 h-4" />
+                    {couponForm.id ? 'Update Coupon' : 'Create Coupon Code'}
                   </button>
                 </form>
-              </>
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* TAB 2: YOUTUBE RESOURCES & PROMPT TEMPLATES */}
-      {tab === 'resources' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-          {/* YouTube Video Manager */}
-          <div className="space-y-6">
-            <form onSubmit={handleSaveVideo} className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-              <h2 className="text-base font-semibold text-slate-900">
-                {editingVidId ? 'Edit Recommended YouTube Video' : 'Add Verified YouTube Resource'}
-              </h2>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Assign to Module</label>
-                <select
-                  value={vidModuleId}
-                  onChange={(e) => setVidModuleId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white"
-                >
-                  {modules.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.code}: {m.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Video Title</label>
-                <input
-                  type="text"
-                  required
-                  value={vidTitle}
-                  onChange={(e) => setVidTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">Creator / Channel</label>
-                  <input
-                    type="text"
-                    required
-                    value={vidCreator}
-                    onChange={(e) => setVidCreator(e.target.value)}
-                    placeholder="e.g. freeCodeCamp.org"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">Verified YouTube URL</label>
-                  <input
-                    type="url"
-                    required
-                    value={vidUrl}
-                    onChange={(e) => setVidUrl(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">What the Student Will Learn</label>
-                <textarea
-                  rows={2}
-                  required
-                  value={vidLearn}
-                  onChange={(e) => setVidLearn(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer"
-              >
-                {editingVidId ? 'Update Video Resource' : 'Add YouTube Video'}
-              </button>
-            </form>
-
-            <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
-              {modules.flatMap((m) =>
-                m.videos.map((v) => (
-                  <div key={v.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-[#1D4ED8]">{m.code} · {v.creator}</p>
-                      <p className="text-sm font-medium text-slate-900">{v.title}</p>
-                      <p className="text-xs text-slate-500 mt-0.5 truncate">{v.youtubeUrl}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setVidModuleId(m.id);
-                          setEditingVidId(v.id);
-                          setVidTitle(v.title);
-                          setVidCreator(v.creator);
-                          setVidUrl(v.youtubeUrl);
-                          setVidLearn(v.whatYouWillLearn);
-                        }}
-                        className="px-2.5 py-1 text-xs border border-slate-200 rounded-md cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await api.deleteVideo(m.id, v.id);
-                          await loadOverview();
-                          onCourseMutated();
-                          showSuccess('Video removed.');
-                        }}
-                        className="p-1.5 text-slate-400 hover:text-[#BE123C] cursor-pointer"
-                        aria-label="Delete video"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-xl font-semibold text-white">Active &amp; Scheduled Coupons</h2>
+                    <span className="font-mono text-xs tabular-nums text-slate-400">{coupons.length} total</span>
                   </div>
-                )),
-              )}
-            </div>
-          </div>
 
-          {/* Prompt Template Library Manager */}
-          <div className="space-y-6">
-            <form onSubmit={handleSavePrompt} className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-              <h2 className="text-base font-semibold text-slate-900">
-                {editingPromptId ? 'Edit Prompt Template' : 'Add Copyable Prompt Template'}
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">Prompt Title</label>
+                  {coupons.map((cpn) => {
+                    const ruleLabel =
+                      cpn.discountType === 'fixed_price'
+                        ? `Final price ₦${cpn.value.toLocaleString('en-NG')}`
+                        : cpn.discountType === 'fixed_off'
+                          ? `₦${cpn.value.toLocaleString('en-NG')} off`
+                          : `${cpn.value}% off`;
+
+                    return (
+                      <div
+                        key={cpn.id}
+                        className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-3">
+                            <span className="font-mono text-base font-semibold text-[#E8C276]">{cpn.code}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(cpn.code);
+                                setCopiedCode(cpn.code);
+                                setTimeout(() => setCopiedCode(null), 1500);
+                              }}
+                              className="text-slate-400 hover:text-white cursor-pointer"
+                              aria-label={`Copy ${cpn.code}`}
+                            >
+                              {copiedCode === cpn.code ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <span
+                              className={`font-mono text-[11px] ${cpn.active ? 'text-emerald-400' : 'text-slate-500'}`}
+                            >
+                              · {cpn.active ? 'Active' : 'Paused'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300">{cpn.description || ruleLabel}</p>
+                          <p className="font-mono text-[11px] tabular-nums text-slate-400">
+                            {ruleLabel} · Uses: {cpn.usedCount}/{cpn.maxUses === 0 ? '∞' : cpn.maxUses}
+                            {cpn.expiresAt ? ` · Expires ${cpn.expiresAt}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCouponActive(cpn)}
+                            className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/[0.04] text-xs text-slate-200 hover:border-[#D9AE5F] cursor-pointer"
+                          >
+                            {cpn.active ? 'Pause' : 'Activate'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCoupon(cpn.id)}
+                            aria-label="Delete coupon"
+                            className="p-2 rounded-lg border border-rose-400/25 text-rose-300 hover:bg-rose-950/40 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: LIVE YOUTUBE OEMBED VERIFIER */}
+            {tab === 'videos' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <form
+                  onSubmit={handleSaveVideo}
+                  className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4 h-fit"
+                >
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F]">
+                      Zero Broken Links · Live oEmbed Check
+                    </p>
+                    <h2 className="font-display text-xl font-semibold text-white mt-1">
+                      Verify &amp; Attach YouTube Companion
+                    </h2>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Target Module</label>
+                    <select
+                      value={videoModuleId}
+                      onChange={(e) => setVideoModuleId(e.target.value)}
+                      className={inputClass}
+                    >
+                      {modules.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.code}: {m.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">YouTube URL</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        required
+                        value={videoForm.youtubeUrl}
+                        onChange={(e) => {
+                          setVideoForm({ ...videoForm, youtubeUrl: e.target.value });
+                          setYoutubeVerified(false);
+                        }}
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        className={inputClass}
+                      />
+                      <button
+                        type="button"
+                        disabled={verifyingYoutube || !videoForm.youtubeUrl.trim()}
+                        onClick={handleVerifyYoutube}
+                        className="px-3.5 py-2 rounded-xl border border-[#D9AE5F]/50 bg-[#D9AE5F]/15 text-[#E8C276] text-xs font-semibold shrink-0 cursor-pointer hover:bg-[#D9AE5F]/25 disabled:opacity-50"
+                      >
+                        {verifyingYoutube ? 'Checking...' : 'Verify & Auto-Fill'}
+                      </button>
+                    </div>
+                    {youtubeVerified && (
+                      <p className="text-xs text-emerald-400 mt-1.5 inline-flex items-center gap-1">
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        Confirmed live &amp; embeddable on YouTube
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Video Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={videoForm.title}
+                      onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">Channel / Creator</label>
+                    <input
+                      type="text"
+                      required
+                      value={videoForm.creator}
+                      onChange={(e) => setVideoForm({ ...videoForm, creator: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                      What Students Will Learn
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={videoForm.whatYouWillLearn}
+                      onChange={(e) => setVideoForm({ ...videoForm, whatYouWillLearn: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
+                  >
+                    Save Verified Video to Module
+                  </button>
+                </form>
+
+                <div className="lg:col-span-7 space-y-4">
+                  <h2 className="font-display text-xl font-semibold text-white">Verified Videos Across Modules</h2>
+                  {modules.map((mod) => (
+                    <div key={mod.id} className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 space-y-3">
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#E8C276]">
+                        {mod.code} · {mod.title} ({mod.videos.length})
+                      </p>
+                      {mod.videos.length === 0 ? (
+                        <p className="text-xs text-slate-500">No videos attached yet.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {mod.videos.map((v) => (
+                            <div
+                              key={v.id}
+                              className="rounded-xl border border-white/10 bg-[#080B10] px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-white truncate">{v.title}</p>
+                                <p className="font-mono text-[11px] text-slate-400">
+                                  {v.creator} · {v.videoId}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVideo(mod.id, v.id)}
+                                className="p-2 rounded-lg text-rose-300 hover:bg-rose-950/40 cursor-pointer shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: CURRICULUM (MODULES, LESSONS, DIAGRAM UPLOADS) */}
+            {tab === 'curriculum' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-5 space-y-6">
+                  <form onSubmit={handleSaveLesson} className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4">
+                    <h2 className="font-display text-xl font-semibold text-white">
+                      {lessonForm.id ? 'Edit Lesson' : 'Add Lesson to Module'}
+                    </h2>
+
+                    <select
+                      value={selectedModuleId}
+                      onChange={(e) => setSelectedModuleId(e.target.value)}
+                      className={inputClass}
+                    >
+                      {modules.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.code}: {m.title}
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="text"
+                      required
+                      placeholder="Lesson title"
+                      value={lessonForm.title}
+                      onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}
+                      className={inputClass}
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Short plain-English description"
+                      value={lessonForm.description}
+                      onChange={(e) => setLessonForm({ ...lessonForm, description: e.target.value })}
+                      className={inputClass}
+                    />
+                    <textarea
+                      rows={3}
+                      placeholder="Detailed lesson summary..."
+                      value={lessonForm.summary}
+                      onChange={(e) => setLessonForm({ ...lessonForm, summary: e.target.value })}
+                      className={inputClass}
+                    />
+                    <textarea
+                      rows={2}
+                      placeholder="Key takeaways (one per line)"
+                      value={lessonForm.takeawaysText}
+                      onChange={(e) => setLessonForm({ ...lessonForm, takeawaysText: e.target.value })}
+                      className={inputClass}
+                    />
+
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={lessonForm.isFree}
+                          onChange={(e) => setLessonForm({ ...lessonForm, isFree: e.target.checked })}
+                        />
+                        Free after sign-in
+                      </label>
+                      <input
+                        type="number"
+                        min={3}
+                        max={120}
+                        value={lessonForm.durationMinutes}
+                        onChange={(e) => setLessonForm({ ...lessonForm, durationMinutes: Number(e.target.value) })}
+                        className="w-24 rounded-lg border border-white/15 bg-[#07090D] px-2.5 py-1.5 font-mono text-xs text-white"
+                      />
+                    </div>
+
+                    {/* Secure Image Upload */}
+                    <div className="rounded-xl border border-white/10 bg-[#080B10] p-3.5 space-y-2">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-[#D9AE5F] flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5" />
+                        Attach Visual Diagram (PNG/JPG/WebP)
+                      </p>
+                      <input
+                        type="text"
+                        placeholder="Diagram caption"
+                        value={uploadCaption}
+                        onChange={(e) => setUploadCaption(e.target.value)}
+                        className="w-full rounded-lg border border-white/10 bg-[#0D1119] px-3 py-1.5 text-xs text-white"
+                      />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={uploadingImg}
+                        onChange={handleUploadImage}
+                        className="text-xs text-slate-400"
+                      />
+                      {lessonForm.uploadedDiagrams.length > 0 && (
+                        <p className="text-[11px] text-emerald-400">
+                          {lessonForm.uploadedDiagrams.length} diagram(s) attached
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
+                    >
+                      {lessonForm.id ? 'Save Lesson Changes' : 'Publish Lesson'}
+                    </button>
+                  </form>
+
+                  <form onSubmit={handleSaveModule} className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-3">
+                    <h3 className="font-display text-lg font-semibold text-white flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-[#D9AE5F]" />
+                      Add New Module
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Code (e.g. Module 9)"
+                        value={modForm.code}
+                        onChange={(e) => setModForm({ ...modForm, code: e.target.value })}
+                        className={inputClass}
+                      />
+                      <input
+                        type="number"
+                        value={modForm.number}
+                        onChange={(e) => setModForm({ ...modForm, number: Number(e.target.value) })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Module title"
+                      value={modForm.title}
+                      onChange={(e) => setModForm({ ...modForm, title: e.target.value })}
+                      className={inputClass}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Subtitle"
+                      value={modForm.subtitle}
+                      onChange={(e) => setModForm({ ...modForm, subtitle: e.target.value })}
+                      className={inputClass}
+                    />
+                    <button
+                      type="submit"
+                      className="w-full rounded-xl border border-[#D9AE5F]/50 bg-[#D9AE5F]/10 hover:bg-[#D9AE5F]/20 text-[#E8C276] font-semibold text-xs py-2.5 cursor-pointer"
+                    >
+                      Create Module
+                    </button>
+                  </form>
+                </div>
+
+                <div className="lg:col-span-7 space-y-4">
+                  <h2 className="font-display text-xl font-semibold text-white">
+                    {activeModule ? `${activeModule.code}: ${activeModule.title}` : 'Select a Module'}
+                  </h2>
+                  {activeModule?.lessons.map((l) => (
+                    <div
+                      key={l.id}
+                      className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex items-start justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <p className="font-mono text-[11px] text-[#E8C276]">
+                          {l.isFree ? 'Free After Sign-In' : 'Premium'} · {l.durationMinutes} min
+                        </p>
+                        <h3 className="font-display text-base font-semibold text-white">{l.title}</h3>
+                        <p className="text-xs text-slate-400">{l.description}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditLesson(l)}
+                          className="px-3 py-1.5 rounded-lg border border-white/15 text-xs text-slate-200 hover:border-[#D9AE5F] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLesson(activeModule.id, l.id)}
+                          className="p-2 rounded-lg text-rose-300 hover:bg-rose-950/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: PROMPT LIBRARY */}
+            {tab === 'prompts' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <form
+                  onSubmit={handleSavePrompt}
+                  className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4 h-fit"
+                >
+                  <h2 className="font-display text-xl font-semibold text-white">Add Prompt Template</h2>
                   <input
                     type="text"
                     required
-                    value={promptTitle}
-                    onChange={(e) => setPromptTitle(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
+                    placeholder="Template title"
+                    value={promptForm.title}
+                    onChange={(e) => setPromptForm({ ...promptForm, title: e.target.value })}
+                    className={inputClass}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">AI Tool</label>
                   <select
-                    value={promptTool}
-                    onChange={(e) => setPromptTool(e.target.value as PromptTemplate['tool'])}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white"
+                    value={promptForm.tool}
+                    onChange={(e) => setPromptForm({ ...promptForm, tool: e.target.value as PromptTemplate['tool'] })}
+                    className={inputClass}
                   >
                     <option value="ChatGPT">ChatGPT</option>
                     <option value="Claude">Claude</option>
@@ -1014,313 +1066,271 @@ export function AdminDashboardView({
                     <option value="Google Stitch">Google Stitch</option>
                     <option value="Google AI Studio">Google AI Studio</option>
                   </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Use Case</label>
-                <input
-                  type="text"
-                  required
-                  value={promptUseCase}
-                  onChange={(e) => setPromptUseCase(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Prompt Body</label>
-                <textarea
-                  rows={4}
-                  required
-                  value={promptBody}
-                  onChange={(e) => setPromptBody(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-200"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
-              >
-                {editingPromptId ? 'Update Prompt Template' : 'Save Prompt Template'}
-              </button>
-            </form>
+                  <input
+                    type="text"
+                    placeholder="When to use it"
+                    value={promptForm.useCase}
+                    onChange={(e) => setPromptForm({ ...promptForm, useCase: e.target.value })}
+                    className={inputClass}
+                  />
+                  <textarea
+                    rows={5}
+                    required
+                    placeholder="Full copyable prompt..."
+                    value={promptForm.prompt}
+                    onChange={(e) => setPromptForm({ ...promptForm, prompt: e.target.value })}
+                    className={`${inputClass} font-mono text-xs`}
+                  />
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
+                  >
+                    Save Prompt Template
+                  </button>
+                </form>
 
-            <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
-              {prompts.map((p) => (
-                <div key={p.id} className="p-4 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-[#1D4ED8]">{p.tool}</p>
-                    <p className="text-sm font-medium text-slate-900">{p.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{p.useCase}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPromptId(p.id);
-                        setPromptTitle(p.title);
-                        setPromptTool(p.tool);
-                        setPromptUseCase(p.useCase);
-                        setPromptBody(p.prompt);
-                      }}
-                      className="px-2.5 py-1 text-xs border border-slate-200 rounded-md cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await api.deletePrompt(p.id);
-                        await loadOverview();
-                        onCourseMutated();
-                        showSuccess('Prompt template deleted.');
-                      }}
-                      className="p-1.5 text-slate-400 hover:text-[#BE123C] cursor-pointer"
-                      aria-label="Delete prompt"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: STUDENTS & MANUAL GRANT (INCLUDING ₦10,000 FIRST STUDENT) */}
-      {tab === 'students' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <form onSubmit={handleManualEnroll} className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Manual Enrolment &amp; Discount Grant
-              </h2>
-              <p className="text-xs text-slate-600 mt-1">
-                Create or upgrade a student account immediately—ideal for your first student at ₦10,000 or direct bank transfers.
-              </p>
-            </div>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">Student Full Name</label>
-              <input
-                type="text"
-                required
-                value={stuName}
-                onChange={(e) => setStuName(e.target.value)}
-                placeholder="e.g. Samuel Balogun"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">Student Email</label>
-              <input
-                type="email"
-                required
-                value={stuEmail}
-                onChange={(e) => setStuEmail(e.target.value)}
-                placeholder="student@example.com"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">Initial Password (min 8 chars)</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={stuPassword}
-                onChange={(e) => setStuPassword(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Amount Paid (NGN)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={stuAmount}
-                  onChange={(e) => setStuAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums rounded-lg border border-slate-200"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-slate-600 mb-1">Access Note</label>
-                <input
-                  type="text"
-                  value={stuNote}
-                  onChange={(e) => setStuNote(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="w-full py-2.5 text-xs font-semibold text-white bg-[#047857] hover:bg-[#065F46] rounded-lg cursor-pointer"
-            >
-              Enrol Student &amp; Grant Full Access ({formatNaira(stuAmount)})
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h2 className="text-base font-semibold text-slate-900">Student Directory &amp; Progress</h2>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {students.filter((s) => s.role === 'student').length === 0 ? (
-                <p className="p-6 text-sm text-slate-500">
-                  No students have registered yet. Enrol your first student on the left or wait for students to sign up.
-                </p>
-              ) : (
-                students
-                  .filter((s) => s.role === 'student')
-                  .map((s) => {
-                    const pct =
-                      totalLessonCount > 0
-                        ? Math.round((s.completedLessonIds.length / totalLessonCount) * 100)
-                        : 0;
-                    return (
-                      <div key={s.id} className="p-5 flex flex-wrap items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900">{s.name}</p>
-                          <p className="text-xs text-slate-500">{s.email}</p>
-                          <p className="text-xs text-slate-600 mt-1 tabular-nums">
-                            Progress: {s.completedLessonIds.length}/{totalLessonCount} lessons ({pct}%) ·{' '}
-                            <span className={s.hasPremiumAccess ? 'text-[#047857] font-semibold' : 'text-slate-500'}>
-                              {s.hasPremiumAccess ? 'Premium Active' : 'Free Tier'}
-                            </span>
-                          </p>
+                <div className="lg:col-span-7 space-y-3">
+                  {prompts.map((pt) => (
+                    <div key={pt.id} className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-[11px] text-[#E8C276]">{pt.tool}</p>
+                          <h3 className="font-display text-base font-semibold text-white">{pt.title}</h3>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {s.hasPremiumAccess ? (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStudentAccess(s, false)}
-                              className="px-3 py-1.5 text-xs font-medium text-[#BE123C] border border-[#BE123C]/30 hover:bg-[#FFF1F2] rounded-lg cursor-pointer"
-                            >
-                              Revoke Access
-                            </button>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleStudentAccess(s, true, 10000)}
-                                className="px-3 py-1.5 text-xs font-semibold text-white bg-[#047857] hover:bg-[#065F46] rounded-lg cursor-pointer whitespace-nowrap"
-                              >
-                                Grant ₦10,000 Rate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleStudentAccess(s, true, pricing?.standardPriceNgn ?? 25000)}
-                                className="px-3 py-1.5 text-xs font-medium text-slate-800 border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer whitespace-nowrap"
-                              >
-                                Grant Standard
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deletePrompt(pt.id);
+                            await loadOverview();
+                            await onCourseChanged();
+                          }}
+                          className="p-2 rounded-lg text-rose-300 hover:bg-rose-950/40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                    );
-                  })
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: PRICING & VERIFIED PAYMENTS */}
-      {tab === 'payments' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <form onSubmit={handleSavePricing} className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="text-base font-semibold text-slate-900">Course Pricing Settings</h2>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">Standard Course Fee (NGN)</label>
-              <input
-                type="number"
-                min={0}
-                value={stdPrice}
-                onChange={(e) => setStdPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-slate-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">First-Student / Discount Fee (NGN)</label>
-              <input
-                type="number"
-                min={0}
-                value={introPrice}
-                onChange={(e) => setIntroPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-slate-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-600 mb-1">Discount Offer Note</label>
-              <input
-                type="text"
-                value={introLabel}
-                onChange={(e) => setIntroLabel(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200"
-              />
-            </div>
-            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={introActive}
-                onChange={(e) => setIntroActive(e.target.checked)}
-                className="rounded border-slate-300"
-              />
-              <span>Use discounted price ({formatNaira(introPrice)}) on public Paystack checkout</span>
-            </label>
-            <button
-              type="submit"
-              className="w-full py-2.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer"
-            >
-              Save Pricing Rules
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">Verified Payments &amp; Manual Grants</h2>
-              <span className="text-xs font-mono text-slate-500 tabular-nums">{payments.length} records</span>
-            </div>
-            {payments.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500">
-                No verified payments recorded yet. Paystack transactions and manual access grants appear here automatically.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                      <th className="py-3 px-4">Student</th>
-                      <th className="py-3 px-4">Reference</th>
-                      <th className="py-3 px-4">Method</th>
-                      <th className="py-3 px-4 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {payments.map((p) => (
-                      <tr key={p.id}>
-                        <td className="py-3 px-4">
-                          <p className="font-medium text-slate-900">{p.userName}</p>
-                          <p className="text-slate-500">{p.userEmail}</p>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-700">{p.reference}</td>
-                        <td className="py-3 px-4 text-slate-600">
-                          {p.provider === 'paystack' ? 'Paystack Verified' : 'Manual Grant'}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                          {formatNaira(p.amountNgn)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                      <p className="font-mono text-xs text-slate-300 bg-[#07090D] p-3 rounded-lg whitespace-pre-wrap">
+                        {pt.prompt}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
+
+            {/* TAB 5: STUDENTS & MANUAL ENROLMENT */}
+            {tab === 'students' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <form
+                  onSubmit={handleManualEnroll}
+                  className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4 h-fit"
+                >
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F]">
+                      Direct Bank Transfer / Founding Access
+                    </p>
+                    <h2 className="font-display text-xl font-semibold text-white mt-1">
+                      Manually Enrol a Student
+                    </h2>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Student full name"
+                    value={enrollForm.name}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, name: e.target.value })}
+                    className={inputClass}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="student@email.com"
+                    value={enrollForm.email}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, email: e.target.value })}
+                    className={inputClass}
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="Temporary password (min 8 chars)"
+                    value={enrollForm.tempPassword}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, tempPassword: e.target.value })}
+                    className={inputClass}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={enrollForm.amountNgn}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, amountNgn: Number(e.target.value) })}
+                    className={`${inputClass} font-mono tabular-nums`}
+                  />
+                  <input
+                    type="text"
+                    value={enrollForm.note}
+                    onChange={(e) => setEnrollForm({ ...enrollForm, note: e.target.value })}
+                    className={inputClass}
+                  />
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
+                  >
+                    Create Account &amp; Grant Full Access
+                  </button>
+                </form>
+
+                <div className="lg:col-span-7 space-y-3">
+                  <h2 className="font-display text-xl font-semibold text-white">
+                    Registered Students ({students.filter((s) => s.role !== 'admin').length})
+                  </h2>
+                  {students
+                    .filter((s) => s.role !== 'admin')
+                    .map((st) => (
+                      <div
+                        key={st.id}
+                        className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div>
+                          <p className="font-display text-base font-semibold text-white">{st.name}</p>
+                          <p className="font-mono text-xs text-slate-400">
+                            {st.email} · {st.completedLessonIds.length} lessons completed
+                          </p>
+                          <p className="font-mono text-[11px] mt-1 text-[#E8C276]">
+                            {st.hasPremiumAccess ? `Premium · ${st.accessNote || st.accessSource}` : 'Free Foundation Tier'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStudentAccess(st)}
+                          className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 ${
+                            st.hasPremiumAccess
+                              ? 'border border-rose-400/35 text-rose-300 hover:bg-rose-950/40'
+                              : 'bg-[#D9AE5F] text-[#07090D] hover:bg-[#E8C276]'
+                          }`}
+                        >
+                          {st.hasPremiumAccess ? 'Revoke Access' : 'Grant Premium'}
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: PRICING, PAYMENTS & SUPABASE/CLERK STACK */}
+            {tab === 'pricing' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <form
+                  onSubmit={handleSavePricing}
+                  className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-4 h-fit"
+                >
+                  <h2 className="font-display text-xl font-semibold text-white">Masterclass Pricing (NGN)</h2>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                      Standard Price (₦)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={pricing.standardPriceNgn}
+                      onChange={(e) => setPricing({ ...pricing, standardPriceNgn: Number(e.target.value) })}
+                      className={`${inputClass} font-mono tabular-nums`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-slate-400 mb-1">
+                      Global Promo Price (₦)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={pricing.introductoryPriceNgn}
+                      onChange={(e) => setPricing({ ...pricing, introductoryPriceNgn: Number(e.target.value) })}
+                      className={`${inputClass} font-mono tabular-nums`}
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={pricing.introductoryOfferActive}
+                      onChange={(e) => setPricing({ ...pricing, introductoryOfferActive: e.target.checked })}
+                    />
+                    Override standard ₦25,000 globally (leave OFF to use Coupons like FOUNDING10K)
+                  </label>
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3 cursor-pointer"
+                  >
+                    Save Pricing Settings
+                  </button>
+
+                  {/* Supabase + Clerk + Paystack Readiness */}
+                  <div className="pt-5 border-t border-white/10 space-y-3">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#D9AE5F] flex items-center gap-1.5">
+                      <Database className="w-3.5 h-3.5" />
+                      Production Integrations
+                    </p>
+                    <div className="space-y-2 text-xs font-mono">
+                      <div className="flex justify-between">
+                        <span className="text-slate-300">Paystack Server Key</span>
+                        <span className={paystackConfigured ? 'text-emerald-400' : 'text-amber-300'}>
+                          {paystackConfigured ? 'Connected' : 'Add PAYSTACK_SECRET_KEY'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-300">Supabase Mirror</span>
+                        <span className={supabaseConfigured ? 'text-emerald-400' : 'text-slate-400'}>
+                          {supabaseConfigured ? 'Connected' : 'Run /supabase/schema.sql'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-300">Clerk Auth Keys</span>
+                        <span className={clerkConfigured ? 'text-emerald-400' : 'text-slate-400'}>
+                          {clerkConfigured ? 'Connected' : 'Optional env ready'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+
+                <div className="lg:col-span-7 space-y-3">
+                  <h2 className="font-display text-xl font-semibold text-white">
+                    Verified Payments &amp; Coupon Redemptions ({payments.length})
+                  </h2>
+                  {payments.length === 0 ? (
+                    <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-8 text-sm text-slate-400">
+                      No payments recorded yet. Verified Paystack checkouts and manual enrolments appear here.
+                    </div>
+                  ) : (
+                    payments.map((p) => (
+                      <div
+                        key={p.id}
+                        className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex items-center justify-between gap-4"
+                      >
+                        <div>
+                          <p className="font-display text-base font-semibold text-white">{p.userName}</p>
+                          <p className="font-mono text-xs text-slate-400">
+                            {p.userEmail} · {p.reference}
+                          </p>
+                          <p className="text-xs text-[#E8C276] mt-1">
+                            {p.note || p.provider}
+                            {p.couponCode ? ` · Coupon: ${p.couponCode}` : ''}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-display text-lg font-semibold tabular-nums text-emerald-400">
+                            ₦{p.amountNgn.toLocaleString('en-NG')}
+                          </p>
+                          <p className="font-mono text-[10px] uppercase text-slate-500">{p.status}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
-}
+};

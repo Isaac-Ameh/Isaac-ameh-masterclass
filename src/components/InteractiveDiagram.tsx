@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
-  CheckCircle2,
+  Cpu,
   Database,
   Globe,
   KeyRound,
@@ -9,9 +9,9 @@ import {
   Lock,
   Monitor,
   Server,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import type { DiagramType } from '../types/course';
 
@@ -19,7 +19,7 @@ interface InteractiveDiagramProps {
   type: DiagramType;
 }
 
-export function InteractiveDiagram({ type }: InteractiveDiagramProps) {
+export const InteractiveDiagram: React.FC<InteractiveDiagramProps> = ({ type }) => {
   switch (type) {
     case 'browser-server':
       return <BrowserServerDiagram />;
@@ -38,739 +38,450 @@ export function InteractiveDiagram({ type }: InteractiveDiagramProps) {
     default:
       return null;
   }
-}
+};
 
-function BrowserServerDiagram() {
+const DiagramShell: React.FC<{
+  label: string;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}> = ({ label, title, hint, children }) => (
+  <div className="rounded-2xl border border-white/10 bg-[#0D1119] overflow-hidden">
+    <div className="px-5 py-3.5 border-b border-white/10 bg-[#0A0D14] flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#D9AE5F]">{label}</p>
+        <h4 className="font-display text-base font-semibold text-white mt-0.5">{title}</h4>
+      </div>
+      {hint && <span className="font-mono text-[11px] text-slate-400">{hint}</span>}
+    </div>
+    <div className="p-5 sm:p-6">{children}</div>
+  </div>
+);
+
+const BrowserServerDiagram: React.FC = () => {
   const [step, setStep] = useState(0);
   const steps = [
     {
-      label: '1. Visitor Enters Domain',
-      title: 'Browser asks DNS where the site lives',
-      detail:
-        'When a client types oakandsteel.ng, the browser looks up the server IP address through DNS—just like looking up a shop’s GPS coordinates from its street name.',
-      activeEdge: 0,
+      title: '1. Domain Lookup (DNS)',
+      summary: 'You type a web address. DNS translates the human name (isaacameh.com) into the server IP address.',
     },
     {
-      label: '2. HTTP Request Sent',
-      title: 'Browser sends a structured request over HTTPS',
-      detail:
-        'The browser requests the homepage or booking endpoint securely over encrypted HTTPS, including any session token or form details.',
-      activeEdge: 1,
+      title: '2. HTTPS Request Sent',
+      summary: 'Your browser sends an encrypted GET request over the internet asking for the page or JSON data.',
     },
     {
-      label: '3. Server Processes Logic',
-      title: 'Hosting server runs rules and checks database',
-      detail:
-        'Your server checks permissions, reads required data (such as services, lessons, or bookings), and prepares a clean response.',
-      activeEdge: 2,
+      title: '3. Server Processes Logic',
+      summary: 'The backend server checks authentication, queries PostgreSQL/Supabase if needed, and prepares a response.',
     },
     {
-      label: '4. Response Rendered',
-      title: 'Browser paints the interface on screen',
-      detail:
-        'The server returns HTML, CSS, JavaScript, or JSON data. The browser renders the visual page on desktop or mobile in milliseconds.',
-      activeEdge: 3,
+      title: '4. Browser Renders UI',
+      summary: 'HTML, CSS, and JavaScript arrive back and your browser paints the interactive interface on screen.',
     },
   ];
 
-  const current = steps[step];
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-        <div>
-          <p className="text-xs font-medium text-slate-500">Interactive Architecture Diagram</p>
-          <h4 className="text-base font-semibold text-slate-900">
-            Browser &amp; Server Communication Cycle
-          </h4>
-        </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {steps.map((s, idx) => (
+    <DiagramShell
+      label="Interactive Architecture Diagram"
+      title="How Browser, DNS, Server & Database Talk"
+      hint="Click any stage"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
+        {[
+          { icon: Monitor, name: 'Browser', sub: 'Chrome / Safari' },
+          { icon: Globe, name: 'DNS + HTTPS', sub: 'Encrypted route' },
+          { icon: Server, name: 'Web Server', sub: 'Express / API' },
+          { icon: Database, name: 'Database', sub: 'Supabase Postgres' },
+        ].map((node, idx) => {
+          const Icon = node.icon;
+          const active = idx === step;
+          return (
             <button
-              key={s.label}
+              key={node.name}
               type="button"
               onClick={() => setStep(idx)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                step === idx
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:text-slate-900'
+              className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                active
+                  ? 'border-[#D9AE5F] bg-[#D9AE5F]/10'
+                  : 'border-white/10 bg-[#121722] hover:border-white/25'
               }`}
             >
-              Step {idx + 1}
+              <div className="flex items-center justify-between">
+                <Icon className={`w-5 h-5 ${active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
+                <span className="font-mono text-[11px] tabular-nums text-slate-500">0{idx + 1}</span>
+              </div>
+              <p className="font-display text-sm font-semibold text-white mt-3">{node.name}</p>
+              <p className="text-xs text-slate-400 mt-0.5">{node.sub}</p>
             </button>
+          );
+        })}
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-xs text-[#E8C276]">{steps[step].title}</p>
+          <p className="text-sm text-slate-300 mt-1">{steps[step].summary}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setStep((s) => (s + 1) % steps.length)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D9AE5F] text-[#07090D] text-xs font-semibold shrink-0 cursor-pointer hover:bg-[#E8C276]"
+        >
+          Next Step
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </DiagramShell>
+  );
+};
+
+const FrontendBackendDiagram: React.FC = () => {
+  const [layer, setLayer] = useState<'frontend' | 'backend' | 'database'>('frontend');
+  const details = {
+    frontend: {
+      title: 'Frontend (The Restaurant Dining Room)',
+      tools: 'HTML · CSS / Tailwind · JavaScript · React',
+      bullets: [
+        'Everything the visitor sees, taps, scrolls, and types into.',
+        'Runs directly on the user’s phone or laptop browser—so NEVER store secrets here.',
+        'Sends clean JSON requests to the backend whenever data must be saved or verified.',
+      ],
+    },
+    backend: {
+      title: 'Backend Server (The Private Kitchen)',
+      tools: 'Node.js · Express · API Routes · Paystack & Clerk Webhooks',
+      bullets: [
+        'Verifies passwords, sessions, coupon discounts, and Paystack transactions securely.',
+        'Holds secret API keys in server environment variables (.env) away from the browser.',
+        'Decides who is allowed to view premium lessons or edit admin settings.',
+      ],
+    },
+    database: {
+      title: 'Database (The Locked Pantry & Ledger)',
+      tools: 'Supabase PostgreSQL · Tables · Rows · Foreign Keys',
+      bullets: [
+        'Stores student profiles, completed lessons, bookings, coupons, and payment receipts permanently.',
+        'Organises records into linked tables so updates stay consistent across every device.',
+        'Protected by Row-Level Security (RLS) so one student cannot read another student’s private data.',
+      ],
+    },
+  };
+
+  return (
+    <DiagramShell
+      label="Interactive Architecture Diagram"
+      title="Frontend vs. Backend vs. Database Separation"
+      hint="Select a layer"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+        {(
+          [
+            { key: 'frontend', label: 'Frontend', sub: 'Visible in browser', icon: Layers },
+            { key: 'backend', label: 'Backend API', sub: 'Private server rules', icon: Cpu },
+            { key: 'database', label: 'PostgreSQL DB', sub: 'Permanent storage', icon: Database },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = layer === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setLayer(item.key)}
+              className={`rounded-xl border p-4 text-left cursor-pointer transition-all ${
+                active ? 'border-[#D9AE5F] bg-[#D9AE5F]/10' : 'border-white/10 bg-[#121722] hover:border-white/25'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
+              <p className="font-display text-sm font-semibold text-white mt-2.5">{item.label}</p>
+              <p className="text-xs text-slate-400">{item.sub}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-display text-base font-semibold text-white">{details[layer].title}</p>
+          <span className="font-mono text-[11px] text-[#E8C276]">{details[layer].tools}</span>
+        </div>
+        <ul className="space-y-1.5 text-sm text-slate-300">
+          {details[layer].bullets.map((b) => (
+            <li key={b} className="flex items-start gap-2">
+              <span className="text-[#D9AE5F] mt-1">•</span>
+              <span>{b}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-7 p-6 bg-[#F8FAFC] flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200">
-          <svg viewBox="0 0 560 220" className="w-full max-w-[540px] h-auto" role="img" aria-label="Browser to DNS to Server communication diagram">
-            {/* Nodes */}
-            <g>
-              <rect
-                x="16"
-                y="62"
-                width="136"
-                height="96"
-                rx="10"
-                fill={step === 0 || step === 3 ? '#EFF6FF' : '#FFFFFF'}
-                stroke={step === 0 || step === 3 ? '#1D4ED8' : '#CBD5E1'}
-                strokeWidth="2"
-              />
-              <text x="84" y="100" textAnchor="middle" className="fill-slate-900 text-[13px] font-semibold">
-                Visitor Browser
-              </text>
-              <text x="84" y="122" textAnchor="middle" className="fill-slate-500 text-[11px]">
-                Chrome / Safari
-              </text>
-              <text x="84" y="140" textAnchor="middle" className="fill-slate-500 text-[10px] font-mono">
-                Laptop or Phone
-              </text>
-            </g>
-
-            <g>
-              <rect
-                x="212"
-                y="18"
-                width="136"
-                height="66"
-                rx="10"
-                fill={step === 0 ? '#EFF6FF' : '#FFFFFF'}
-                stroke={step === 0 ? '#1D4ED8' : '#CBD5E1'}
-                strokeWidth="2"
-              />
-              <text x="280" y="48" textAnchor="middle" className="fill-slate-900 text-[12px] font-semibold">
-                Domain / DNS
-              </text>
-              <text x="280" y="66" textAnchor="middle" className="fill-slate-500 text-[10px] font-mono">
-                Name → IP Address
-              </text>
-            </g>
-
-            <g>
-              <rect
-                x="408"
-                y="62"
-                width="136"
-                height="96"
-                rx="10"
-                fill={step === 1 || step === 2 ? '#EFF6FF' : '#FFFFFF'}
-                stroke={step === 1 || step === 2 ? '#1D4ED8' : '#CBD5E1'}
-                strokeWidth="2"
-              />
-              <text x="476" y="100" textAnchor="middle" className="fill-slate-900 text-[13px] font-semibold">
-                Hosting Server
-              </text>
-              <text x="476" y="122" textAnchor="middle" className="fill-slate-500 text-[11px]">
-                API + Database
-              </text>
-              <text x="476" y="140" textAnchor="middle" className="fill-slate-500 text-[10px] font-mono">
-                Always Online
-              </text>
-            </g>
-
-            {/* DNS lookup edge */}
-            <path
-              d="M 152 84 Q 182 48 212 48"
-              fill="none"
-              stroke={step === 0 ? '#1D4ED8' : '#CBD5E1'}
-              strokeWidth={step === 0 ? '2.5' : '1.5'}
-              className={step === 0 ? 'animate-signal-flow' : ''}
-            />
-
-            {/* Request edge */}
-            <path
-              d="M 152 108 L 408 108"
-              fill="none"
-              stroke={step === 1 ? '#1D4ED8' : '#CBD5E1'}
-              strokeWidth={step === 1 ? '2.5' : '1.5'}
-              className={step === 1 ? 'animate-signal-flow' : ''}
-            />
-            <text x="280" y="101" textAnchor="middle" className="fill-slate-600 text-[10px] font-mono">
-              HTTPS Request (GET / POST) →
-            </text>
-
-            {/* Response edge */}
-            <path
-              d="M 408 142 L 152 142"
-              fill="none"
-              stroke={step === 3 ? '#047857' : '#CBD5E1'}
-              strokeWidth={step === 3 ? '2.5' : '1.5'}
-              className={step === 3 ? 'animate-signal-flow' : ''}
-            />
-            <text x="280" y="160" textAnchor="middle" className="fill-slate-600 text-[10px] font-mono">
-              ← Response (200 OK + Page / JSON)
-            </text>
-          </svg>
-        </div>
-
-        <div className="lg:col-span-5 p-6 flex flex-col justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#1D4ED8] mb-1">{current.label}</p>
-            <h5 className="text-base font-semibold text-slate-900 mb-2">{current.title}</h5>
-            <p className="text-sm text-slate-600 leading-relaxed">{current.detail}</p>
-          </div>
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setStep((s) => (s === 0 ? steps.length - 1 : s - 1))}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              Previous Step
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep((s) => (s + 1) % steps.length)}
-              className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] rounded-lg hover:bg-[#1E40AF] cursor-pointer"
-            >
-              Next Step
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </DiagramShell>
   );
-}
+};
 
-function FrontendBackendDiagram() {
-  const [layer, setLayer] = useState<'frontend' | 'backend'>('frontend');
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-        <div>
-          <p className="text-xs font-medium text-slate-500">Interactive Boundary Explorer</p>
-          <h4 className="text-base font-semibold text-slate-900">Frontend vs. Backend Trust Boundary</h4>
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
-          <button
-            type="button"
-            onClick={() => setLayer('frontend')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-              layer === 'frontend' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Inspect Frontend
-          </button>
-          <button
-            type="button"
-            onClick={() => setLayer('backend')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-              layer === 'backend' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Inspect Backend
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-        <div className={`p-6 transition-colors ${layer === 'frontend' ? 'bg-[#EFF6FF]/60' : 'bg-white'}`}>
-          <div className="flex items-center gap-2 mb-3">
-            <Monitor className="w-4 h-4 text-[#1D4ED8]" />
-            <h5 className="text-sm font-semibold text-slate-900">Frontend (Runs in Visitor’s Browser)</h5>
-          </div>
-          <p className="text-xs text-slate-500 mb-4">Visible to everyone. Treat as public presentation only.</p>
-          <ul className="space-y-2.5 text-sm text-slate-700">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-              <span>HTML structure, Tailwind CSS styling, typography, and mobile layouts</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-              <span>React interactive components, forms, tabs, and live visual feedback</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#BE123C] shrink-0 mt-0.5" />
-              <span>NEVER store Paystack secret keys, database passwords, or admin passcodes here</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className={`p-6 transition-colors ${layer === 'backend' ? 'bg-[#ECFDF5]/60' : 'bg-white'}`}>
-          <div className="flex items-center gap-2 mb-3">
-            <Server className="w-4 h-4 text-[#047857]" />
-            <h5 className="text-sm font-semibold text-slate-900">Backend (Runs Privately on Your Server)</h5>
-          </div>
-          <p className="text-xs text-slate-500 mb-4">Protected vault. Enforces truth, payments, and permissions.</p>
-          <ul className="space-y-2.5 text-sm text-slate-700">
-            <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-              <span>Verifies user login tokens and checks Student vs. Admin role permissions</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-              <span>Calls Paystack API with secret key to confirm ₦25,000 payment before unlocking lessons</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-              <span>Reads and writes safely to PostgreSQL / Supabase using parameterized queries</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ApiLifecycleDiagram() {
-  const [scenario, setScenario] = useState<'free' | 'locked' | 'paid'>('free');
-
-  const scenarios = {
-    free: {
-      method: 'GET',
-      endpoint: '/api/lessons/les-0-1',
-      authHeader: 'None (Public Visitor)',
-      statusCode: '200 OK',
-      statusTone: 'text-[#047857]',
-      responseJson: `{
-  "lesson": {
-    "id": "les-0-1",
-    "isFree": true,
-    "locked": false,
-    "content": { "summary": "Full lesson text..." }
-  }
-}`,
-      explanation: 'Because the lesson is marked free on the server, anyone can read its full content immediately.',
+const ApiLifecycleDiagram: React.FC = () => {
+  const [verb, setVerb] = useState<'GET' | 'POST' | 'PUT' | 'DELETE'>('POST');
+  const verbs = {
+    GET: {
+      meaning: 'Read data without changing anything',
+      example: 'GET /api/course/public',
+      result: '200 OK — Returns syllabus modules, FAQs, and pricing',
     },
-    locked: {
-      method: 'GET',
-      endpoint: '/api/lessons/les-6-1',
-      authHeader: 'Bearer <free-student-token>',
-      statusCode: '200 Locked Metadata Only',
-      statusTone: 'text-[#B45309]',
-      responseJson: `{
-  "lesson": {
-    "id": "les-6-1",
-    "isFree": false,
-    "locked": true,
-    "title": "Tables, Supabase & Secrets"
-  }
-}`,
-      explanation:
-        'Notice the server strips out the private lesson content completely! Only the title, description, and learning objectives are returned.',
+    POST: {
+      meaning: 'Create a new record or run a protected action',
+      example: 'POST /api/coupons/validate  { "code": "FOUNDING10K" }',
+      result: '200 OK — Server confirms ₦25,000 -> ₦10,000 discount',
     },
-    paid: {
-      method: 'POST',
-      endpoint: '/api/payments/verify',
-      authHeader: 'Bearer <student-token>',
-      statusCode: '200 Verified & Unlocked',
-      statusTone: 'text-[#047857]',
-      responseJson: `{
-  "verified": true,
-  "payment": { "amountNgn": 25000, "provider": "paystack" },
-  "user": { "hasPremiumAccess": true }
-}`,
-      explanation:
-        'The server verifies the Paystack reference directly with Paystack, confirms the Naira amount, and upgrades the account safely.',
+    PUT: {
+      meaning: 'Update an existing record on the server',
+      example: 'PUT /api/admin/pricing  { "standardPriceNgn": 25000 }',
+      result: '200 OK — Updated pricing saved permanently',
+    },
+    DELETE: {
+      meaning: 'Remove an existing record (Admin/Owner verified)',
+      example: 'DELETE /api/admin/coupons/cpn-123',
+      result: '200 OK — Coupon removed from active list',
     },
   };
 
-  const active = scenarios[scenario];
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-        <div>
-          <p className="text-xs font-medium text-slate-500">Interactive API Inspector</p>
-          <h4 className="text-base font-semibold text-slate-900">API Request &amp; Server Response Simulator</h4>
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+    <DiagramShell
+      label="Interactive API Explorer"
+      title="How API Requests Carry Instructions Between UI & Server"
+      hint="Choose an HTTP method"
+    >
+      <div className="flex flex-wrap gap-2 mb-4">
+        {(['GET', 'POST', 'PUT', 'DELETE'] as const).map((m) => (
           <button
+            key={m}
             type="button"
-            onClick={() => setScenario('free')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
-              scenario === 'free' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            onClick={() => setVerb(m)}
+            className={`px-4 py-2 rounded-lg font-mono text-xs font-semibold cursor-pointer transition-colors ${
+              verb === m
+                ? 'bg-[#D9AE5F] text-[#07090D]'
+                : 'border border-white/10 bg-[#121722] text-slate-300 hover:border-white/25'
             }`}
           >
-            Free Lesson
+            {m}
           </button>
-          <button
-            type="button"
-            onClick={() => setScenario('locked')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
-              scenario === 'locked' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Locked Premium
-          </button>
-          <button
-            type="button"
-            onClick={() => setScenario('paid')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer whitespace-nowrap ${
-              scenario === 'paid' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Paystack Verify
-          </button>
-        </div>
+        ))}
       </div>
-
-      <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="space-y-4">
-          <div className="p-4 rounded-lg bg-[#F8FAFC] border border-slate-200">
-            <p className="text-xs font-medium text-slate-500 mb-2">1. Request sent by React Frontend</p>
-            <p className="font-mono text-sm font-semibold text-slate-900">
-              <span className="text-[#1D4ED8]">{active.method}</span> {active.endpoint}
-            </p>
-            <p className="font-mono text-xs text-slate-500 mt-1.5">Authorization: {active.authHeader}</p>
-          </div>
-          <p className="text-sm text-slate-600 leading-relaxed">{active.explanation}</p>
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-4 space-y-2.5">
+        <p className="text-sm text-white font-medium">{verbs[verb].meaning}</p>
+        <div className="rounded-lg bg-[#05070A] border border-white/10 px-3.5 py-2.5 font-mono text-xs text-sky-300 overflow-x-auto">
+          {verbs[verb].example}
         </div>
-
-        <div className="p-4 rounded-lg bg-slate-900 text-slate-100">
-          <div className="flex items-center justify-between text-xs mb-2 pb-2 border-b border-slate-800">
-            <span className="text-slate-400">2. Server JSON Response</span>
-            <span className={`font-mono font-medium ${active.statusTone === 'text-[#047857]' ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {active.statusCode}
-            </span>
-          </div>
-          <pre className="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200">{active.responseJson}</pre>
-        </div>
+        <p className="font-mono text-xs text-emerald-400">{verbs[verb].result}</p>
       </div>
-    </div>
+    </DiagramShell>
   );
-}
+};
 
-function DatabaseRelationsDiagram() {
-  const [selectedStudent, setSelectedStudent] = useState<'ada' | 'tunde'>('ada');
-
-  const students = {
-    ada: {
-      id: 'usr_01',
-      name: 'Adaeze Okafor',
-      role: 'student',
-      premium: 'true (Founding Rate)',
-      payment: { ref: 'MANUAL-FOUNDING-01', amount: '₦10,000', status: 'manual_grant' },
-      progress: '6 of 11 lessons completed',
+const DatabaseRelationsDiagram: React.FC = () => {
+  const [table, setTable] = useState<'users' | 'coupons' | 'payments'>('payments');
+  const tables = {
+    users: {
+      cols: ['id (PK)', 'email (UNIQUE)', 'role', 'has_premium_access'],
+      note: 'Each student or instructor has one unique ID. Foreign keys in other tables point back here.',
     },
-    tunde: {
-      id: 'usr_02',
-      name: 'Tunde Adeyemi',
-      role: 'student',
-      premium: 'true (Standard)',
-      payment: { ref: 'BPA-94F2A1', amount: '₦25,000', status: 'verified (Paystack)' },
-      progress: '3 of 11 lessons completed',
+    coupons: {
+      cols: ['id (PK)', 'code (UNIQUE)', 'discount_type', 'value', 'max_uses', 'used_count'],
+      note: 'Stores admin discount codes like FOUNDING10K so checkout math happens on the server.',
+    },
+    payments: {
+      cols: ['id (PK)', 'reference (UNIQUE)', 'user_id (FK -> users)', 'coupon_code', 'amount_ngn', 'status'],
+      note: 'Links every verified Paystack receipt to a specific student and optional coupon code.',
     },
   };
 
-  const row = students[selectedStudent];
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-        <div>
-          <p className="text-xs font-medium text-slate-500">Interactive PostgreSQL / Supabase Visualizer</p>
-          <h4 className="text-base font-semibold text-slate-900">How Database Tables Relate via Foreign Keys</h4>
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+    <DiagramShell
+      label="Interactive Relational Schema"
+      title="Supabase PostgreSQL Tables Linked by Foreign Keys"
+      hint="Inspect table columns"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+        {(['users', 'coupons', 'payments'] as const).map((t) => (
           <button
+            key={t}
             type="button"
-            onClick={() => setSelectedStudent('ada')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-              selectedStudent === 'ada' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            onClick={() => setTable(t)}
+            className={`rounded-xl border p-4 text-left cursor-pointer transition-all ${
+              table === t ? 'border-[#D9AE5F] bg-[#D9AE5F]/10' : 'border-white/10 bg-[#121722] hover:border-white/25'
             }`}
           >
-            Trace Student #1 (₦10k)
+            <p className="font-mono text-xs font-semibold text-[#E8C276]">{t}</p>
+            <div className="mt-2 space-y-1">
+              {tables[t].cols.map((c) => (
+                <p key={c} className="font-mono text-[11px] text-slate-300">
+                  {c}
+                </p>
+              ))}
+            </div>
           </button>
-          <button
-            type="button"
-            onClick={() => setSelectedStudent('tunde')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-              selectedStudent === 'tunde' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Trace Student #2 (₦25k)
-          </button>
-        </div>
+        ))}
       </div>
-
-      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#F8FAFC]">
-        <div className="rounded-lg border border-[#1D4ED8]/30 bg-white p-4">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <Database className="w-4 h-4 text-[#1D4ED8]" />
-            <span className="font-mono text-xs font-semibold text-slate-900">users</span>
-          </div>
-          <dl className="space-y-1.5 text-xs font-mono">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">id (PK)</dt>
-              <dd className="text-[#1D4ED8] font-semibold">{row.id}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">name</dt>
-              <dd className="text-slate-900">{row.name}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">premium</dt>
-              <dd className="text-[#047857]">{row.premium}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <Database className="w-4 h-4 text-[#047857]" />
-            <span className="font-mono text-xs font-semibold text-slate-900">payments</span>
-          </div>
-          <dl className="space-y-1.5 text-xs font-mono">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">user_id (FK)</dt>
-              <dd className="text-[#1D4ED8] font-semibold">{row.id}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">reference</dt>
-              <dd className="text-slate-900 truncate max-w-[130px]">{row.payment.ref}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">amount</dt>
-              <dd className="text-slate-900 tabular-nums">{row.payment.amount}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <Database className="w-4 h-4 text-slate-700" />
-            <span className="font-mono text-xs font-semibold text-slate-900">lesson_progress</span>
-          </div>
-          <dl className="space-y-1.5 text-xs font-mono">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">user_id (FK)</dt>
-              <dd className="text-[#1D4ED8] font-semibold">{row.id}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">status</dt>
-              <dd className="text-slate-900">{row.progress}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-      <div className="px-6 py-3 bg-white border-t border-slate-200 text-xs text-slate-600">
-        Notice how <span className="font-mono text-[#1D4ED8] font-medium">{row.id}</span> connects the student’s profile, verified Naira payment receipt, and lesson completion records without duplicating their personal details.
-      </div>
-    </div>
+      <p className="text-sm text-slate-300 bg-[#080B10] border border-white/10 rounded-xl p-4">{tables[table].note}</p>
+    </DiagramShell>
   );
-}
+};
 
-function AuthFlowDiagram() {
-  const [role, setRole] = useState<'visitor' | 'free-student' | 'paid-student' | 'admin'>('visitor');
-
+const AuthFlowDiagram: React.FC = () => {
+  const [role, setRole] = useState<'guest' | 'student' | 'admin'>('student');
   const matrix = {
-    visitor: {
-      who: 'Not signed in',
-      freeLessons: true,
-      premiumLessons: false,
-      adminStudio: false,
-      note: 'Can explore the entire syllabus and read all free introductory lessons, but paid content is withheld by the server.',
+    guest: {
+      icon: Lock,
+      title: 'Signed-Out Visitor',
+      allowed: 'Public landing page, curriculum overview, FAQ, and Sign-In Gate.',
+      blocked: 'All lesson bodies, interactive labs, project workspaces, and Admin Studio (HTTP 401).',
     },
-    'free-student': {
-      who: 'Authenticated Student (Free Tier)',
-      freeLessons: true,
-      premiumLessons: false,
-      adminStudio: false,
-      note: 'Identity is verified (Authentication passed), yet Authorisation blocks premium lessons until payment is verified or granted.',
-    },
-    'paid-student': {
-      who: 'Authenticated Student (Premium Verified)',
-      freeLessons: true,
-      premiumLessons: true,
-      adminStudio: false,
-      note: 'Both Authentication and Premium Authorisation pass—full access to Modules 1–8 and all practical projects.',
+    student: {
+      icon: UserCheck,
+      title: 'Authenticated Student (Clerk / Session)',
+      allowed: 'All free lessons immediately, saved progress & project checklists, plus all premium modules once Paystack or manual grant is verified.',
+      blocked: 'Instructor Admin Studio, coupon creation, and other students’ accounts (HTTP 403).',
     },
     admin: {
-      who: 'Course Instructor (Admin Role)',
-      freeLessons: true,
-      premiumLessons: true,
-      adminStudio: true,
-      note: 'Full permission to create/edit lessons, upload diagrams, manage YouTube resources, and grant student access.',
+      icon: ShieldCheck,
+      title: 'Instructor Admin (mularn622@gmail.com)',
+      allowed: 'Full curriculum editing, coupon creation, YouTube oEmbed verification, student enrolment & Paystack audit.',
+      blocked: 'No other email address can claim instructor ownership.',
     },
   };
 
-  const active = matrix[role];
+  const Icon = matrix[role].icon;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-        <div>
-          <p className="text-xs font-medium text-slate-500">Interactive Access Matrix</p>
-          <h4 className="text-base font-semibold text-slate-900">Authentication vs. Authorisation Simulator</h4>
-        </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg flex-wrap">
-          {(['visitor', 'free-student', 'paid-student', 'admin'] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRole(r)}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md cursor-pointer capitalize whitespace-nowrap ${
-                role === r ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              {r.replace('-', ' ')}
-            </button>
-          ))}
-        </div>
+    <DiagramShell
+      label="Authentication & Authorisation"
+      title="Sign-In Gate + Role-Based Permissions (RBAC)"
+      hint="Simulate user role"
+    >
+      <div className="flex flex-wrap gap-2 mb-4">
+        {(['guest', 'student', 'admin'] as const).map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => setRole(r)}
+            className={`px-4 py-2 rounded-lg text-xs font-medium capitalize cursor-pointer transition-colors ${
+              role === r ? 'bg-[#D9AE5F] text-[#07090D] font-semibold' : 'border border-white/10 bg-[#121722] text-slate-300'
+            }`}
+          >
+            {r === 'admin' ? 'Instructor Admin' : r === 'guest' ? 'Signed-Out Visitor' : 'Signed-In Student'}
+          </button>
+        ))}
       </div>
-
-      <div className="p-6 space-y-4">
-        <div className="flex items-center gap-2 text-sm text-slate-700">
-          <KeyRound className="w-4 h-4 text-[#1D4ED8]" />
-          <span className="font-semibold text-slate-900">Active Identity:</span> {active.who}
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-3">
+        <div className="flex items-center gap-2.5">
+          <Icon className="w-5 h-5 text-[#E8C276]" />
+          <p className="font-display text-base font-semibold text-white">{matrix[role].title}</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {[
-            { name: 'Free Intro Lessons', allowed: active.freeLessons },
-            { name: 'Premium Modules (₦25k)', allowed: active.premiumLessons },
-            { name: 'Admin Course Studio', allowed: active.adminStudio },
-          ].map((perm) => (
-            <div
-              key={perm.name}
-              className={`p-3.5 rounded-lg border flex items-center justify-between ${
-                perm.allowed ? 'bg-[#ECFDF5]/60 border-[#047857]/25' : 'bg-slate-50 border-slate-200'
-              }`}
-            >
-              <span className="text-xs font-medium text-slate-800">{perm.name}</span>
-              {perm.allowed ? (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857]">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Allowed
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
-                  <Lock className="w-3.5 h-3.5" /> Blocked
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-        <p className="text-sm text-slate-600">{active.note}</p>
+        <p className="text-sm text-emerald-300">
+          <span className="font-mono text-xs uppercase tracking-wider text-emerald-400 mr-2">Allowed:</span>
+          {matrix[role].allowed}
+        </p>
+        <p className="text-sm text-rose-300">
+          <span className="font-mono text-xs uppercase tracking-wider text-rose-400 mr-2">Blocked by Server:</span>
+          {matrix[role].blocked}
+        </p>
       </div>
-    </div>
+    </DiagramShell>
   );
-}
+};
 
-function DevLifecycleDiagram() {
-  const [stageIdx, setStageIdx] = useState(0);
-  const stages = [
-    { name: '1. Discovery', summary: 'Interview the client, clarify business goals, audience, and whether they need a website or web app.' },
-    { name: '2. Planning', summary: 'Map pages, user journeys, and database tables using ChatGPT, Claude, or Gemini before building.' },
-    { name: '3. Visual Design', summary: 'Establish visual hierarchy, colour discipline, and responsive references in Google Stitch.' },
-    { name: '4. AI Build', summary: 'Implement modular pages and backend routes iteratively in Google AI Studio.' },
-    { name: '5. QA & Security', summary: 'Test every button on mobile, verify server-side permissions, and confirm zero exposed secrets.' },
-    { name: '6. Launch & Handover', summary: 'Save milestones in GitHub, connect domain & HTTPS, and hand over clear client documentation.' },
+const DevLifecycleDiagram: React.FC = () => {
+  const [phase, setPhase] = useState(0);
+  const phases = [
+    { name: 'Discover', detail: 'Interview the client, define goals, pages, user roles, and non-negotiable constraints.' },
+    { name: 'Design', detail: 'Explore layout hierarchy and visual mood in Google Stitch before writing code.' },
+    { name: 'Build', detail: 'Generate and iterate features one focused prompt at a time in Google AI Studio.' },
+    { name: 'Connect', detail: 'Wire Supabase database, Clerk auth, Paystack payments, and Resend email notifications.' },
+    { name: 'Verify', detail: 'Test every mobile screen, error state, coupon calculation, and secret boundary.' },
+    { name: 'Deploy', detail: 'Push clean checkpoints to GitHub, connect custom domain + HTTPS, and monitor live traffic.' },
   ];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70">
-        <p className="text-xs font-medium text-slate-500">Interactive Lifecycle Navigator</p>
-        <h4 className="text-base font-semibold text-slate-900">The 6-Stage Website Development Lifecycle</h4>
+    <DiagramShell
+      label="Website Development Lifecycle"
+      title="The 6 Stages From Client Brief to Live Domain"
+      hint="Explore each stage"
+    >
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-4">
+        {phases.map((p, idx) => (
+          <button
+            key={p.name}
+            type="button"
+            onClick={() => setPhase(idx)}
+            className={`rounded-lg border px-3 py-2.5 text-left cursor-pointer transition-colors ${
+              idx === phase
+                ? 'border-[#D9AE5F] bg-[#D9AE5F]/15 text-white'
+                : 'border-white/10 bg-[#121722] text-slate-300 hover:border-white/25'
+            }`}
+          >
+            <span className="font-mono text-[10px] text-[#E8C276] block">0{idx + 1}</span>
+            <span className="text-xs font-semibold">{p.name}</span>
+          </button>
+        ))}
       </div>
-      <div className="p-6 space-y-5">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {stages.map((st, idx) => (
-            <button
-              key={st.name}
-              type="button"
-              onClick={() => setStageIdx(idx)}
-              className={`px-3 py-2.5 text-left rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                stageIdx === idx
-                  ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {st.name}
-            </button>
-          ))}
-        </div>
-        <div className="p-4 rounded-lg bg-[#F8FAFC] border border-slate-200 flex items-start gap-3">
-          <Layers className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-semibold text-slate-900 mb-1">{stages[stageIdx].name}</p>
-            <p className="text-sm text-slate-600 leading-relaxed">{stages[stageIdx].summary}</p>
-          </div>
-        </div>
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-4 flex items-center gap-3">
+        <KeyRound className="w-4 h-4 text-[#D9AE5F] shrink-0" />
+        <p className="text-sm text-slate-200">{phases[phase].detail}</p>
       </div>
-    </div>
+    </DiagramShell>
   );
-}
+};
 
-function AiWorkflowDiagram() {
-  const [selected, setSelected] = useState(0);
-  const nodes = [
-    {
-      tool: 'Client Brief',
-      role: 'Human Discovery',
-      detail: 'Gather business objectives, pricing, real content, and scope limits.',
-      icon: Globe,
-    },
+const AiWorkflowDiagram: React.FC = () => {
+  const [active, setActive] = useState(0);
+  const stages = [
     {
       tool: 'ChatGPT / Claude / Gemini',
-      role: 'Specification & Prompts',
-      detail: 'Convert messy notes into structured page blueprints and step-by-step instructions.',
-      icon: Sparkles,
+      role: 'Specification Architect',
+      output: 'Structured client brief, page map, user flows, and Supabase table schema.',
     },
     {
       tool: 'Google Stitch',
-      role: 'Visual UI/UX Design',
-      detail: 'Refine hierarchy, typography, spacing, and mobile direction before coding.',
-      icon: Monitor,
+      role: 'Visual Art Director',
+      output: 'High-contrast layout direction, typography scale, spacing rhythm, and mobile structure.',
     },
     {
       tool: 'Google AI Studio',
-      role: 'Iterative Web Build',
-      detail: 'Generate clean React components, backend routes, and interactive pages step by step.',
-      icon: Layers,
+      role: 'Iterative Builder',
+      output: 'Working React + Express + Supabase + Clerk + Paystack codebase built piece-by-piece.',
     },
     {
-      tool: 'Supabase / Clerk / Paystack',
-      role: 'Real Backend Services',
-      detail: 'Add persistent PostgreSQL tables, authentication, and server-verified Naira payments.',
-      icon: Database,
-    },
-    {
-      tool: 'GitHub & Hosting',
-      role: 'Version Control & Launch',
-      detail: 'Back up working versions, keep secrets out of code, test thoroughly, and publish live.',
-      icon: ShieldCheck,
+      tool: 'Human Director (You)',
+      role: 'Quality & Security Gate',
+      output: 'Tests real edge cases, audits secrets, commits checkpoints to GitHub, and launches.',
     },
   ];
 
-  const active = nodes[selected];
-
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70">
-        <p className="text-xs font-medium text-slate-500">Interactive Workflow Pipeline</p>
-        <h4 className="text-base font-semibold text-slate-900">End-to-End AI-Assisted Website Delivery</h4>
+    <DiagramShell
+      label="AI-Assisted Production Pipeline"
+      title="How Each AI Tool Fits Into One Professional Workflow"
+      hint="Click any tool"
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        {stages.map((st, idx) => (
+          <button
+            key={st.tool}
+            type="button"
+            onClick={() => setActive(idx)}
+            className={`rounded-xl border p-4 text-left cursor-pointer transition-all ${
+              idx === active
+                ? 'border-[#D9AE5F] bg-[#D9AE5F]/10'
+                : 'border-white/10 bg-[#121722] hover:border-white/25'
+            }`}
+          >
+            <Sparkles className={`w-4 h-4 ${idx === active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
+            <p className="font-display text-sm font-semibold text-white mt-2">{st.tool}</p>
+            <p className="font-mono text-[11px] text-slate-400 mt-0.5">{st.role}</p>
+          </button>
+        ))}
       </div>
-      <div className="p-6 space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {nodes.map((node, idx) => (
-            <div key={node.tool} className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSelected(idx)}
-                className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                  selected === idx
-                    ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {idx + 1}. {node.tool}
-              </button>
-              {idx < nodes.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />}
-            </div>
-          ))}
-        </div>
-
-        <div className="p-4 rounded-lg bg-[#F8FAFC] border border-slate-200 flex items-start gap-3">
-          <active.icon className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-medium text-[#1D4ED8]">{active.role}</p>
-            <p className="text-sm font-semibold text-slate-900 mb-1">{active.tool}</p>
-            <p className="text-sm text-slate-600 leading-relaxed">{active.detail}</p>
-          </div>
-        </div>
+      <div className="rounded-xl border border-white/10 bg-[#080B10] p-4">
+        <p className="font-mono text-[11px] uppercase tracking-wider text-[#D9AE5F]">Deliverable produced</p>
+        <p className="text-sm text-slate-200 mt-1">{stages[active].output}</p>
       </div>
-    </div>
+    </DiagramShell>
   );
-}
+};

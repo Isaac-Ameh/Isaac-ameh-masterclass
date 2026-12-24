@@ -1,271 +1,264 @@
-import { useState } from 'react';
-import { CheckCircle2, Circle, Lock } from 'lucide-react';
-import { api } from '../lib/api';
+import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  CheckSquare,
+  ClipboardList,
+  Layers,
+  Lock,
+  Rocket,
+  Square,
+} from 'lucide-react';
 import type { PracticalProject, UserProfile } from '../types/course';
 import { CopyablePromptCard, ImageWithFallback } from './ReusableBlocks';
 
 interface ProjectsViewProps {
   projects: PracticalProject[];
-  initialProjectId?: string;
-  user: UserProfile | null;
-  onUserUpdated: (user: UserProfile) => void;
-  onOpenAuth: () => void;
+  user: UserProfile;
+  onToggleChecklist: (projectId: string, checkIndex: number) => Promise<void>;
   onOpenCheckout: () => void;
 }
 
-export function ProjectsView({
+export const ProjectsView: React.FC<ProjectsViewProps> = ({
   projects,
-  initialProjectId,
   user,
-  onUserUpdated,
-  onOpenAuth,
+  onToggleChecklist,
   onOpenCheckout,
-}: ProjectsViewProps) {
-  const [selectedId, setSelectedId] = useState(initialProjectId || projects[0]?.id || '');
+}) => {
+  const [selectedId, setSelectedId] = useState(projects[0]?.id ?? '');
   const [savingIdx, setSavingIdx] = useState<number | null>(null);
 
   const active = projects.find((p) => p.id === selectedId) || projects[0];
   if (!active) return null;
 
-  const checkedList = user?.projectChecklistProgress[active.id] || [];
-  const totalChecks = active.testingChecklist.length;
-  const pct = totalChecks > 0 ? Math.round((checkedList.length / totalChecks) * 100) : 0;
+  const isLocked = active.order > 1 && !user.hasPremiumAccess;
+  const checkedIndices = user.projectChecklistProgress[active.id] || [];
+  const heroImg = active.imageUrl || '/src/assets/images/backdrop_portfolio_cinema_1798074833063.jpg';
 
-  const handleToggleChecklist = async (idx: number) => {
-    if (!user) {
-      onOpenAuth();
-      return;
-    }
+  const handleToggle = async (idx: number) => {
     setSavingIdx(idx);
     try {
-      const res = await api.toggleProjectChecklist(active.id, idx);
-      onUserUpdated(res.user);
+      await onToggleChecklist(active.id, idx);
     } finally {
       setSavingIdx(null);
     }
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 py-10 lg:py-14 space-y-8">
-      <header className="space-y-2 max-w-3xl">
-        <p className="text-xs font-medium text-[#1D4ED8]">Module 8 · Practical Projects Track</p>
-        <h1 className="text-3xl sm:text-4xl font-display font-bold text-slate-900">
-          Five Progressive Real-World Client Projects
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          Every project follows the complete 10-stage professional agency workflow: Brief, Learning Objectives, Client Requirements, Planning, Design Direction, AI Prompts, Implementation, Interactive Testing Checklist, Deployment, and Final Deliverables.
-        </p>
-      </header>
+    <div className="bg-[#07090D] min-h-[calc(100vh-4rem)] text-slate-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+        <header className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
+            Practical Build Lab · 5 Client Projects
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+            From client brief to tested, live URL
+          </h1>
+          <p className="text-sm sm:text-base text-slate-400 max-w-2xl">
+            Every project includes structured client requirements, design direction, copy-ready AI prompts, and a saved QA checklist. Project 1 is unlocked for all signed-in students.
+          </p>
+        </header>
 
-      {/* Project Selector Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        {projects.map((proj) => {
-          const isSelected = proj.id === active.id;
-          const done = user?.projectChecklistProgress[proj.id]?.length || 0;
-          return (
-            <button
-              key={proj.id}
-              type="button"
-              onClick={() => setSelectedId(proj.id)}
-              className={`px-4 py-2.5 rounded-lg border text-left transition-colors shrink-0 cursor-pointer ${
-                isSelected
-                  ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <p className={`text-[11px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
-                0{proj.order} · {proj.level} {user ? `· ${done}/${proj.testingChecklist.length}` : ''}
-              </p>
-              <p className="text-xs font-semibold mt-0.5 whitespace-nowrap">
-                {proj.title.replace(/^Project \d+:\s*|^Final Project:\s*/, '')}
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Selected Project Detail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-8 space-y-6">
-          {/* Hero visual + 1. Project Brief */}
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            {active.imageUrl ? (
-              <div className="aspect-[16/9] max-h-[340px] w-full bg-slate-100 overflow-hidden">
-                <ImageWithFallback
-                  src={active.imageUrl}
-                  alt={active.title}
-                  fallbackTitle={active.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="p-8 bg-[#0F172A] text-white">
-                <p className="text-xs font-mono text-slate-400">Final Independent Capstone</p>
-                <h2 className="text-2xl font-display font-bold mt-2">{active.title}</h2>
-                <p className="text-sm text-slate-300 mt-1">{active.subtitle}</p>
-              </div>
-            )}
-
-            <div className="p-6 space-y-3">
-              <p className="text-xs text-slate-500">
-                1. Project Brief <span aria-hidden="true">·</span> {active.level}
-              </p>
-              <h2 className="text-2xl font-display font-bold text-slate-900">{active.title}</h2>
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{active.brief}</p>
-            </div>
-          </div>
-
-          {/* 2. Learning Objectives & 3. Client Requirements */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">2. Learning Objectives</h3>
-              <ul className="space-y-2 text-sm text-slate-700">
-                {active.learningObjectives.map((obj) => (
-                  <li key={obj} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
-                    <span>{obj}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">3. Client Requirements</h3>
-              <ul className="space-y-2 text-sm text-slate-700 list-disc pl-4">
-                {active.clientRequirements.map((req) => (
-                  <li key={req}>{req}</li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          {/* 4. Website Planning & 5. Design Direction */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">4. Website Planning</h3>
-              <ul className="space-y-2 text-sm text-slate-700 list-disc pl-4">
-                {active.websitePlanning.map((plan) => (
-                  <li key={plan}>{plan}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="pt-4 border-t border-slate-100">
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">5. Design Direction</h3>
-              <p className="text-sm text-slate-700 leading-relaxed">{active.designDirection}</p>
-            </div>
-          </section>
-
-          {/* 6. AI Prompts */}
-          <section className="space-y-3">
-            <h3 className="text-base font-display font-semibold text-slate-900">6. Copyable AI Prompts</h3>
-            {active.order > 1 && !user?.hasPremiumAccess ? (
-              <div className="p-6 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <Lock className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">Full Project Prompt Pack (Premium)</p>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      Project 1 prompts are free to try. Unlock the full course to copy prompts for Projects 2–5.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenCheckout}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer whitespace-nowrap"
-                >
-                  Unlock Full Course
-                </button>
-              </div>
-            ) : (
-              active.aiPrompts.map((prompt) => <CopyablePromptCard key={prompt.id} prompt={prompt} />)
-            )}
-          </section>
-
-          {/* 7. Step-by-Step Implementation */}
-          <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900">7. Step-by-Step Implementation</h3>
-            <ol className="space-y-3">
-              {active.stepByStepImplementation.map((step, idx) => (
-                <li key={step} className="flex items-start gap-3 text-sm text-slate-700">
-                  <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-semibold flex items-center justify-center shrink-0">
-                    {idx + 1}
+        {/* Project Selector Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {projects.map((proj) => {
+            const selected = proj.id === active.id;
+            const locked = proj.order > 1 && !user.hasPremiumAccess;
+            const doneCount = (user.projectChecklistProgress[proj.id] || []).length;
+            return (
+              <button
+                key={proj.id}
+                type="button"
+                onClick={() => setSelectedId(proj.id)}
+                className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                  selected
+                    ? 'border-[#D9AE5F] bg-[#D9AE5F]/12 text-white'
+                    : 'border-white/10 bg-[#0D1119] text-slate-300 hover:border-white/25'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#E8C276]">
+                    0{proj.order} · {proj.level}
                   </span>
-                  <span className="leading-relaxed">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* 9. Deployment & 10. Final Deliverables */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">9. Deployment</h3>
-              <ul className="space-y-2 text-sm text-slate-700 list-disc pl-4">
-                {active.deployment.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">10. Final Deliverables</h3>
-              <ul className="space-y-2 text-sm text-slate-700">
-                {active.finalDeliverables.map((deliv) => (
-                  <li key={deliv} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-                    <span>{deliv}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
+                  {locked && <Lock className="w-3.5 h-3.5 text-slate-500" />}
+                </div>
+                <p className="font-display text-sm font-semibold mt-1.5 line-clamp-1">{proj.title}</p>
+                <p className="font-mono text-[11px] tabular-nums text-slate-400 mt-1">
+                  QA {doneCount}/{proj.testingChecklist.length}
+                </p>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Sticky 8. Interactive Testing Checklist */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl border border-slate-200 bg-white p-6 space-y-5">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="font-semibold text-slate-900">8. Interactive Testing Checklist</span>
-              <span className="font-mono font-semibold text-[#1D4ED8] tabular-nums">{pct}%</span>
+        {/* Widescreen Project Stage */}
+        <div className="rounded-2xl border border-white/10 bg-[#0D1119] overflow-hidden">
+          <div className="relative h-64 sm:h-80 w-full">
+            <ImageWithFallback src={heroImg} alt={active.title} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D1119] via-[#07090D]/60 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 space-y-2">
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#E8C276]">
+                Project 0{active.order} · {active.level}
+              </p>
+              <h2 className="font-display text-2xl sm:text-4xl font-semibold text-white">{active.title}</h2>
+              <p className="text-sm sm:text-base text-slate-200 max-w-3xl">{active.subtitle}</p>
             </div>
-            <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-              <div className="h-full bg-[#047857] transition-all duration-200" style={{ width: `${pct}%` }} />
-            </div>
-            <p className="text-xs text-slate-500 mt-2">
-              {user
-                ? 'Tick off each verification step as you test your build.'
-                : 'Sign in to save your project QA checklist progress.'}
-            </p>
           </div>
 
-          <div className="space-y-2">
-            {active.testingChecklist.map((item, idx) => {
-              const checked = checkedList.includes(idx);
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  disabled={savingIdx === idx}
-                  onClick={() => handleToggleChecklist(idx)}
-                  className={`w-full p-3 rounded-lg border text-left text-xs leading-relaxed flex items-start gap-2.5 transition-colors cursor-pointer ${
-                    checked
-                      ? 'border-[#047857]/30 bg-[#ECFDF5]/60 text-slate-900'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {checked ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
-                  ) : (
-                    <Circle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                  )}
-                  <span className={checked ? 'line-through text-slate-500' : ''}>{item}</span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+          {isLocked ? (
+            <div className="p-8 sm:p-12 text-center space-y-4">
+              <Lock className="w-6 h-6 text-[#D9AE5F] mx-auto" />
+              <h3 className="font-display text-2xl font-semibold text-white">
+                Unlock Projects 2–5 with Full Masterclass Access
+              </h3>
+              <p className="text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
+                {active.brief}
+              </p>
+              <button
+                type="button"
+                onClick={onOpenCheckout}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm px-6 py-3.5 cursor-pointer"
+              >
+                Unlock All 5 Client Projects (Coupon Eligible)
+              </button>
+            </div>
+          ) : (
+            <div className="p-6 sm:p-8 space-y-10">
+              <p className="text-base text-slate-200 leading-relaxed max-w-3xl">{active.brief}</p>
+
+              {/* Brief, Requirements, Planning */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-3">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F] flex items-center gap-2">
+                    <ClipboardList className="w-4 h-4" />
+                    Client Requirements
+                  </p>
+                  <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                    {active.clientRequirements.map((r) => (
+                      <li key={r} className="flex items-start gap-2">
+                        <span className="text-[#D9AE5F]">•</span>
+                        <span>{r}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-3">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F] flex items-center gap-2">
+                    <Layers className="w-4 h-4" />
+                    Architecture &amp; Planning
+                  </p>
+                  <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                    {active.websitePlanning.map((p) => (
+                      <li key={p} className="flex items-start gap-2">
+                        <span className="text-[#D9AE5F]">•</span>
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-3">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-[#D9AE5F] flex items-center gap-2">
+                    <Rocket className="w-4 h-4" />
+                    Design Direction
+                  </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">{active.designDirection}</p>
+                </div>
+              </div>
+
+              {/* Prompts */}
+              <section className="space-y-4">
+                <h3 className="font-display text-xl font-semibold text-white">Copy-Ready Build Prompts</h3>
+                <div className="space-y-4">
+                  {active.aiPrompts.map((pt) => (
+                    <CopyablePromptCard key={pt.id} template={pt} />
+                  ))}
+                </div>
+              </section>
+
+              {/* Implementation & Deployment */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="rounded-xl border border-white/10 bg-[#080B10] p-6 space-y-3">
+                  <h3 className="font-display text-lg font-semibold text-white">Step-by-Step Build Plan</h3>
+                  <ol className="space-y-2.5 text-sm text-slate-300">
+                    {active.stepByStepImplementation.map((s, i) => (
+                      <li key={s} className="flex items-start gap-2.5">
+                        <span className="font-mono text-xs text-[#E8C276] tabular-nums mt-0.5">0{i + 1}</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#080B10] p-6 space-y-4">
+                  <h3 className="font-display text-lg font-semibold text-white">Deployment &amp; Final Deliverables</h3>
+                  <ul className="space-y-2 text-sm text-slate-300">
+                    {active.deployment.map((d) => (
+                      <li key={d} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-[#D9AE5F] shrink-0 mt-0.5" />
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-3 border-t border-white/10 space-y-1.5">
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                      Deliverables to hand your client
+                    </p>
+                    {active.finalDeliverables.map((del) => (
+                      <p key={del} className="text-xs text-slate-300">
+                        • {del}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Interactive Persisted QA Testing Checklist */}
+              <section className="rounded-2xl border border-[#D9AE5F]/30 bg-[#080B10] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#D9AE5F]">
+                      Interactive Quality Assurance Checklist
+                    </p>
+                    <h3 className="font-display text-lg font-semibold text-white mt-0.5">
+                      Verify every item before sending the live link
+                    </h3>
+                  </div>
+                  <span className="font-mono text-xs tabular-nums text-[#E8C276]">
+                    {checkedIndices.length} / {active.testingChecklist.length} Verified
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {active.testingChecklist.map((item, idx) => {
+                    const checked = checkedIndices.includes(idx);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        disabled={savingIdx === idx}
+                        onClick={() => handleToggle(idx)}
+                        className={`w-full text-left px-4 py-3 rounded-xl border flex items-start gap-3 transition-colors cursor-pointer ${
+                          checked
+                            ? 'border-emerald-400/35 bg-emerald-950/20 text-emerald-100'
+                            : 'border-white/10 bg-[#0D1119] text-slate-200 hover:border-white/25'
+                        }`}
+                      >
+                        {checked ? (
+                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                        )}
+                        <span className={`text-sm ${checked ? 'line-through opacity-80' : ''}`}>{item}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
-}
+};

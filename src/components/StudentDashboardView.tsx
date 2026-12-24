@@ -1,225 +1,179 @@
-import { ArrowRight, BookOpen, CheckCircle2, FolderKanban, Lock, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { ArrowRight, Award, BookOpen, CheckCircle2, Lock, Sparkles } from 'lucide-react';
 import type { PublicCourseData, UserProfile } from '../types/course';
-import { formatNaira } from './ReusableBlocks';
 
 interface StudentDashboardViewProps {
   course: PublicCourseData;
-  user: UserProfile | null;
+  user: UserProfile;
   onOpenLesson: (lessonId: string) => void;
-  onOpenProject: (projectId: string) => void;
-  onOpenAuth: () => void;
+  onOpenProjects: () => void;
   onOpenCheckout: () => void;
 }
 
-export function StudentDashboardView({
+export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
   course,
   user,
   onOpenLesson,
-  onOpenProject,
-  onOpenAuth,
+  onOpenProjects,
   onOpenCheckout,
-}: StudentDashboardViewProps) {
-  if (!user) {
-    return (
-      <div className="max-w-2xl mx-auto px-6 py-20 text-center space-y-5">
-        <h1 className="text-3xl font-display font-bold text-slate-900">Student Dashboard</h1>
-        <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          Sign in or create a free student account to track completed lessons, save your practical project checklists, and access unlocked premium modules.
-        </p>
-        <button
-          type="button"
-          onClick={onOpenAuth}
-          className="px-6 py-3 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer"
-        >
-          Sign In or Create Free Account
-        </button>
-      </div>
-    );
-  }
+}) => {
+  const allLessons = course.modules.flatMap((m) => m.lessons);
+  const completedCount = user.completedLessonIds.length;
+  const totalLessons = allLessons.length;
+  const percent = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
-  const allLessons = course.modules.flatMap((m) =>
-    m.lessons.map((l) => ({ ...l, moduleCode: m.code, moduleTitle: m.title })),
-  );
-  const completedLessons = allLessons.filter((l) => user.completedLessonIds.includes(l.id));
-  const progressPct = allLessons.length > 0 ? Math.round((completedLessons.length / allLessons.length) * 100) : 0;
-
-  const continueLesson =
+  const resumeLesson =
     allLessons.find((l) => l.id === user.lastLessonId) ||
-    allLessons.find((l) => !user.completedLessonIds.includes(l.id) && (!l.locked || user.hasPremiumAccess)) ||
+    allLessons.find((l) => !user.completedLessonIds.includes(l.id) && (l.isFree || user.hasPremiumAccess)) ||
     allLessons[0];
 
-  const activeAmount = course.pricing.introductoryOfferActive
-    ? course.pricing.introductoryPriceNgn
-    : course.pricing.standardPriceNgn;
+  const totalProjectChecks = course.projects.reduce((acc, p) => acc + p.testingChecklist.length, 0);
+  const completedProjectChecks = Object.values(user.projectChecklistProgress).reduce(
+    (acc, list) => acc + list.length,
+    0,
+  );
 
   return (
-    <div className="max-w-[1200px] mx-auto px-6 py-10 lg:py-14 space-y-10">
-      <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <p className="text-xs font-medium text-[#1D4ED8]">Student Workspace</p>
-          <h1 className="text-3xl font-display font-bold text-slate-900 mt-1">
-            Welcome back, {user.name}
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">{user.email}</p>
-        </div>
-
-        {continueLesson && (
-          <button
-            type="button"
-            onClick={() => onOpenLesson(continueLesson.id)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer whitespace-nowrap"
-          >
-            <span>Continue Learning</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        )}
-      </header>
-
-      {/* KPI Summary Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="p-6 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Enrolment Status</p>
-          <div className="flex items-center gap-2 mt-2">
-            {user.hasPremiumAccess ? (
-              <>
-                <ShieldCheck className="w-5 h-5 text-[#047857]" />
-                <span className="text-lg font-display font-bold text-slate-900">Premium Active</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-5 h-5 text-[#B45309]" />
-                <span className="text-lg font-display font-bold text-slate-900">Free Preview Tier</span>
-              </>
-            )}
-          </div>
-          <p className="text-xs text-slate-500 mt-1.5">
-            {user.hasPremiumAccess
-              ? user.accessNote || 'Full curriculum & project prompts unlocked'
-              : 'Upgrade anytime to unlock all 8 modules'}
-          </p>
-        </div>
-
-        <div className="p-6 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Course Progress</p>
-          <p className="text-2xl font-display font-bold text-slate-900 tabular-nums mt-2">{progressPct}%</p>
-          <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-3">
-            <div className="h-full bg-[#1D4ED8]" style={{ width: `${progressPct}%` }} />
-          </div>
-        </div>
-
-        <div className="p-6 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Completed Lessons</p>
-          <p className="text-2xl font-display font-bold text-slate-900 tabular-nums mt-2">
-            {completedLessons.length} / {allLessons.length}
-          </p>
-          <p className="text-xs text-slate-500 mt-1.5">Across {course.modules.length} curriculum modules</p>
-        </div>
-
-        <div className="p-6 rounded-xl border border-slate-200 bg-white">
-          <p className="text-xs text-slate-500">Next Recommended Step</p>
-          <p className="text-sm font-semibold text-slate-900 mt-2 line-clamp-2">
-            {continueLesson ? continueLesson.title : 'All lessons completed'}
-          </p>
-          {continueLesson && (
-            <button
-              type="button"
-              onClick={() => onOpenLesson(continueLesson.id)}
-              className="text-xs font-semibold text-[#1D4ED8] hover:underline mt-2 cursor-pointer"
-            >
-              Resume Lesson →
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Upgrade Banner for Free Students */}
-      {!user.hasPremiumAccess && (
-        <div className="p-6 rounded-xl border border-[#1D4ED8]/25 bg-[#EFF6FF]/70 flex flex-wrap items-center justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#1D4ED8]">Upgrade to Full Access</p>
-            <h2 className="text-lg font-display font-bold text-slate-900 mt-0.5">
-              Unlock Modules 1–8, Backend &amp; Database Integration, and All 5 Client Projects
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Pay once via Paystack ({formatNaira(activeAmount)}) with instant server verification, or contact the instructor if you are claiming the {formatNaira(course.pricing.introductoryPriceNgn)} first-student founding rate.
+    <div className="bg-[#07090D] min-h-[calc(100vh-4rem)] text-slate-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+        {/* Top Banner */}
+        <header className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
+              Student Workspace · {user.hasPremiumAccess ? 'Full Masterclass Member' : 'Free Foundation Account'}
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+              Welcome back, {user.name}
+            </h1>
+            <p className="text-sm text-slate-400">
+              {user.email}
+              {user.accessNote ? ` · ${user.accessNote}` : ''}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenCheckout}
-            className="px-5 py-2.5 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg cursor-pointer whitespace-nowrap"
-          >
-            Unlock Full Course
-          </button>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {resumeLesson && (
+              <button
+                type="button"
+                onClick={() => onOpenLesson(resumeLesson.id)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm px-5 py-3 cursor-pointer"
+              >
+                Resume Learning
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {!user.hasPremiumAccess && (
+              <button
+                type="button"
+                onClick={onOpenCheckout}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#D9AE5F]/50 bg-[#D9AE5F]/10 hover:bg-[#D9AE5F]/20 text-[#E8C276] font-semibold text-sm px-5 py-3 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                Upgrade / Apply Coupon
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Progress Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-3">
+            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-slate-400">
+              <span>Curriculum Mastery</span>
+              <BookOpen className="w-4 h-4 text-[#D9AE5F]" />
+            </div>
+            <p className="font-display text-4xl font-semibold tabular-nums text-white">{percent}%</p>
+            <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full bg-[#D9AE5F] transition-all duration-300" style={{ width: `${percent}%` }} />
+            </div>
+            <p className="font-mono text-xs tabular-nums text-slate-400">
+              {completedCount} of {totalLessons} lessons completed
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-3">
+            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-slate-400">
+              <span>Client Project QA</span>
+              <Award className="w-4 h-4 text-[#D9AE5F]" />
+            </div>
+            <p className="font-display text-4xl font-semibold tabular-nums text-white">
+              {completedProjectChecks}
+              <span className="text-lg text-slate-500">/{totalProjectChecks}</span>
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Verified testing items across the 5 guided practical builds.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenProjects}
+              className="text-xs font-medium text-[#E8C276] hover:underline cursor-pointer"
+            >
+              Open Practical Build Lab →
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-6 space-y-3">
+            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-slate-400">
+              <span>Enrolment Tier</span>
+              {user.hasPremiumAccess ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Lock className="w-4 h-4 text-slate-400" />
+              )}
+            </div>
+            <p className="font-display text-2xl font-semibold text-white">
+              {user.hasPremiumAccess ? 'Full Lifetime Access' : 'Free Foundation Tier'}
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {user.hasPremiumAccess
+                ? 'All 8 modules, interactive labs, troubleshooting archives, and 5 client builds are unlocked.'
+                : 'Module 0 & Module 1 are open. Enrol anytime—apply an instructor coupon at checkout for ₦10,000.'}
+            </p>
+          </div>
         </div>
-      )}
 
-      {/* Two-column Progress Detail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Completed Lessons */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#1D4ED8]" />
-              <h2 className="text-base font-semibold text-slate-900">Completed Lessons</h2>
-            </div>
-            <span className="text-xs font-mono text-slate-500 tabular-nums">{completedLessons.length}</span>
-          </div>
-          {completedLessons.length === 0 ? (
-            <div className="p-6 text-sm text-slate-500">
-              You have not marked any lessons complete yet. Open your first free lesson and tick “Mark Lesson Complete” at the bottom once finished.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {completedLessons.map((lesson) => (
-                <button
-                  key={lesson.id}
-                  type="button"
-                  onClick={() => onOpenLesson(lesson.id)}
-                  className="w-full px-6 py-3.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">{lesson.title}</p>
-                      <p className="text-xs text-slate-500">{lesson.moduleCode}</p>
-                    </div>
-                  </div>
-                  <span className="text-xs text-[#1D4ED8] shrink-0">Review</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
+        {/* Module-by-Module Progress */}
+        <section className="space-y-4">
+          <h2 className="font-display text-2xl font-semibold text-white">Your Module Progress</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {course.modules.map((mod) => {
+              const modDone = mod.lessons.filter((l) => user.completedLessonIds.includes(l.id)).length;
+              const modTotal = mod.lessons.length;
+              const modPct = modTotal > 0 ? Math.round((modDone / modTotal) * 100) : 0;
+              const firstLesson = mod.lessons[0];
 
-        {/* Practical Project Checklist Progress */}
-        <section className="lg:col-span-6 rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-2">
-            <FolderKanban className="w-4 h-4 text-[#1D4ED8]" />
-            <h2 className="text-base font-semibold text-slate-900">Practical Project Progress</h2>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {course.projects.map((proj) => {
-              const done = user.projectChecklistProgress[proj.id]?.length || 0;
-              const total = proj.testingChecklist.length;
-              const projPct = total > 0 ? Math.round((done / total) * 100) : 0;
               return (
-                <button
-                  key={proj.id}
-                  type="button"
-                  onClick={() => onOpenProject(proj.id)}
-                  className="w-full px-6 py-4 text-left hover:bg-slate-50 space-y-2 cursor-pointer"
+                <div
+                  key={mod.id}
+                  className="rounded-2xl border border-white/10 bg-[#0D1119] p-5 flex flex-col justify-between gap-4"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-slate-900">{proj.title}</p>
-                    <span className="text-xs font-mono text-slate-600 tabular-nums">
-                      {done}/{total} QA checks
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-wider">
+                      <span className="text-[#E8C276]">{mod.code}</span>
+                      <span className="tabular-nums text-slate-400">
+                        {modDone}/{modTotal} ({modPct}%)
+                      </span>
+                    </div>
+                    <h3 className="font-display text-lg font-semibold text-white mt-1">{mod.title}</h3>
+                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">{mod.subtitle}</p>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                    <div className="h-full bg-[#047857]" style={{ width: `${projPct}%` }} />
+
+                  <div className="space-y-3">
+                    <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full bg-[#D9AE5F]" style={{ width: `${modPct}%` }} />
+                    </div>
+                    {firstLesson && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenLesson(firstLesson.id)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E8C276] hover:text-white cursor-pointer"
+                      >
+                        {modDone > 0 ? 'Continue Module' : 'Start Module'}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -227,4 +181,4 @@ export function StudentDashboardView({
       </div>
     </div>
   );
-}
+};

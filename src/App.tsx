@@ -49,7 +49,16 @@ export default function App() {
   const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
+  const [hasRegisteredBefore, setHasRegisteredBefore] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('iam_registered_hint') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [authModalMode, setAuthModalMode] = useState<AuthMode>(() =>
+    hasRegisteredBefore ? 'login' : 'register',
+  );
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -167,6 +176,12 @@ export default function App() {
   };
 
   const handleAuthSuccess = async (authedUser: UserProfile) => {
+    try {
+      localStorage.setItem('iam_registered_hint', '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setHasRegisteredBefore(true);
     setUser(authedUser);
     await loadCourseAndSession();
     const isAdminUser =
@@ -355,12 +370,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setAuthModalMode('login');
+                  setAuthModalMode(hasRegisteredBefore ? 'login' : 'register');
                   setAuthModalOpen(true);
                 }}
-                className="rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-4 py-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-3 sm:px-4 py-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
-                Sign In
+                {hasRegisteredBefore ? (
+                  <span>Sign In</span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">Register</span>
+                    <span className="hidden sm:inline">Register for the Course</span>
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -429,7 +451,7 @@ export default function App() {
 
         {view === 'signin-gate' && (
           <SignInGateView
-            initialMode="login"
+            initialMode={hasRegisteredBefore ? 'login' : 'register'}
             adminClaimed={adminClaimed}
             envAdminConfigured={envAdminConfigured}
             adminEmail={adminEmail}

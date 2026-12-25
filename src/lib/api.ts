@@ -31,14 +31,14 @@ export function getAuthToken(): string | null {
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
-  if (authTokenInMemory) {
+  if (authTokenInMemory && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${authTokenInMemory}`);
   }
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { credentials: 'same-origin', ...options, headers });
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     const msg = typeof json.error === 'string' ? json.error : `Request failed (${res.status})`;

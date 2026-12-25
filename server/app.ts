@@ -15,6 +15,9 @@ interface AuthedRequest extends Request {
   token?: string | null;
 }
 
+const SESSION_COOKIE_NAME = 'iam_session';
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
 function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
   if (!header || typeof header !== 'string') return null;
@@ -22,8 +25,44 @@ function extractBearerToken(req: Request): string | null {
   return match ? match[1] : null;
 }
 
+function extractCookieToken(req: Request): string | null {
+  const raw = req.headers.cookie;
+  if (!raw || typeof raw !== 'string') return null;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      const val = part.slice(idx + 1).trim();
+      return /^[a-zA-Z0-9._-]+$/.test(val) ? val : null;
+    }
+  }
+  return null;
+}
+
+function isSecureRequest(req: Request): boolean {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+function setSessionCookie(req: Request, res: Response, token: string) {
+  const secure = isSecureRequest(req);
+  const flags = secure
+    ? `HttpOnly; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; SameSite=None; Secure`
+    : `HttpOnly; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; SameSite=Lax`;
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=${token}; ${flags}`);
+}
+
+function clearSessionCookie(req: Request, res: Response) {
+  const secure = isSecureRequest(req);
+  const flags = secure
+    ? 'HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure'
+    : 'HttpOnly; Path=/; Max-Age=0; SameSite=Lax';
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; ${flags}`);
+}
+
 function attachUser(req: AuthedRequest, _res: Response, next: NextFunction) {
-  const token = extractBearerToken(req);
+  const token = extractBearerToken(req) || extractCookieToken(req);
   req.token = token;
   req.user = academyStore.getUserByToken(token);
   next();
@@ -55,6 +94,7 @@ function isValidEmail(email: unknown): email is string {
 
 export function createApiApp(): Express {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '4mb' }));
   app.use(attachUser);
@@ -109,6 +149,7 @@ export function createApiApp(): Express {
     }
     try {
       const result = academyStore.registerStudent(name, email, password);
+      setSessionCookie(req, res, result.token);
       res.status(201).json(result);
     } catch (err) {
       res.status(409).json({ error: err instanceof Error ? err.message : 'Unable to register.' });
@@ -126,6 +167,7 @@ export function createApiApp(): Express {
       res.status(401).json({ error: 'Invalid email or password.' });
       return;
     }
+    setSessionCookie(req, res, result.token);
     res.json(result);
   });
 
@@ -145,6 +187,7 @@ export function createApiApp(): Express {
     }
     try {
       const result = academyStore.claimFirstAdmin(email, typeof name === 'string' ? name : 'Isaac Ameh', password);
+      setSessionCookie(req, res, result.token);
       res.status(201).json(result);
     } catch (err) {
       res.status(403).json({ error: err instanceof Error ? err.message : 'Unable to claim instructor access.' });
@@ -162,11 +205,13 @@ export function createApiApp(): Express {
       res.status(401).json({ error: `Invalid instructor credentials for ${INSTRUCTOR_ADMIN_EMAIL}.` });
       return;
     }
+    setSessionCookie(req, res, result.token);
     res.json(result);
   });
 
   app.post('/api/auth/logout', (req: AuthedRequest, res: Response) => {
     academyStore.revokeSession(req.token ?? null);
+    clearSessionCookie(req, res);
     res.json({ ok: true });
   });
 

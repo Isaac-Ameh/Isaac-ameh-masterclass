@@ -13,7 +13,7 @@ import { api, setAuthToken } from '../lib/api';
 import type { CouponValidationResult, CoursePricing, UserProfile } from '../types/course';
 import { ImageWithFallback } from './ReusableBlocks';
 
-export type AuthMode = 'login' | 'register';
+export type AuthMode = 'register' | 'login';
 
 interface AuthFormProps {
   initialMode?: AuthMode;
@@ -25,7 +25,7 @@ interface AuthFormProps {
 }
 
 const AuthFormContent: React.FC<AuthFormProps> = ({
-  initialMode = 'login',
+  initialMode = 'register',
   adminClaimed,
   envAdminConfigured,
   adminEmail,
@@ -52,7 +52,6 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
   };
 
   const isFirstTimeInstructorSetup =
-    mode === 'login' &&
     email.trim().toLowerCase() === adminEmail.toLowerCase() &&
     !adminClaimed &&
     !envAdminConfigured;
@@ -64,10 +63,14 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
 
     try {
       let res: { user: UserProfile; token: string };
-      if (mode === 'register') {
+      if (isFirstTimeInstructorSetup) {
+        res = await api.claimAdmin({
+          name: name.trim().length >= 2 ? name.trim() : 'Isaac Ameh',
+          email: adminEmail,
+          password,
+        });
+      } else if (mode === 'register') {
         res = await api.register({ name, email, password });
-      } else if (isFirstTimeInstructorSetup) {
-        res = await api.claimAdmin({ name: 'Isaac Ameh', email: adminEmail, password });
       } else {
         res = await api.login({ email, password });
       }
@@ -82,38 +85,38 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div>
         <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#D9AE5F]">
           Isaac Ameh Masterclass
         </p>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white mt-1.5 tracking-tight">
+        <h2 className="font-display text-xl sm:text-3xl font-semibold text-white mt-1.5 tracking-tight">
           {mode === 'register'
-            ? 'Create your student account'
+            ? 'Register for the Course'
             : isFirstTimeInstructorSetup
-              ? 'Set your private account password'
-              : 'Sign in to enter the studio'}
+              ? 'Set your private instructor password'
+              : 'Sign in to your course'}
         </h2>
         <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
           {contextMessage ||
             (mode === 'register'
-              ? 'Create your free account to unlock Module 0–1 foundation lessons, interactive labs, and track your progress.'
-              : 'Sign in to continue your lessons, 6-stage practical client builds, and personal portfolio assignment.')}
+              ? 'Register free to unlock Module 0–1 foundation lessons, interactive labs, and progress tracking. Your browser remembers you automatically.'
+              : 'Welcome back. Sign in with your email and password to continue your lessons and projects.')}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-[#07090D]/80 p-1">
+      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-[#07090D]/80 p-1 gap-1">
         {(
           [
+            { key: 'register', label: 'Register' },
             { key: 'login', label: 'Sign In' },
-            { key: 'register', label: 'Create Account' },
           ] as const
         ).map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => switchMode(tab.key)}
-            className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`py-2 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               mode === tab.key
                 ? 'bg-[#D9AE5F] text-[#07090D]'
                 : 'text-slate-300 hover:text-white'
@@ -134,10 +137,11 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
               type="text"
               required
               minLength={2}
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Chinedu Okafor"
-              className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
+              className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
             />
           </div>
         )}
@@ -149,10 +153,11 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
           <input
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
+            className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
           />
         </div>
 
@@ -165,6 +170,7 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
           <input
             type="password"
             required
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
             minLength={mode === 'register' || isFirstTimeInstructorSetup ? 8 : 1}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -173,7 +179,7 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
                 ? 'Minimum 8 characters'
                 : 'Enter your password'
             }
-            className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
+            className="w-full rounded-xl border border-white/15 bg-[#07090D]/90 px-4 py-3.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#D9AE5F]"
           />
         </div>
 
@@ -184,7 +190,7 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
         )}
 
         {error && (
-          <div className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-4 py-3 text-xs text-rose-200 leading-relaxed">
             {error}
           </div>
         )}
@@ -195,26 +201,28 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
           className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] disabled:opacity-60 text-[#07090D] font-semibold text-sm py-3.5 px-5 transition-colors cursor-pointer"
         >
           {loading ? (
-            'Authenticating...'
+            'Please wait...'
           ) : (
             <>
-              {mode === 'register'
-                ? 'Create Account & Enter'
-                : isFirstTimeInstructorSetup
-                  ? 'Set Password & Sign In'
-                  : 'Sign In'}
-              <ArrowRight className="w-4 h-4" />
+              <span>
+                {mode === 'register'
+                  ? 'Register for the Course'
+                  : isFirstTimeInstructorSetup
+                    ? 'Set Password & Sign In'
+                    : 'Sign In'}
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </>
           )}
         </button>
       </form>
 
-      <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-400">
+      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#D9AE5F]" />
-          Server-verified session
+          Auto-remember session
         </span>
-        <span>Clerk &amp; Supabase ready</span>
+        <span>Secure &amp; encrypted</span>
       </div>
     </div>
   );
@@ -231,7 +239,7 @@ interface SignInGateViewProps {
 }
 
 export const SignInGateView: React.FC<SignInGateViewProps> = ({
-  initialMode = 'login',
+  initialMode = 'register',
   adminClaimed,
   envAdminConfigured,
   adminEmail,
@@ -240,7 +248,7 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
   onBackToOverview,
 }) => {
   return (
-    <section className="relative min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12 overflow-hidden">
+    <section className="relative min-h-[calc(100dvh-4rem)] flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12 overflow-hidden">
       <div className="absolute inset-0">
         <ImageWithFallback
           src="/src/assets/images/backdrop_auth_atelier_1798074831095.jpg"
@@ -261,13 +269,13 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
         <button
           type="button"
           onClick={onBackToOverview}
-          className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-300 hover:text-[#E8C276] mb-5 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-slate-300 hover:text-[#E8C276] mb-4 sm:mb-5 cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Masterclass Overview
         </button>
 
-        <div className="rounded-2xl border border-white/15 bg-[#0D1119]/88 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-black/60">
+        <div className="rounded-2xl border border-white/15 bg-[#0D1119]/88 backdrop-blur-xl p-5 sm:p-8 shadow-2xl shadow-black/60">
           <AuthFormContent
             initialMode={initialMode}
             adminClaimed={adminClaimed}
@@ -276,8 +284,8 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
             onSuccess={onSuccess}
             contextMessage={
               targetLabel
-                ? `Sign in or create a free student account to open ${targetLabel}.`
-                : 'Sign in or create a free student account to enter Isaac Ameh Masterclass lessons and workspaces.'
+                ? `Register or sign in to open ${targetLabel}.`
+                : 'Register or sign in to enter Isaac Ameh Masterclass lessons and workspaces.'
             }
           />
         </div>
@@ -308,13 +316,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/15 bg-[#0D1119] p-6 sm:p-8 shadow-2xl animate-fade-rise">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 backdrop-blur-md p-3 sm:p-4">
+      <div className="relative w-full max-w-md max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/15 bg-[#0D1119] p-5 sm:p-8 shadow-2xl animate-fade-rise my-auto">
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 w-9 h-9 rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
+          aria-label="Close course registration dialog"
+          className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 w-9 h-9 rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 hover:text-white flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -548,7 +556,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-sm py-3.5 px-5 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              Sign In to Complete Enrolment
+              Register for the Course to Enrol
             </button>
           ) : (
             <button

@@ -5,18 +5,16 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
-  PlayCircle,
-  ShieldCheck,
   Tag,
 } from 'lucide-react';
-import type { PublicCourseData, ToolLogoKey, UserProfile } from '../types/course';
+import type { PublicCourseData, UserProfile } from '../types/course';
 import { InteractiveDiagram } from './InteractiveDiagram';
+import { ProductionStackPipeline } from './ProductionStackPipeline';
 import {
   ImageWithFallback,
   PromptComparisonCard,
   TroubleshootingQACard,
 } from './ReusableBlocks';
-import { TOOL_BRAND_HOVER, ToolLogo } from './ToolLogos';
 
 interface HomepageViewProps {
   course: PublicCourseData;
@@ -25,24 +23,6 @@ interface HomepageViewProps {
   onOpenLesson: (lessonId: string) => void;
   onOpenCheckout: () => void;
 }
-
-const ECOSYSTEM_TOOLS: {
-  key: ToolLogoKey;
-  name: string;
-  stage: string;
-  role: string;
-}[] = [
-  { key: 'chatgpt', name: 'ChatGPT', stage: 'Plan', role: 'Client discovery & structured specs' },
-  { key: 'claude', name: 'Claude', stage: 'Reason', role: 'Architecture review & clean copywriting' },
-  { key: 'gemini', name: 'Gemini', stage: 'Research', role: 'Multi-page planning & technical checks' },
-  { key: 'stitch', name: 'Google Stitch', stage: 'Design', role: 'Editorial UI hierarchy before code' },
-  { key: 'aistudio', name: 'Google AI Studio', stage: 'Build', role: 'Full-stack iterative app generation' },
-  { key: 'supabase', name: 'Supabase', stage: 'Database', role: 'PostgreSQL tables, storage & RLS security' },
-  { key: 'clerk', name: 'Clerk', stage: 'Auth', role: 'Student sign-in, roles & protected sessions' },
-  { key: 'github', name: 'GitHub', stage: 'Safety', role: 'Checkpoints, rollbacks & clean deployment' },
-  { key: 'paystack', name: 'Paystack', stage: 'Payments', role: 'Naira checkout & server verification' },
-  { key: 'resend', name: 'Resend', stage: 'Email', role: 'Transactional receipts & booking alerts' },
-];
 
 export const HomepageView: React.FC<HomepageViewProps> = ({
   course,
@@ -268,64 +248,8 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
         </div>
       </section>
 
-      {/* 4. ASYMMETRIC MODERN STACK BENTO (7/5 SPLIT — NO REPETITIVE EQUAL CARDS) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 border-b border-white/10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
-            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
-              The Production Stack You Master
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight leading-tight">
-              Every modern tool in one connected workflow.
-            </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Instead of guessing which platform does what, you learn the exact job of every tool—from shaping layouts in Google Stitch to storing client data in Supabase, gating accounts with Clerk, and verifying Naira payments with Paystack.
-            </p>
-            <div className="pt-2 space-y-2.5 text-xs font-mono text-slate-400">
-              <p className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#D9AE5F]" />
-                Verified official docs embedded inside every module
-              </p>
-              <p className="flex items-center gap-2">
-                <PlayCircle className="w-4 h-4 text-[#D9AE5F]" />
-                100% live-verified YouTube deep-dive references
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {ECOSYSTEM_TOOLS.map((tool) => {
-              const accent = TOOL_BRAND_HOVER[tool.key];
-              return (
-                <div
-                  key={tool.key}
-                  className={`group rounded-xl border border-white/10 bg-[#0D1119] p-4 flex items-start gap-3.5 transition-all duration-300 ease-out hover:-translate-y-1 ${accent.borderHover} ${accent.shadowHover}`}
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl border border-white/10 bg-[#141A26] flex items-center justify-center shrink-0 text-white transition-all duration-300 ease-out ${accent.iconBgHover}`}
-                  >
-                    <ToolLogo
-                      logoKey={tool.key}
-                      className="w-5 h-5 transition-transform duration-300 ease-out group-hover:scale-110"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display text-sm font-semibold text-white transition-colors duration-200 group-hover:text-[#E8C276]">
-                        {tool.name}
-                      </h3>
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-[#E8C276]">
-                        · {tool.stage}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">{tool.role}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* 4. 4-STAGE CONNECTED PRODUCTION STACK PIPELINE */}
+      <ProductionStackPipeline />
 
       {/* 5. WIDESCREEN CINEMA PROJECT SHOWCASE (5 REAL CLIENT BUILDS) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 border-b border-white/10">
@@ -418,7 +342,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="max-w-2xl">
             <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D9AE5F]">
-              Complete Curriculum · Sign In Required To Study
+              Complete Curriculum · Course Registration Required To Study
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-white mt-2 tracking-tight">
               From zero technical vocabulary to live client deployments

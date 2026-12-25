@@ -394,6 +394,181 @@
   background-color: rgba(255, 255, 255, 0.2) !important;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================================
+   4-STAGE CONNECTED WORKFLOW PIPELINE (DARK CHARCOAL/GOLD & DAY CREAM/BRONZE)
+   ============================================================================ */
+.pipeline-line-idle {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.pipeline-line-active {
+  background-color: rgba(217, 174, 95, 0.78);
+}
+
+.pipeline-node-idle {
+  background-color: #0d1119;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+}
+
+.pipeline-node-passed {
+  background-color: rgba(217, 174, 95, 0.12);
+  border-color: rgba(217, 174, 95, 0.45);
+  color: #e8c276;
+}
+
+.pipeline-node-active {
+  background-color: #d9ae5f;
+  border-color: #e8c276;
+  color: #07090d;
+  box-shadow: 0 8px 24px -10px rgba(217, 174, 95, 0.55);
+}
+
+.pipeline-card-active {
+  border-color: rgba(217, 174, 95, 0.62);
+  box-shadow: 0 14px 32px -18px rgba(217, 174, 95, 0.38);
+}
+
+.pipeline-card-stage-selected {
+  border-color: rgba(217, 174, 95, 0.28);
+}
+
+.pipeline-nav-active {
+  background-color: rgba(217, 174, 95, 0.1);
+}
+
+.pipeline-icon-active {
+  border-color: rgba(217, 174, 95, 0.48);
+}
+
+/* Mobile Sticky 4-Stage Progress Bar & Tap-First Tool Chips (Dark Mode) */
+.pipeline-mobile-bar {
+  background-color: rgba(7, 9, 13, 0.92);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.pipeline-mobile-tab-idle {
+  background-color: #0d1119;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+.pipeline-mobile-tab-passed {
+  background-color: rgba(217, 174, 95, 0.1);
+  border-color: rgba(217, 174, 95, 0.35);
+  color: #e8c276;
+}
+
+.pipeline-mobile-tab-active {
+  background-color: #d9ae5f;
+  border-color: #e8c276;
+  color: #07090d;
+}
+
+.pipeline-tool-chip-idle {
+  background-color: #0d1119;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+.pipeline-tool-chip-active {
+  background-color: rgba(217, 174, 95, 0.14);
+  border-color: rgba(217, 174, 95, 0.65);
+  color: #f3d89b;
+}
+
+/* Day (Light) Mode — Warm Cream Canvas, #FFFFFF Cards, #946312 Burnished Bronze */
+[data-theme="light"] .pipeline-line-idle {
+  background-color: rgba(20, 24, 33, 0.14);
+}
+
+[data-theme="light"] .pipeline-line-active {
+  background-color: rgba(148, 99, 18, 0.78);
+}
+
+[data-theme="light"] .pipeline-node-idle {
+  background-color: #ffffff;
+  border-color: rgba(20, 24, 33, 0.16);
+  color: #596478;
+}
+
+[data-theme="light"] .pipeline-node-passed {
+  background-color: rgba(148, 99, 18, 0.1);
+  border-color: rgba(148, 99, 18, 0.42);
+  color: #946312;
+}
+
+[data-theme="light"] .pipeline-node-active {
+  background-color: #946312;
+  border-color: #7c520d;
+  color: #ffffff;
+  box-shadow: 0 8px 22px -10px rgba(148, 99, 18, 0.52);
+}
+
+[data-theme="light"] .pipeline-card-active {
+  background-color: #ffffff;
+  border-color: rgba(148, 99, 18, 0.6);
+  box-shadow: 0 12px 28px -16px rgba(148, 99, 18, 0.3);
+}
+
+[data-theme="light"] .pipeline-card-stage-selected {
+  background-color: #ffffff;
+  border-color: rgba(148, 99, 18, 0.28);
+}
+
+[data-theme="light"] .pipeline-nav-active {
+  background-color: rgba(148, 99, 18, 0.09);
+}
+
+[data-theme="light"] .pipeline-icon-active {
+  border-color: rgba(148, 99, 18, 0.45);
+}
+
+[data-theme="light"] .pipeline-mobile-bar {
+  background-color: rgba(250, 247, 242, 0.95);
+  border-color: rgba(20, 24, 33, 0.12);
+}
+
+[data-theme="light"] .pipeline-mobile-tab-idle {
+  background-color: #ffffff;
+  border-color: rgba(20, 24, 33, 0.15);
+  color: #3d4656;
+}
+
+[data-theme="light"] .pipeline-mobile-tab-passed {
+  background-color: rgba(148, 99, 18, 0.09);
+  border-color: rgba(148, 99, 18, 0.35);
+  color: #946312;
+}
+
+[data-theme="light"] .pipeline-mobile-tab-active {
+  background-color: #946312;
+  border-color: #7c520d;
+  color: #ffffff;
+}
+
+[data-theme="light"] .pipeline-tool-chip-idle {
+  background-color: #ffffff;
+  border-color: rgba(20, 24, 33, 0.16);
+  color: #1f2633;
+}
+
+[data-theme="light"] .pipeline-tool-chip-active {
+  background-color: #fdf6e7;
+  border-color: #946312;
+  color: #7c520d;
+  box-shadow: 0 4px 14px -8px rgba(148, 99, 18, 0.45);
+}
+
 /* ============================================================================
    ARCHIVAL CERTIFICATE CANVAS & CLEAN LANDSCAPE PDF PRINT STYLES
    ============================================================================ */

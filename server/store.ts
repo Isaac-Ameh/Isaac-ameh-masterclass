@@ -59,6 +59,7 @@ interface PersistedState {
   users: StoredUser[];
   payments: PaymentRecord[];
   certificates: CertificateRecord[];
+  sessions?: SessionRecord[];
   claimedAdminHash?: string;
   claimedAdminSalt?: string;
   claimedAdminEmail?: string;
@@ -168,6 +169,12 @@ class AcademyStore {
   constructor() {
     ensureDirs();
     this.state = this.loadState();
+    const now = Date.now();
+    for (const s of this.state.sessions || []) {
+      if (s && s.tokenHash && s.userId && s.expiresAt > now) {
+        this.sessions.set(s.tokenHash, s);
+      }
+    }
   }
 
   private createDefaultState(): PersistedState {
@@ -462,6 +469,20 @@ class AcademyStore {
     return { user: this.toPublicUser(user), token };
   }
 
+  private persistSessions() {
+    const now = Date.now();
+    const active: SessionRecord[] = [];
+    for (const [key, rec] of this.sessions.entries()) {
+      if (rec.expiresAt > now) {
+        active.push(rec);
+      } else {
+        this.sessions.delete(key);
+      }
+    }
+    this.state.sessions = active;
+    this.saveState();
+  }
+
   public createSession(userId: string, role: 'student' | 'admin'): string {
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashToken(rawToken);
@@ -473,6 +494,7 @@ class AcademyStore {
       createdAt: now,
       expiresAt: now + 1000 * 60 * 60 * 24 * 7,
     });
+    this.persistSessions();
     return rawToken;
   }
 
@@ -482,6 +504,7 @@ class AcademyStore {
     if (!session) return null;
     if (Date.now() > session.expiresAt) {
       this.sessions.delete(session.tokenHash);
+      this.persistSessions();
       return null;
     }
     const user = this.state.users.find((u) => u.id === session.userId);
@@ -491,7 +514,9 @@ class AcademyStore {
 
   public revokeSession(rawToken: string | null) {
     if (!rawToken) return;
-    this.sessions.delete(hashToken(rawToken));
+    if (this.sessions.delete(hashToken(rawToken))) {
+      this.persistSessions();
+    }
   }
 
   private toPublicUser(u: StoredUser): UserProfile {

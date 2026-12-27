@@ -16,8 +16,8 @@
   }
 
   html[data-theme="light"] {
-    color: #141821;
-    background-color: #faf7f2;
+    color: #18140f;
+    background-color: #f9f6f0;
   }
 
   h1, h2, h3, .font-display {
@@ -68,116 +68,126 @@
 }
 
 /* ============================================================================
-   WARM IVORY DAY MODE ([data-theme="light"])
+   PRINT-EDITORIAL ALABASTER DAY MODE ([data-theme="light"])
+   Canvas: #F9F6F0 · Cards: #FFFFFF · Borders: #E6DFD1 · Accent: #946312
    ============================================================================ */
 [data-theme="light"] body {
-  background-color: #faf7f2 !important;
-  color: #141821 !important;
+  background-color: #f9f6f0 !important;
+  color: #18140f !important;
 }
 
-/* Hero in Warm Ivory Day Mode — sunlit architectural studio visible through alabaster veil */
+/* Hero in Editorial Alabaster Day Mode */
 [data-theme="light"] .hero-photo {
-  opacity: 0.9;
-  filter: brightness(1.03) saturate(0.95);
+  opacity: 0.88;
+  filter: brightness(1.04) saturate(0.92);
 }
 
 [data-theme="light"] .hero-scrim-overlay {
   background:
     linear-gradient(
       180deg,
-      rgba(250, 247, 242, 0.72) 0%,
-      rgba(250, 247, 242, 0.56) 46%,
-      rgba(250, 247, 242, 0.94) 100%
+      rgba(249, 246, 240, 0.76) 0%,
+      rgba(249, 246, 240, 0.6) 46%,
+      rgba(249, 246, 240, 0.96) 100%
     ),
     radial-gradient(
       ellipse 68% 52% at 50% 44%,
-      rgba(250, 247, 242, 0.74) 0%,
-      rgba(250, 247, 242, 0.34) 74%,
-      rgba(250, 247, 242, 0.52) 100%
+      rgba(249, 246, 240, 0.78) 0%,
+      rgba(249, 246, 240, 0.38) 74%,
+      rgba(249, 246, 240, 0.56) 100%
     );
 }
 
 [data-theme="light"] .hero-title {
-  color: #141821 !important;
-  text-shadow: 0 1px 18px rgba(250, 247, 242, 0.85);
+  color: #18140f !important;
+  text-shadow: 0 1px 18px rgba(249, 246, 240, 0.9);
 }
 
 [data-theme="light"] .hero-subtitle {
-  color: #2f3848 !important;
+  color: #2f2a24 !important;
 }
 
 [data-theme="light"] .hero-secondary-link {
-  color: #141821 !important;
-  text-decoration-color: rgba(20, 24, 33, 0.35) !important;
+  color: #18140f !important;
+  text-decoration-color: rgba(24, 20, 15, 0.32) !important;
 }
 
 [data-theme="light"] .hero-secondary-link:hover {
-  color: #9a6b16 !important;
-  text-decoration-color: #9a6b16 !important;
+  color: #946312 !important;
+  text-decoration-color: #946312 !important;
 }
 
 [data-theme="light"] .hero-caption {
-  color: #495366 !important;
+  color: #4d463c !important;
 }
 
-/* Canvas backgrounds */
+/* Warm Alabaster Canvas & Sticky Header Surfaces */
 [data-theme="light"] .bg-\[\#07090D\] {
-  background-color: #faf7f2 !important;
+  background-color: #f9f6f0 !important;
 }
 
 [data-theme="light"] .bg-\[\#07090D\]\/88 {
-  background-color: rgba(250, 247, 242, 0.9) !important;
+  background-color: rgba(249, 246, 240, 0.92) !important;
 }
 
 [data-theme="light"] .bg-\[\#07090D\]\/80 {
-  background-color: rgba(250, 247, 242, 0.86) !important;
+  background-color: rgba(249, 246, 240, 0.88) !important;
 }
 
 [data-theme="light"] .bg-\[\#05070B\] {
-  background-color: #f1eae0 !important;
+  background-color: #f1ede4 !important;
 }
 
-/* Elevated card surfaces */
+/* Elevated Interactive Cards, Lab Shells & Tool Containers (#FFFFFF + #E6DFD1 + Warm Shadow) */
 [data-theme="light"] .bg-\[\#0D1119\],
 [data-theme="light"] .bg-\[\#0E131D\],
 [data-theme="light"] .bg-\[\#111520\],
 [data-theme="light"] .bg-\[\#111622\],
-[data-theme="light"] .bg-\[\#0B0F17\] {
+[data-theme="light"] .bg-\[\#0B0F17\],
+[data-theme="light"] .bg-\[\#121722\] {
   background-color: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(20, 24, 33, 0.05);
+  border-color: #e6dfd1 !important;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04) !important;
 }
 
-/* Recessed / secondary panel surfaces */
+/* Soft Editorial Structural Headers & Recessed Inset Surfaces */
 [data-theme="light"] .bg-\[\#0A0D14\],
-[data-theme="light"] .bg-\[\#0A0D14\]\/80,
 [data-theme="light"] .bg-\[\#0A0D14\]\/95,
-[data-theme="light"] .bg-\[\#080B10\],
 [data-theme="light"] .bg-\[\#090C12\],
 [data-theme="light"] .bg-\[\#090C13\],
-[data-theme="light"] .bg-\[\#0A0E16\],
-[data-theme="light"] .bg-\[\#121722\],
-[data-theme="light"] .bg-\[\#141A26\] {
-  background-color: #f3ede2 !important;
+[data-theme="light"] .bg-\[\#0A0E16\] {
+  background-color: #faf7f1 !important;
 }
 
 [data-theme="light"] .bg-\[\#0A0D14\]\/80 {
-  background-color: rgba(243, 237, 226, 0.9) !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Tool Icon Containers & Diagram Detail Wells */
+[data-theme="light"] .bg-\[\#141A26\] {
+  background-color: #f9f6f0 !important;
+  border-color: #e6dfd1 !important;
+}
+
+[data-theme="light"] .bg-\[\#080B10\] {
+  background-color: #f1ede4 !important;
+  border-color: #e6dfd1 !important;
 }
 
 [data-theme="light"] .bg-white\/\[0\.03\],
 [data-theme="light"] .bg-white\/\[0\.04\],
 [data-theme="light"] .bg-white\/5 {
-  background-color: rgba(20, 24, 33, 0.04) !important;
+  background-color: #ffffff !important;
 }
 
 [data-theme="light"] .bg-white\/10 {
-  background-color: rgba(20, 24, 33, 0.1) !important;
+  background-color: rgba(24, 20, 15, 0.08) !important;
 }
 
 [data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover,
 [data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
 [data-theme="light"] .hover\:bg-white\/\[0\.05\]:hover {
-  background-color: rgba(20, 24, 33, 0.06) !important;
+  background-color: rgba(148, 99, 18, 0.06) !important;
 }
 
 /* Inputs, textareas & selects in Day Mode */
@@ -185,135 +195,150 @@
 [data-theme="light"] textarea.bg-\[\#07090D\],
 [data-theme="light"] select.bg-\[\#07090D\] {
   background-color: #ffffff !important;
-  color: #141821 !important;
-  border-color: rgba(20, 24, 33, 0.18) !important;
+  color: #18140f !important;
+  border-color: #e6dfd1 !important;
 }
 
-/* Code & prompt <pre> blocks stay crisp warm dark-charcoal for clean code legibility */
-[data-theme="light"] pre {
-  background-color: #161b24 !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(20, 24, 33, 0.16) !important;
+/* Daylight Code Snippets & Prompt Blocks: Soft Slate-Tinted Inset (#F1EDE4) + Dark Charcoal Monospace */
+[data-theme="light"] pre,
+[data-theme="light"] .editorial-code-inset {
+  background-color: #f1ede4 !important;
+  color: #1e242e !important;
+  border-color: #e6dfd1 !important;
+  box-shadow: inset 0 1px 2px rgba(24, 20, 15, 0.03) !important;
 }
 
 [data-theme="light"] pre.text-emerald-200\/90,
 [data-theme="light"] pre.text-emerald-300 {
-  color: #6ee7b7 !important;
+  color: #14532d !important;
 }
 
 [data-theme="light"] pre.text-rose-300 {
-  color: #fda4af !important;
+  color: #1e242e !important;
+  border-color: #e4ccc8 !important;
 }
 
-/* Dark inline code snippets inside diagrams */
+/* Inline API & Request Code Snippets inside Interactive Diagrams */
 [data-theme="light"] .bg-\[\#05070A\] {
-  background-color: #161b24 !important;
-  color: #7dd3fc !important;
-}
-
-/* Prompt comparison quote boxes stay crisp on light */
-[data-theme="light"] p.font-mono.bg-\[\#07090D\] {
   background-color: #ffffff !important;
-  color: #1e293b !important;
+  color: #1e242e !important;
+  border-color: #e6dfd1 !important;
 }
 
-/* Borders & dividers */
+/* Prompt Comparison Quote Boxes (Before vs. After Prompt Lab) */
+[data-theme="light"] p.font-mono.bg-\[\#07090D\],
+[data-theme="light"] .editorial-prompt-inset {
+  background-color: #f1ede4 !important;
+  color: #1e242e !important;
+  border-color: #e6dfd1 !important;
+}
+
+/* Warm Archival Hairline Borders & Dividers (#E6DFD1) */
 [data-theme="light"] .border-white\/10,
 [data-theme="light"] .border-white\/15,
 [data-theme="light"] .border-white\/20,
 [data-theme="light"] .border-white\/5 {
-  border-color: rgba(20, 24, 33, 0.12) !important;
+  border-color: #e6dfd1 !important;
 }
 
 [data-theme="light"] .hover\:border-white\/25:hover,
 [data-theme="light"] .hover\:border-white\/30:hover {
-  border-color: rgba(20, 24, 33, 0.28) !important;
+  border-color: #cfc5b2 !important;
 }
 
 [data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(20, 24, 33, 0.1) !important;
+  border-color: #e6dfd1 !important;
 }
 
-/* Primary & Secondary Typography in Warm Ivory Day Mode */
+/* Primary & Secondary Editorial Ink Typography */
 [data-theme="light"] .text-white {
-  color: #141821 !important;
+  color: #18140f !important;
 }
 
 [data-theme="light"] .text-slate-100,
 [data-theme="light"] .text-slate-200 {
-  color: #1f2633 !important;
+  color: #211d18 !important;
 }
 
 [data-theme="light"] .text-slate-300 {
-  color: #3d4656 !important;
+  color: #3d3730 !important;
 }
 
 [data-theme="light"] .text-slate-400 {
-  color: #596478 !important;
+  color: #5b5349 !important;
 }
 
 [data-theme="light"] .text-slate-500 {
-  color: #6b7689 !important;
+  color: #6d6459 !important;
 }
 
 [data-theme="light"] .hover\:text-white:hover {
-  color: #141821 !important;
+  color: #18140f !important;
 }
 
-/* Burnished Bronze-Gold accents tuned for WCAG AA contrast on ivory & white */
+/* Rich Burnished Bronze (#946312) for Eyebrows, Step Numbers (01, 02, 03) & Active Accents (WCAG AA) */
 [data-theme="light"] .text-\[\#E8C276\],
 [data-theme="light"] .text-\[\#D9AE5F\],
 [data-theme="light"] .text-\[\#F3D89B\] {
-  color: #9a6b16 !important;
+  color: #946312 !important;
 }
 
 [data-theme="light"] .hover\:text-\[\#E8C276\]:hover,
 [data-theme="light"] .group:hover .group-hover\:text-\[\#E8C276\] {
-  color: #855a0e !important;
+  color: #784e0c !important;
 }
 
+[data-theme="light"] .bg-\[\#D9AE5F\]\/80 {
+  background-color: #946312 !important;
+}
+
+[data-theme="light"] .border-\[\#D9AE5F\],
 [data-theme="light"] .border-\[\#D9AE5F\]\/30,
 [data-theme="light"] .border-\[\#D9AE5F\]\/35,
 [data-theme="light"] .border-\[\#D9AE5F\]\/40,
 [data-theme="light"] .border-\[\#D9AE5F\]\/50,
 [data-theme="light"] .border-\[\#D9AE5F\]\/25 {
-  border-color: rgba(154, 107, 22, 0.35) !important;
+  border-color: rgba(148, 99, 18, 0.42) !important;
 }
 
 [data-theme="light"] .bg-\[\#D9AE5F\]\/10,
 [data-theme="light"] .bg-\[\#D9AE5F\]\/15 {
-  background-color: rgba(217, 174, 95, 0.16) !important;
+  background-color: rgba(148, 99, 18, 0.1) !important;
 }
 
-/* Keep solid gold CTA buttons legible with deep dark ink */
+/* Solid Active Badges, Active Tabs & Primary CTAs in Burnished Bronze (#946312) with Crisp White Text */
 [data-theme="light"] .bg-\[\#D9AE5F\] {
-  background-color: #d4a348 !important;
-  color: #0c1018 !important;
+  background-color: #946312 !important;
+  color: #ffffff !important;
 }
 
 [data-theme="light"] .bg-\[\#D9AE5F\]:hover,
 [data-theme="light"] .hover\:bg-\[\#E8C276\]:hover {
-  background-color: #e0b35e !important;
+  background-color: #7c520d !important;
+  color: #ffffff !important;
 }
 
-/* Semantic emerald / rose / amber / sky status colors tuned for ivory */
+/* Semantic Emerald / Rose / Amber / Sky Tints Refined for Editorial Print Harmony */
+[data-theme="light"] .bg-emerald-950\/\[0\.12\] {
+  background-color: #f6faf7 !important;
+}
+
 [data-theme="light"] .bg-emerald-950\/15,
 [data-theme="light"] .bg-emerald-950\/20,
 [data-theme="light"] .bg-emerald-950\/25,
 [data-theme="light"] .bg-emerald-950\/30,
 [data-theme="light"] .bg-emerald-950\/60,
-[data-theme="light"] .bg-emerald-950\/\[0\.12\],
 [data-theme="light"] .bg-emerald-500\/10,
 [data-theme="light"] .bg-emerald-500\/15,
 [data-theme="light"] .bg-emerald-500\/20 {
-  background-color: #ecfdf5 !important;
+  background-color: #f1f8f4 !important;
 }
 
 [data-theme="light"] .text-emerald-100,
 [data-theme="light"] .text-emerald-200,
 [data-theme="light"] .text-emerald-300,
 [data-theme="light"] .text-emerald-400 {
-  color: #047857 !important;
+  color: #0f6b4a !important;
 }
 
 [data-theme="light"] .border-emerald-400\/20,
@@ -322,26 +347,29 @@
 [data-theme="light"] .border-emerald-400\/35,
 [data-theme="light"] .border-emerald-400\/40,
 [data-theme="light"] .border-emerald-400\/50 {
-  border-color: rgba(4, 120, 87, 0.28) !important;
+  border-color: rgba(15, 107, 74, 0.25) !important;
+}
+
+[data-theme="light"] .bg-rose-950\/\[0\.12\] {
+  background-color: #fcf7f6 !important;
 }
 
 [data-theme="light"] .bg-rose-950\/15,
 [data-theme="light"] .bg-rose-950\/20,
 [data-theme="light"] .bg-rose-950\/30,
 [data-theme="light"] .bg-rose-950\/60,
-[data-theme="light"] .bg-rose-950\/\[0\.12\],
 [data-theme="light"] .bg-rose-500\/10,
 [data-theme="light"] .bg-rose-500\/15,
 [data-theme="light"] .bg-rose-500\/20,
 [data-theme="light"] .bg-rose-500\/25 {
-  background-color: #fff1f2 !important;
+  background-color: #fdf4f3 !important;
 }
 
 [data-theme="light"] .text-rose-100,
 [data-theme="light"] .text-rose-200,
 [data-theme="light"] .text-rose-300,
 [data-theme="light"] .text-rose-400 {
-  color: #be123c !important;
+  color: #9f1239 !important;
 }
 
 [data-theme="light"] .border-rose-400\/20,
@@ -350,24 +378,24 @@
 [data-theme="light"] .border-rose-400\/35,
 [data-theme="light"] .border-rose-400\/40,
 [data-theme="light"] .border-rose-400\/50 {
-  border-color: rgba(190, 18, 60, 0.26) !important;
+  border-color: rgba(159, 18, 57, 0.24) !important;
 }
 
 [data-theme="light"] .bg-amber-950\/15,
 [data-theme="light"] .bg-amber-950\/25,
 [data-theme="light"] .bg-amber-500\/20 {
-  background-color: #fffbeb !important;
+  background-color: #fbf6eb !important;
 }
 
 [data-theme="light"] .text-amber-100,
 [data-theme="light"] .text-amber-200,
 [data-theme="light"] .text-amber-300 {
-  color: #b45309 !important;
+  color: #946312 !important;
 }
 
 [data-theme="light"] .border-amber-400\/25,
 [data-theme="light"] .border-amber-400\/30 {
-  border-color: rgba(180, 83, 9, 0.28) !important;
+  border-color: rgba(148, 99, 18, 0.3) !important;
 }
 
 [data-theme="light"] .text-sky-300 {
@@ -390,8 +418,100 @@
   color: #e8c276 !important;
 }
 
+[data-theme="light"] .keep-photo-dark .bg-\[\#D9AE5F\] {
+  background-color: #d9ae5f !important;
+  color: #07090d !important;
+}
+
+[data-theme="light"] .keep-photo-dark .bg-\[\#D9AE5F\]:hover {
+  background-color: #e8c276 !important;
+  color: #07090d !important;
+}
+
 [data-theme="light"] .keep-photo-dark .bg-white\/15 {
   background-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Embedded Oak & Steel Grooming Luxury Preview (Preserves Charcoal & Brass Brand Identity in Day Mode) */
+[data-theme="light"] .oak-site-canvas {
+  background-color: #0c0b0a !important;
+  color: #faf6ee !important;
+}
+
+[data-theme="light"] .oak-site-canvas .oak-surface {
+  background-color: #141210 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .oak-site-canvas .oak-surface-active {
+  background-color: rgba(217, 174, 95, 0.1) !important;
+  border-color: rgba(217, 174, 95, 0.55) !important;
+}
+
+[data-theme="light"] .oak-site-canvas .oak-input {
+  background-color: #0c0b0a !important;
+  color: #faf6ee !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+[data-theme="light"] .oak-site-canvas .oak-input::placeholder {
+  color: #78716c !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-white,
+[data-theme="light"] .oak-site-canvas .text-\[\#FAF6EE\] {
+  color: #faf6ee !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-stone-200,
+[data-theme="light"] .oak-site-canvas .text-stone-300 {
+  color: #d6d3d1 !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-stone-400 {
+  color: #a8a29e !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-stone-500 {
+  color: #78716c !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-\[\#E8C276\],
+[data-theme="light"] .oak-site-canvas .text-\[\#D9AE5F\] {
+  color: #e8c276 !important;
+}
+
+[data-theme="light"] .oak-site-canvas .border-white\/10,
+[data-theme="light"] .oak-site-canvas .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="light"] .oak-site-canvas .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="light"] .oak-site-canvas .bg-\[\#D9AE5F\] {
+  background-color: #d9ae5f !important;
+  color: #0c0b0a !important;
+}
+
+[data-theme="light"] .oak-site-canvas .bg-\[\#D9AE5F\]:hover {
+  background-color: #e8c276 !important;
+  color: #0c0b0a !important;
+}
+
+[data-theme="light"] .oak-site-canvas .bg-emerald-950\/30 {
+  background-color: rgba(6, 78, 59, 0.32) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="light"] .oak-site-canvas .text-rose-300 {
+  color: #fda4af !important;
 }
 
 .no-scrollbar {
@@ -404,7 +524,7 @@
 }
 
 /* ============================================================================
-   4-STAGE CONNECTED WORKFLOW PIPELINE (DARK CHARCOAL/GOLD & DAY CREAM/BRONZE)
+   4-STAGE CONNECTED WORKFLOW PIPELINE (DARK CHARCOAL/GOLD & DAY ALABASTER/BRONZE)
    ============================================================================ */
 .pipeline-line-idle {
   background-color: rgba(255, 255, 255, 0.14);
@@ -486,23 +606,24 @@
   color: #f3d89b;
 }
 
-/* Day (Light) Mode — Warm Cream Canvas, #FFFFFF Cards, #946312 Burnished Bronze */
+/* Day (Light) Mode — Warm Alabaster #F9F6F0, #FFFFFF Cards, #E6DFD1 Borders, #946312 Burnished Bronze */
 [data-theme="light"] .pipeline-line-idle {
-  background-color: rgba(20, 24, 33, 0.14);
+  background-color: #e6dfd1;
 }
 
 [data-theme="light"] .pipeline-line-active {
-  background-color: rgba(148, 99, 18, 0.78);
+  background-color: #946312;
 }
 
 [data-theme="light"] .pipeline-node-idle {
   background-color: #ffffff;
-  border-color: rgba(20, 24, 33, 0.16);
-  color: #596478;
+  border-color: #e6dfd1;
+  color: #5b5349;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04);
 }
 
 [data-theme="light"] .pipeline-node-passed {
-  background-color: rgba(148, 99, 18, 0.1);
+  background-color: rgba(148, 99, 18, 0.09);
   border-color: rgba(148, 99, 18, 0.42);
   color: #946312;
 }
@@ -511,18 +632,19 @@
   background-color: #946312;
   border-color: #7c520d;
   color: #ffffff;
-  box-shadow: 0 8px 22px -10px rgba(148, 99, 18, 0.52);
+  box-shadow: 0 8px 22px -10px rgba(148, 99, 18, 0.5);
 }
 
 [data-theme="light"] .pipeline-card-active {
-  background-color: #ffffff;
-  border-color: rgba(148, 99, 18, 0.6);
-  box-shadow: 0 12px 28px -16px rgba(148, 99, 18, 0.3);
+  background-color: #ffffff !important;
+  border-color: #946312 !important;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.05), 0 0 0 1px rgba(148, 99, 18, 0.14) !important;
 }
 
 [data-theme="light"] .pipeline-card-stage-selected {
-  background-color: #ffffff;
-  border-color: rgba(148, 99, 18, 0.28);
+  background-color: #ffffff !important;
+  border-color: #d6c8ad !important;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04) !important;
 }
 
 [data-theme="light"] .pipeline-nav-active {
@@ -530,18 +652,20 @@
 }
 
 [data-theme="light"] .pipeline-icon-active {
-  border-color: rgba(148, 99, 18, 0.45);
+  background-color: #f9f6f0 !important;
+  border-color: rgba(148, 99, 18, 0.5) !important;
 }
 
 [data-theme="light"] .pipeline-mobile-bar {
-  background-color: rgba(250, 247, 242, 0.95);
-  border-color: rgba(20, 24, 33, 0.12);
+  background-color: rgba(249, 246, 240, 0.96);
+  border-color: #e6dfd1;
 }
 
 [data-theme="light"] .pipeline-mobile-tab-idle {
   background-color: #ffffff;
-  border-color: rgba(20, 24, 33, 0.15);
-  color: #3d4656;
+  border-color: #e6dfd1;
+  color: #3d3730;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04);
 }
 
 [data-theme="light"] .pipeline-mobile-tab-passed {
@@ -558,15 +682,100 @@
 
 [data-theme="light"] .pipeline-tool-chip-idle {
   background-color: #ffffff;
-  border-color: rgba(20, 24, 33, 0.16);
-  color: #1f2633;
+  border-color: #e6dfd1;
+  color: #18140f;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04);
 }
 
 [data-theme="light"] .pipeline-tool-chip-active {
-  background-color: #fdf6e7;
+  background-color: #ffffff;
   border-color: #946312;
-  color: #7c520d;
-  box-shadow: 0 4px 14px -8px rgba(148, 99, 18, 0.45);
+  color: #946312;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.05), 0 0 0 1px rgba(148, 99, 18, 0.16);
+}
+
+/* ============================================================================
+   EXECUTIVE CURRICULUM NAVIGATION SIDEBAR (LEARN VIEW — DARK & DAY MODES)
+   ============================================================================ */
+.learn-module-card {
+  background-color: #0d1119;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.learn-module-card-active {
+  background-color: #0d1119;
+  border-color: rgba(217, 174, 95, 0.42);
+}
+
+.learn-lesson-active {
+  background-color: rgba(217, 174, 95, 0.13);
+  border-color: rgba(217, 174, 95, 0.48);
+}
+
+.learn-badge-free {
+  background-color: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.learn-badge-pro {
+  background-color: rgba(217, 174, 95, 0.12);
+  border-color: rgba(217, 174, 95, 0.35);
+  color: #e8c276;
+}
+
+.learn-progress-track {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.learn-progress-fill {
+  background-color: #d9ae5f;
+}
+
+/* Day (Light) Mode Executive Print Tokens (#FFFFFF cards, #E6DFD1 borders, #946312 burnished bronze) */
+[data-theme="light"] .learn-module-card {
+  background-color: #ffffff !important;
+  border-color: #e6dfd1 !important;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.04) !important;
+}
+
+[data-theme="light"] .learn-module-card-active {
+  background-color: #ffffff !important;
+  border-color: rgba(148, 99, 18, 0.48) !important;
+  box-shadow: 0 4px 20px rgba(24, 20, 15, 0.05), 0 0 0 1px rgba(148, 99, 18, 0.12) !important;
+}
+
+[data-theme="light"] .learn-lesson-active {
+  background-color: rgba(148, 99, 18, 0.09) !important;
+  border-color: rgba(148, 99, 18, 0.45) !important;
+}
+
+[data-theme="light"] .learn-lesson-meta {
+  color: #5b5349 !important;
+}
+
+[data-theme="light"] .learn-lesson-meta-active {
+  color: #946312 !important;
+}
+
+[data-theme="light"] .learn-badge-free {
+  background-color: #eef7f2 !important;
+  border-color: rgba(15, 107, 74, 0.32) !important;
+  color: #0f6b4a !important;
+}
+
+[data-theme="light"] .learn-badge-pro {
+  background-color: rgba(148, 99, 18, 0.1) !important;
+  border-color: rgba(148, 99, 18, 0.36) !important;
+  color: #946312 !important;
+}
+
+[data-theme="light"] .learn-progress-track {
+  background-color: #e6dfd1 !important;
+}
+
+[data-theme="light"] .learn-progress-fill {
+  background-color: #946312 !important;
 }
 
 /* ============================================================================

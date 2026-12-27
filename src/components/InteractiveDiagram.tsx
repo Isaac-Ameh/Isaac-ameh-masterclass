@@ -107,7 +107,9 @@ const BrowserServerDiagram: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <Icon className={`w-5 h-5 ${active ? 'text-[#E8C276]' : 'text-slate-400'}`} />
-                <span className="font-mono text-[11px] tabular-nums text-slate-500">0{idx + 1}</span>
+                <span className={`font-mono text-[11px] tabular-nums ${active ? 'text-[#E8C276] font-semibold' : 'text-slate-500'}`}>
+                  0{idx + 1}
+                </span>
               </div>
               <p className="font-display text-sm font-semibold text-white mt-3">{node.name}</p>
               <p className="text-xs text-slate-400 mt-0.5">{node.sub}</p>
@@ -266,7 +268,7 @@ const ApiLifecycleDiagram: React.FC = () => {
       </div>
       <div className="rounded-xl border border-white/10 bg-[#080B10] p-4 space-y-2.5">
         <p className="text-sm text-white font-medium">{verbs[verb].meaning}</p>
-        <div className="rounded-lg bg-[#05070A] border border-white/10 px-3.5 py-2.5 font-mono text-xs text-sky-300 overflow-x-auto">
+        <div className="editorial-code-inset rounded-lg bg-[#05070A] border border-white/10 px-3.5 py-2.5 font-mono text-xs text-sky-300 overflow-x-auto">
           {verbs[verb].example}
         </div>
         <p className="font-mono text-xs text-emerald-400">{verbs[verb].result}</p>

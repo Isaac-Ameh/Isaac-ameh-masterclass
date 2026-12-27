@@ -80,7 +80,7 @@ export const CopyablePromptCard: React.FC<{ template: PromptTemplate }> = ({ tem
       </div>
       <div className="p-4 space-y-2.5">
         {template.useCase && <p className="text-xs text-slate-400">{template.useCase}</p>}
-        <pre className="whitespace-pre-wrap font-mono text-xs text-slate-200 bg-[#07090D] border border-white/10 rounded-lg p-3.5 leading-relaxed">
+        <pre className="editorial-code-inset whitespace-pre-wrap font-mono text-xs text-slate-200 bg-[#07090D] border border-white/10 rounded-lg p-3.5 leading-relaxed">
           {template.prompt}
         </pre>
       </div>
@@ -144,7 +144,7 @@ export const PromptComparisonCard: React.FC<{ comparison: PromptComparison }> = 
               <XCircle className="w-4 h-4 shrink-0" />
               Weak Beginner Prompt
             </div>
-            <p className="font-mono text-xs text-rose-100/90 bg-[#07090D] border border-rose-400/20 rounded-lg p-3.5 leading-relaxed">
+            <p className="editorial-prompt-inset font-mono text-xs text-rose-100/90 bg-[#07090D] border border-rose-400/20 rounded-lg p-3.5 leading-relaxed">
               &ldquo;{comparison.weakPrompt}&rdquo;
             </p>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -160,7 +160,7 @@ export const PromptComparisonCard: React.FC<{ comparison: PromptComparison }> = 
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               Directed Masterclass Prompt
             </div>
-            <p className="font-mono text-xs text-emerald-100/95 bg-[#07090D] border border-emerald-400/25 rounded-lg p-3.5 leading-relaxed">
+            <p className="editorial-prompt-inset font-mono text-xs text-emerald-100/95 bg-[#07090D] border border-emerald-400/25 rounded-lg p-3.5 leading-relaxed">
               &ldquo;{comparison.strongPrompt}&rdquo;
             </p>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -223,7 +223,7 @@ export const TroubleshootingQACard: React.FC<{ qa: TroubleshootingQA }> = ({ qa 
           </div>
 
           {qa.errorSnippet && (
-            <pre className="rounded-lg border border-rose-400/25 bg-[#07090D] p-3 font-mono text-xs text-rose-300 overflow-x-auto">
+            <pre className="editorial-code-inset rounded-lg border border-rose-400/25 bg-[#07090D] p-3.5 font-mono text-xs text-rose-300 overflow-x-auto leading-relaxed">
               {qa.errorSnippet}
             </pre>
           )}

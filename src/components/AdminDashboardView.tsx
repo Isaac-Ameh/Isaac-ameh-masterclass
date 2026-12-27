@@ -62,10 +62,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [pricing, setPricing] = useState<CoursePricing>({
     currency: 'NGN',
-    standardPriceNgn: 25000,
+    standardPriceNgn: 15000,
     introductoryPriceNgn: 10000,
     introductoryOfferLabel: 'Special Offer',
-    introductoryOfferActive: false,
+    introductoryOfferActive: true,
     paystackEnabled: true,
   });
 
@@ -575,7 +575,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       type="text"
                       value={couponForm.description}
                       onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })}
-                      placeholder="Drops ₦25,000 fee to ₦10,000"
+                      placeholder="Drops ₦15,000 fee to ₦10,000"
                       className={inputClass}
                     />
                   </div>
@@ -1487,7 +1487,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       checked={pricing.introductoryOfferActive}
                       onChange={(e) => setPricing({ ...pricing, introductoryOfferActive: e.target.checked })}
                     />
-                    Override standard ₦25,000 globally (leave OFF to use Coupons like JERRYFX)
+                    Show standard ₦{pricing.standardPriceNgn.toLocaleString('en-NG')} crossed out and charge ₦{pricing.introductoryPriceNgn.toLocaleString('en-NG')} globally
                   </label>
                   <button
                     type="submit"

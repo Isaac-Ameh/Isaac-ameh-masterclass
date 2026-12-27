@@ -466,10 +466,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         <div className="mt-5 rounded-xl border border-white/10 bg-[#080B10] p-5 space-y-3">
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-mono uppercase tracking-wider text-slate-400">Course Fee</span>
-            <div className="text-right">
-              {appliedCoupon && appliedCoupon.savingsNgn > 0 && (
-                <span className="font-mono text-sm tabular-nums text-slate-500 line-through mr-2.5">
-                  ₦{appliedCoupon.originalPriceNgn.toLocaleString('en-NG')}
+            <div className="text-right flex items-baseline justify-end gap-2.5">
+              {pricing.standardPriceNgn > finalFee && (
+                <span className="font-mono text-sm sm:text-base tabular-nums text-slate-500 line-through decoration-2">
+                  ₦{pricing.standardPriceNgn.toLocaleString('en-NG')}
                 </span>
               )}
               <span className="font-display text-3xl font-semibold tabular-nums text-white">

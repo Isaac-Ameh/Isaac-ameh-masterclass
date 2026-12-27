@@ -19,10 +19,10 @@ export const MASTERCLASS_NAME = 'Isaac Ameh Masterclass';
 
 export const DEFAULT_PRICING: CoursePricing = {
   currency: 'NGN',
-  standardPriceNgn: 25000,
+  standardPriceNgn: 15000,
   introductoryPriceNgn: 10000,
   introductoryOfferLabel: 'Special Offer',
-  introductoryOfferActive: false,
+  introductoryOfferActive: true,
   paystackEnabled: true,
 };
 
@@ -30,7 +30,7 @@ export const INITIAL_COUPONS: Coupon[] = [
   {
     id: 'cpn-jerryfx-10k',
     code: 'JERRYFX',
-    description: 'JERRYFX launch discount — drops standard ₦25,000 fee to ₦10,000 (unlimited until paused in Admin).',
+    description: 'JERRYFX launch discount — special instructor promo code (unlimited until paused in Admin).',
     discountType: 'fixed_price',
     value: 10000,
     maxUses: 0,
@@ -88,7 +88,7 @@ export const INITIAL_FAQS: FaqItem[] = [
     category: 'Pricing & Enrolment',
     question: 'How does enrolment, lifetime access, and Paystack checkout work?',
     answer:
-      'The standard masterclass enrolment fee is ₦25,000 as a one-time payment via Paystack—there are no monthly subscriptions. Once your payment is verified on the server, all 9 modules, 4 guided client builds, your Capstone Portfolio Assignment, and future curriculum updates unlock permanently. If you have a private promo code from the instructor, you can apply it directly at checkout.',
+      'The standard masterclass enrolment fee is ₦15,000, currently discounted to ₦10,000 as a one-time payment via Paystack—there are no monthly subscriptions. Once your payment is verified on the server, all 9 modules, 4 guided client builds, your Capstone Portfolio Assignment, and future curriculum updates unlock permanently. If you have a private promo code from the instructor, you can apply it directly at checkout.',
   },
   {
     id: 'faq-8',

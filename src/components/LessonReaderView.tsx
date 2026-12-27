@@ -5,10 +5,13 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Circle,
   FileText,
   Lock,
   Menu,
+  Sparkles,
   Wrench,
   X,
 } from 'lucide-react';
@@ -58,6 +61,46 @@ const PHILOSOPHY_TABS: { key: keyof PhilosophyBreakdown; label: string }[] = [
   { key: 'whenToUse', label: 'When to Use' },
 ];
 
+const LESSON_FORMAT_BY_ID: Record<string, string> = {
+  'les-0-1': 'Architecture Guide',
+  'les-0-2': 'Strategy Guide',
+  'les-1-1': 'Architecture Guide',
+  'les-1-2': 'Security & Architecture',
+  'les-1-3': 'Client Scoping Guide',
+  'les-2-1': 'Frontend & UI Lab',
+  'les-2-2': 'API & Database Guide',
+  'les-3-1': 'Prompt Engineering Lab',
+  'les-3-2': 'Prompt Teardown Lab',
+  'les-3-3': 'Full-Experience Lab',
+  'les-4-1': 'Stitch Design Lab',
+  'les-4-2': 'Design Handoff Guide',
+  'les-5-1': 'AI Studio Playbook',
+  'les-6-1': 'Supabase & Email Guide',
+  'les-6-2': 'Auth & Paystack Guide',
+  'les-7-1': 'GitHub & Launch QA',
+  'les-8-1': '6-Stage Workshop',
+  'les-8-2': '6-Stage Workshop',
+  'les-8-3': '6-Stage Workshop',
+  'les-8-4': '6-Stage Workshop',
+  'les-9-1': 'Capstone Assignment',
+};
+
+function getLessonFormatLabel(moduleNumber: number, lesson: LessonPreview): string {
+  if (LESSON_FORMAT_BY_ID[lesson.id]) {
+    return LESSON_FORMAT_BY_ID[lesson.id];
+  }
+  const titleLower = lesson.title.toLowerCase();
+  if (lesson.content?.workshop || moduleNumber === 8 || titleLower.includes('workshop')) {
+    return '6-Stage Workshop';
+  }
+  if (moduleNumber === 9 || titleLower.includes('capstone') || titleLower.includes('assignment')) {
+    return 'Capstone Assignment';
+  }
+  if (titleLower.includes('prompt')) return 'Prompt Lab';
+  if (titleLower.includes('stitch') || titleLower.includes('design')) return 'Design Lab';
+  return 'Architecture Guide';
+}
+
 export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
   course,
   user,
@@ -83,6 +126,26 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
   const nextLesson = currentIdx >= 0 && currentIdx < flatLessons.length - 1 ? flatLessons[currentIdx + 1] : null;
 
   const activeModule = course.modules.find((m) => m.lessons.some((l) => l.id === activeLessonId));
+
+  const [expandedModuleIds, setExpandedModuleIds] = useState<Record<string, boolean>>(() => {
+    const initialId =
+      course.modules.find((m) => m.lessons.some((l) => l.id === activeLessonId))?.id ??
+      course.modules[0]?.id;
+    return initialId ? { [initialId]: true } : {};
+  });
+
+  // Always keep the module containing the currently active lesson expanded
+  useEffect(() => {
+    if (activeModule?.id) {
+      setExpandedModuleIds((prev) =>
+        prev[activeModule.id] ? prev : { ...prev, [activeModule.id]: true },
+      );
+    }
+  }, [activeModule?.id]);
+
+  const toggleModuleExpanded = (moduleId: string) => {
+    setExpandedModuleIds((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -111,6 +174,16 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
   }, [activeLessonId, user.hasPremiumAccess]);
 
   const isCompleted = user.completedLessonIds.includes(activeLessonId);
+  const completedPercent =
+    flatLessons.length > 0
+      ? Math.round((user.completedLessonIds.length / flatLessons.length) * 100)
+      : 0;
+  const activeCheckoutPrice = course.pricing.introductoryOfferActive
+    ? course.pricing.introductoryPriceNgn
+    : course.pricing.standardPriceNgn;
+  const hasIntroDiscount =
+    course.pricing.introductoryOfferActive &&
+    course.pricing.standardPriceNgn > activeCheckoutPrice;
 
   const handleToggle = async () => {
     setToggling(true);
@@ -122,54 +195,222 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
   };
 
   const renderSidebarContent = () => (
-    <div className="space-y-6">
-      <div className="pb-4 border-b border-white/10">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9AE5F]">
-          Curriculum Navigation
-        </p>
-        <p className="font-mono text-xs tabular-nums text-slate-400 mt-1">
-          {user.completedLessonIds.length} / {flatLessons.length} lessons completed
+    <div className="space-y-4">
+      {/* Executive Progress Header */}
+      <div className="pb-4 border-b border-white/10 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9AE5F] font-medium">
+            Curriculum Navigation
+          </p>
+          <span className="font-mono text-[11px] font-semibold tabular-nums text-[#E8C276]">
+            {completedPercent}%
+          </span>
+        </div>
+        <div className="h-1.5 w-full rounded-full overflow-hidden learn-progress-track">
+          <div
+            className="h-full rounded-full learn-progress-fill transition-all duration-300"
+            style={{ width: `${completedPercent}%` }}
+          />
+        </div>
+        <p className="font-mono text-[11px] tabular-nums text-slate-400">
+          {user.completedLessonIds.length} of {flatLessons.length} lessons completed
         </p>
       </div>
 
-      {course.modules.map((mod) => (
-        <div key={mod.id} className="space-y-1.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400 px-2">
-            {mod.code} · {mod.title}
-          </p>
-          <div className="space-y-1">
-            {mod.lessons.map((item) => {
-              const selected = item.id === activeLessonId;
-              const done = user.completedLessonIds.includes(item.id);
-              const locked = !item.isFree && !user.hasPremiumAccess;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectLesson(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-start gap-2.5 transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-[#D9AE5F]/15 border border-[#D9AE5F]/40 text-white font-medium'
-                      : 'border border-transparent text-slate-300 hover:bg-white/[0.04] hover:text-white'
+      {/* Collapsible Modules List */}
+      <div className="space-y-2.5">
+        {course.modules.map((mod) => {
+          const isActiveModule = mod.id === activeModule?.id;
+          const isExpanded = Boolean(expandedModuleIds[mod.id]);
+          const completedInModule = mod.lessons.filter((l) =>
+            user.completedLessonIds.includes(l.id),
+          ).length;
+          const isModuleComplete =
+            mod.lessons.length > 0 && completedInModule === mod.lessons.length;
+          const hasLockedLessons = mod.lessons.some((l) => !l.isFree && !user.hasPremiumAccess);
+          const showModuleProTag = mod.number >= 2 && !user.hasPremiumAccess && hasLockedLessons;
+
+          return (
+            <div
+              key={mod.id}
+              className={`rounded-xl border transition-colors overflow-hidden ${
+                isActiveModule ? 'learn-module-card-active' : 'learn-module-card'
+              }`}
+            >
+              {/* Collapsible Module Header */}
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() => toggleModuleExpanded(mod.id)}
+                className="w-full px-3.5 py-3 text-left flex items-start justify-between gap-2.5 hover:bg-white/[0.03] transition-colors cursor-pointer"
+              >
+                <div className="flex items-start gap-2 min-w-0 flex-1">
+                  <span className="mt-0.5 text-slate-400 shrink-0">
+                    {isExpanded ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-[#D9AE5F]" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`font-mono text-[10px] uppercase tracking-[0.16em] font-medium ${
+                          isActiveModule ? 'text-[#E8C276]' : 'text-slate-400'
+                        }`}
+                      >
+                        {mod.code}
+                      </span>
+                      {showModuleProTag && (
+                        <span className="learn-badge-pro inline-flex items-center gap-1 rounded px-1.5 py-0.5 border font-mono text-[9px] uppercase tracking-[0.12em] font-semibold leading-none">
+                          <Lock className="w-2.5 h-2.5 shrink-0" />
+                          PRO
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-display text-xs sm:text-[13px] font-semibold text-white leading-snug mt-1">
+                      {mod.title}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Completion Fraction */}
+                <span
+                  className={`font-mono text-[11px] tabular-nums shrink-0 mt-0.5 ${
+                    isModuleComplete
+                      ? 'text-emerald-400 font-semibold'
+                      : isActiveModule
+                        ? 'text-[#E8C276] font-medium'
+                        : 'text-slate-400'
                   }`}
                 >
-                  {locked ? (
-                    <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                  ) : done ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                  ) : (
-                    <Circle className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                  )}
-                  <span className="leading-snug flex-1">{item.title}</span>
-                </button>
-              );
-            })}
+                  {completedInModule}/{mod.lessons.length}
+                </span>
+              </button>
+
+              {/* Expanded Lessons */}
+              {isExpanded && (
+                <div className="px-2 pb-2.5 pt-1.5 border-t border-white/10 space-y-1">
+                  {mod.lessons.map((item) => {
+                    const selected = item.id === activeLessonId;
+                    const done = user.completedLessonIds.includes(item.id);
+                    const locked = !item.isFree && !user.hasPremiumAccess;
+                    const showFreeTag = item.isFree && (mod.number <= 1 || !user.hasPremiumAccess);
+                    const formatLabel = getLessonFormatLabel(mod.number, item);
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectLesson(item.id);
+                          setSidebarOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2.5 rounded-lg border transition-colors cursor-pointer flex items-start gap-2.5 ${
+                          selected
+                            ? 'learn-lesson-active text-white'
+                            : 'border-transparent text-slate-300 hover:bg-white/[0.04] hover:text-white'
+                        }`}
+                      >
+                        {locked ? (
+                          <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                        ) : done ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        ) : (
+                          <Circle
+                            className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                              selected ? 'text-[#D9AE5F]' : 'text-slate-500'
+                            }`}
+                          />
+                        )}
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <span
+                              className={`text-xs leading-snug ${
+                                selected ? 'font-semibold text-white' : 'font-medium text-slate-200'
+                              }`}
+                            >
+                              {item.title}
+                            </span>
+
+                            {showFreeTag ? (
+                              <span className="learn-badge-free shrink-0 rounded px-1.5 py-0.5 border font-mono text-[9px] uppercase tracking-[0.12em] font-semibold leading-none mt-0.5">
+                                FREE
+                              </span>
+                            ) : locked ? (
+                              <span className="learn-badge-pro shrink-0 rounded px-1.5 py-0.5 border font-mono text-[9px] uppercase tracking-[0.12em] font-semibold leading-none mt-0.5">
+                                PRO
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <p
+                            className={`font-mono text-[10.5px] tabular-nums leading-tight ${
+                              selected
+                                ? 'learn-lesson-meta-active text-[#E8C276]'
+                                : 'learn-lesson-meta text-slate-400'
+                            }`}
+                          >
+                            {item.durationMinutes} min • {formatLabel}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Compact Executive Upgrade Card for Free Users */}
+      {!user.hasPremiumAccess && (
+        <div className="pt-2">
+          <div className="rounded-xl border border-[#D9AE5F]/40 bg-[#0D1119] p-4 space-y-3">
+            <div className="space-y-1">
+              <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#E8C276]">
+                <Sparkles className="w-3 h-3 shrink-0" />
+                Full Masterclass Pro
+              </p>
+              <h3 className="font-display text-sm font-semibold text-white leading-snug">
+                Unlock All {flatLessons.length} Lessons &amp; 4 Client Builds
+              </h3>
+              <p className="text-[11.5px] text-slate-400 leading-relaxed">
+                Get Modules 2–9, Paystack &amp; Supabase blueprints, Capstone review, and lifetime
+                updates.
+              </p>
+            </div>
+
+            <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
+              {hasIntroDiscount && (
+                <span className="font-mono text-xs text-slate-500 line-through">
+                  ₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')}
+                </span>
+              )}
+              <span className="font-display text-lg font-semibold text-white">
+                ₦{activeCheckoutPrice.toLocaleString('en-NG')}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                One-Time
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                onOpenCheckout();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-3.5 py-2.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Unlock Full Masterclass</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
           </div>
         </div>
-      ))}
+      )}
     </div>
   );
 
@@ -192,13 +433,13 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
 
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-80 max-w-[85vw] bg-[#0B0F17] border-r border-white/10 p-5 overflow-y-auto">
+          <div className="w-80 max-w-[88vw] bg-[#0B0F17] border-r border-white/10 p-4 sm:p-5 overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <span className="font-display text-sm font-semibold text-white">Isaac Ameh Masterclass</span>
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="p-1.5 rounded-lg border border-white/10 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg border border-white/10 text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -211,14 +452,14 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3">
-          <div className="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-2">
+        <aside className="hidden lg:block lg:col-span-4">
+          <div className="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-2 no-scrollbar">
             {renderSidebarContent()}
           </div>
         </aside>
 
         {/* Main Reading Column */}
-        <main className="lg:col-span-9 max-w-4xl">
+        <main className="lg:col-span-8 max-w-4xl">
           {loading ? (
             <div className="rounded-2xl border border-white/10 bg-[#0D1119] p-12 text-center text-sm text-slate-400 font-mono">
               Loading lesson workspace...
@@ -249,8 +490,22 @@ export const LessonReaderView: React.FC<LessonReaderViewProps> = ({
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-              <p className="font-mono text-xs text-slate-400">
-                One-time lifetime payment of ₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')} via Paystack · Promo codes accepted at checkout
+              <p className="font-mono text-xs text-slate-400 tabular-nums">
+                One-time lifetime payment of{' '}
+                {course.pricing.introductoryOfferActive &&
+                course.pricing.standardPriceNgn > course.pricing.introductoryPriceNgn ? (
+                  <>
+                    <span className="line-through text-slate-500 mr-1.5">
+                      ₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')}
+                    </span>
+                    <span className="text-[#E8C276] font-semibold">
+                      ₦{course.pricing.introductoryPriceNgn.toLocaleString('en-NG')}
+                    </span>
+                  </>
+                ) : (
+                  <>₦{course.pricing.standardPriceNgn.toLocaleString('en-NG')}</>
+                )}{' '}
+                via Paystack · Promo codes accepted at checkout
               </p>
             </div>
           ) : (

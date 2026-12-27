@@ -336,7 +336,7 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-[#9A6B16]" />
+                  <Moon className="w-3.5 h-3.5 text-[#946312]" />
                   <span className="hidden sm:inline">Dark</span>
                 </>
               )}

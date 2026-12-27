@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api, setAuthToken } from '../lib/api';
 import type { CouponValidationResult, CoursePricing, UserProfile } from '../types/course';
+import { ClerkAuthFormContent } from './ClerkAuthForms';
 import { ImageWithFallback } from './ReusableBlocks';
 
 export type AuthMode = 'register' | 'login';
@@ -230,6 +231,7 @@ const AuthFormContent: React.FC<AuthFormProps> = ({
 
 interface SignInGateViewProps {
   initialMode?: AuthMode;
+  clerkEnabled: boolean;
   adminClaimed: boolean;
   envAdminConfigured: boolean;
   adminEmail: string;
@@ -240,6 +242,7 @@ interface SignInGateViewProps {
 
 export const SignInGateView: React.FC<SignInGateViewProps> = ({
   initialMode = 'register',
+  clerkEnabled,
   adminClaimed,
   envAdminConfigured,
   adminEmail,
@@ -247,6 +250,10 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
   onSuccess,
   onBackToOverview,
 }) => {
+  const gateMessage = targetLabel
+    ? `Register or sign in to open ${targetLabel}.`
+    : 'Register or sign in to enter Isaac Ameh Masterclass lessons and workspaces.';
+
   return (
     <section className="relative min-h-[calc(100dvh-4rem)] flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12 overflow-hidden">
       <div className="absolute inset-0">
@@ -276,18 +283,22 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
         </button>
 
         <div className="rounded-2xl border border-white/15 bg-[#0D1119]/88 backdrop-blur-xl p-5 sm:p-8 shadow-2xl shadow-black/60">
-          <AuthFormContent
-            initialMode={initialMode}
-            adminClaimed={adminClaimed}
-            envAdminConfigured={envAdminConfigured}
-            adminEmail={adminEmail}
-            onSuccess={onSuccess}
-            contextMessage={
-              targetLabel
-                ? `Register or sign in to open ${targetLabel}.`
-                : 'Register or sign in to enter Isaac Ameh Masterclass lessons and workspaces.'
-            }
-          />
+          {clerkEnabled ? (
+            <ClerkAuthFormContent
+              initialMode={initialMode}
+              onSuccess={onSuccess}
+              contextMessage={gateMessage}
+            />
+          ) : (
+            <AuthFormContent
+              initialMode={initialMode}
+              adminClaimed={adminClaimed}
+              envAdminConfigured={envAdminConfigured}
+              adminEmail={adminEmail}
+              onSuccess={onSuccess}
+              contextMessage={gateMessage}
+            />
+          )}
         </div>
       </div>
     </section>
@@ -297,6 +308,7 @@ export const SignInGateView: React.FC<SignInGateViewProps> = ({
 interface AuthModalProps {
   isOpen: boolean;
   initialMode: AuthMode;
+  clerkEnabled: boolean;
   adminClaimed: boolean;
   envAdminConfigured: boolean;
   adminEmail: string;
@@ -307,6 +319,7 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   initialMode,
+  clerkEnabled,
   adminClaimed,
   envAdminConfigured,
   adminEmail,
@@ -327,16 +340,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <X className="w-4 h-4" />
         </button>
 
-        <AuthFormContent
-          initialMode={initialMode}
-          adminClaimed={adminClaimed}
-          envAdminConfigured={envAdminConfigured}
-          adminEmail={adminEmail}
-          onSuccess={(u) => {
-            onSuccess(u);
-            onClose();
-          }}
-        />
+        {clerkEnabled ? (
+          <ClerkAuthFormContent
+            initialMode={initialMode}
+            onSuccess={(u) => {
+              onSuccess(u);
+              onClose();
+            }}
+          />
+        ) : (
+          <AuthFormContent
+            initialMode={initialMode}
+            adminClaimed={adminClaimed}
+            envAdminConfigured={envAdminConfigured}
+            adminEmail={adminEmail}
+            onSuccess={(u) => {
+              onSuccess(u);
+              onClose();
+            }}
+          />
+        )}
       </div>
     </div>
   );

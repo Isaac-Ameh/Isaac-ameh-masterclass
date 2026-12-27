@@ -2,6 +2,11 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
+  getClerkPublishableKey,
+  isClerkConfigured,
+  type VerifiedClerkIdentity,
+} from './clerkAuth.ts';
+import {
   DEFAULT_PRICING,
   INITIAL_COUPONS,
   INITIAL_FAQS,
@@ -469,6 +474,79 @@ class AcademyStore {
     return { user: this.toPublicUser(user), token };
   }
 
+  public syncClerkUser(identity: VerifiedClerkIdentity): UserProfile {
+    const cleanEmail = identity.email.trim().toLowerCase();
+    const isVerifiedInstructor = cleanEmail === INSTRUCTOR_ADMIN_EMAIL && identity.emailVerified;
+    const nowIso = new Date().toISOString();
+
+    let user = this.state.users.find((u) => u.email === cleanEmail);
+    if (!user) {
+      const { hash, salt } = hashPassword(crypto.randomBytes(32).toString('hex'));
+      user = {
+        id: isVerifiedInstructor
+          ? `usr_admin_${crypto.randomUUID().slice(0, 8)}`
+          : `usr_${crypto.randomUUID().slice(0, 10)}`,
+        name: identity.name.trim().slice(0, 100) || (isVerifiedInstructor ? 'Isaac Ameh' : 'Student'),
+        email: cleanEmail,
+        role: isVerifiedInstructor ? 'admin' : 'student',
+        hasPremiumAccess: isVerifiedInstructor,
+        accessSource: isVerifiedInstructor ? 'manual_grant' : 'free',
+        accessNote: isVerifiedInstructor ? 'Masterclass Instructor & Admin (Clerk Verified)' : undefined,
+        completedLessonIds: [],
+        projectChecklistProgress: {},
+        workshopProgress: {},
+        workshopSubmissions: {},
+        lastLoginAt: nowIso,
+        loginCount: 1,
+        createdAt: nowIso,
+        passwordHash: hash,
+        passwordSalt: salt,
+      };
+      this.state.users.push(user);
+      this.saveState();
+      void syncRowToSupabase('users', {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        has_premium_access: user.hasPremiumAccess,
+        access_source: user.accessSource,
+      });
+      return this.toPublicUser(user);
+    }
+
+    let changed = false;
+    if (isVerifiedInstructor && (user.role !== 'admin' || !user.hasPremiumAccess)) {
+      user.role = 'admin';
+      user.hasPremiumAccess = true;
+      user.accessSource = 'manual_grant';
+      user.accessNote = 'Masterclass Instructor & Admin (Clerk Verified)';
+      changed = true;
+    }
+
+    if (
+      identity.name &&
+      identity.name.trim().length >= 2 &&
+      (!user.name || user.name === 'Student' || user.name === cleanEmail.split('@')[0])
+    ) {
+      user.name = identity.name.trim().slice(0, 100);
+      changed = true;
+    }
+
+    const lastMs = user.lastLoginAt ? Date.parse(user.lastLoginAt) : 0;
+    if (!lastMs || Date.now() - lastMs > 5 * 60 * 1000) {
+      user.lastLoginAt = nowIso;
+      user.loginCount = (user.loginCount ?? 0) + 1;
+      changed = true;
+    }
+
+    if (changed) {
+      this.saveState();
+    }
+
+    return this.toPublicUser(user);
+  }
+
   private persistSessions() {
     const now = Date.now();
     const active: SessionRecord[] = [];
@@ -592,9 +670,8 @@ class AcademyStore {
       supabaseConfigured: Boolean(
         (process.env.SUPABASE_URL || '').trim() && (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
       ),
-      clerkConfigured: Boolean(
-        (process.env.CLERK_SECRET_KEY || '').trim() && (process.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim(),
-      ),
+      clerkConfigured: isClerkConfigured(),
+      clerkPublishableKey: isClerkConfigured() ? getClerkPublishableKey() : '',
       adminClaimed: this.isAdminConfigured(),
     };
   }

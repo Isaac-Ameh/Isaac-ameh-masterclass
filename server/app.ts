@@ -4,6 +4,7 @@ import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import { isClerkConfigured, verifyClerkBearerToken } from './clerkAuth.ts';
 import { academyStore, extractYoutubeId, UPLOADS_DIR } from './store.ts';
 import { INSTRUCTOR_ADMIN_EMAIL, MASTERCLASS_NAME } from '../src/data/courseSeed.ts';
 import type { Coupon, UserProfile } from '../src/types/course.ts';
@@ -48,7 +49,7 @@ function isSecureRequest(req: Request): boolean {
 function setSessionCookie(req: Request, res: Response, token: string) {
   const secure = isSecureRequest(req);
   const flags = secure
-    ? `HttpOnly; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; SameSite=None; Secure`
+    ? `HttpOnly; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; SameSite=None; Secure; Partitioned`
     : `HttpOnly; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; SameSite=Lax`;
   res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=${token}; ${flags}`);
 }
@@ -56,15 +57,50 @@ function setSessionCookie(req: Request, res: Response, token: string) {
 function clearSessionCookie(req: Request, res: Response) {
   const secure = isSecureRequest(req);
   const flags = secure
-    ? 'HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure'
+    ? 'HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure; Partitioned'
     : 'HttpOnly; Path=/; Max-Age=0; SameSite=Lax';
   res.setHeader('Set-Cookie', `${SESSION_COOKIE_NAME}=; ${flags}`);
 }
 
-function attachUser(req: AuthedRequest, _res: Response, next: NextFunction) {
-  const token = extractBearerToken(req) || extractCookieToken(req);
-  req.token = token;
-  req.user = academyStore.getUserByToken(token);
+function isSafeCookieMutation(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  if (req.headers['x-requested-with']) return true;
+  const origin = req.headers.origin;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  if (!origin || !host) return true;
+  try {
+    return new URL(origin).host.toLowerCase() === host;
+  } catch {
+    return false;
+  }
+}
+
+async function attachUser(req: AuthedRequest, res: Response, next: NextFunction) {
+  try {
+    const bearerToken = extractBearerToken(req);
+    const cookieToken = extractCookieToken(req);
+
+    if (!bearerToken && cookieToken && !isSafeCookieMutation(req)) {
+      res.status(403).json({ error: 'Cross-site request rejected.' });
+      return;
+    }
+
+    const token = bearerToken || cookieToken;
+    req.token = token;
+
+    let user = academyStore.getUserByToken(token);
+    if (!user && bearerToken && bearerToken.includes('.') && isClerkConfigured()) {
+      const verified = await verifyClerkBearerToken(bearerToken);
+      if (verified) {
+        user = academyStore.syncClerkUser(verified);
+      }
+    }
+
+    req.user = user;
+  } catch {
+    req.user = null;
+  }
   next();
 }
 

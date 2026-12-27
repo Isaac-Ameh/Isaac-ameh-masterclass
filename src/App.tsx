@@ -4,6 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { ClerkProvider, useAuth, useClerk } from '@clerk/react';
 import { ArrowUpRight, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import {
@@ -16,7 +17,7 @@ import { CertificateVerifyView } from './components/CertificateVerifyView';
 import { HomepageView } from './components/HomepageView';
 import { LessonReaderView } from './components/LessonReaderView';
 import { StudentDashboardView } from './components/StudentDashboardView';
-import { api, setAuthToken } from './lib/api';
+import { api, setAuthToken, setAuthTokenProvider } from './lib/api';
 import type { PublicCourseData, UserProfile, WorkshopSubmission } from './types/course';
 
 type ViewKey = 'overview' | 'learn' | 'dashboard' | 'admin' | 'signin-gate' | 'verify';
@@ -33,12 +34,24 @@ interface PendingIntent {
   label: string;
 }
 
-export default function App() {
-  const [course, setCourse] = useState<PublicCourseData | null>(null);
+interface MasterclassAppProps {
+  clerkEnabled: boolean;
+  clerkSessionKey?: string;
+  initialCourse?: PublicCourseData | null;
+  onClerkSignOut?: () => Promise<void>;
+}
+
+function MasterclassApp({
+  clerkEnabled,
+  clerkSessionKey = 'disabled',
+  initialCourse = null,
+  onClerkSignOut,
+}: MasterclassAppProps) {
+  const [course, setCourse] = useState<PublicCourseData | null>(initialCourse);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [adminClaimed, setAdminClaimed] = useState(false);
+  const [adminClaimed, setAdminClaimed] = useState(Boolean(initialCourse?.adminClaimed));
   const [envAdminConfigured, setEnvAdminConfigured] = useState(false);
-  const [adminEmail, setAdminEmail] = useState('mularn622@gmail.com');
+  const [adminEmail, setAdminEmail] = useState(initialCourse?.adminEmail || 'mularn622@gmail.com');
 
   const initialVerify = parseVerifyCodeFromPath(
     typeof window !== 'undefined' ? window.location.pathname : '/',
@@ -95,8 +108,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (clerkEnabled && clerkSessionKey === 'loading') {
+      return;
+    }
     void loadCourseAndSession();
-  }, [loadCourseAndSession]);
+  }, [loadCourseAndSession, clerkEnabled, clerkSessionKey]);
 
   // Sync browser back/forward navigation for /verify/:code links
   useEffect(() => {
@@ -206,7 +222,10 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
-      await api.logout();
+      await Promise.allSettled([
+        api.logout(),
+        onClerkSignOut ? onClerkSignOut() : Promise.resolve(),
+      ]);
     } finally {
       setAuthToken(null);
       setUser(null);
@@ -452,6 +471,7 @@ export default function App() {
         {view === 'signin-gate' && (
           <SignInGateView
             initialMode={hasRegisteredBefore ? 'login' : 'register'}
+            clerkEnabled={clerkEnabled}
             adminClaimed={adminClaimed}
             envAdminConfigured={envAdminConfigured}
             adminEmail={adminEmail}
@@ -550,6 +570,7 @@ export default function App() {
       <AuthModal
         isOpen={authModalOpen}
         initialMode={authModalMode}
+        clerkEnabled={clerkEnabled}
         adminClaimed={adminClaimed}
         envAdminConfigured={envAdminConfigured}
         adminEmail={adminEmail}
@@ -578,4 +599,83 @@ export default function App() {
       />
     </div>
   );
+}
+
+function ClerkSyncedApp({ initialCourse }: { initialCourse?: PublicCourseData | null }) {
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { signOut } = useClerk();
+
+  useEffect(() => {
+    setAuthTokenProvider(() => getToken());
+    return () => setAuthTokenProvider(null);
+  }, [getToken]);
+
+  const clerkSessionKey = !isLoaded
+    ? 'loading'
+    : isSignedIn
+      ? `signed-in:${userId || 'active'}`
+      : 'signed-out';
+
+  return (
+    <MasterclassApp
+      clerkEnabled
+      clerkSessionKey={clerkSessionKey}
+      initialCourse={initialCourse}
+      onClerkSignOut={async () => {
+        await signOut();
+      }}
+    />
+  );
+}
+
+function getBuildTimeClerkKey(): string {
+  const raw = (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '').trim();
+  return raw.startsWith('pk_') ? raw : '';
+}
+
+export default function App() {
+  const buildTimeKey = getBuildTimeClerkKey();
+  const [resolvedClerkKey, setResolvedClerkKey] = useState<string>(buildTimeKey);
+  const [bootCourse, setBootCourse] = useState<PublicCourseData | null>(null);
+  const [bootChecked, setBootChecked] = useState<boolean>(Boolean(buildTimeKey));
+
+  useEffect(() => {
+    if (buildTimeKey) return;
+    let cancelled = false;
+    api
+      .getPublicCourse()
+      .then((data) => {
+        if (cancelled) return;
+        setBootCourse(data);
+        const serverKey = (data.clerkPublishableKey || '').trim();
+        if (data.clerkConfigured && serverKey.startsWith('pk_')) {
+          setResolvedClerkKey(serverKey);
+        }
+        setBootChecked(true);
+      })
+      .catch(() => {
+        if (!cancelled) setBootChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [buildTimeKey]);
+
+  if (!bootChecked) {
+    return (
+      <div className="min-h-screen bg-[#07090D] flex items-center justify-center text-slate-300 font-mono text-sm">
+        Loading Isaac Ameh Masterclass...
+      </div>
+    );
+  }
+
+  if (resolvedClerkKey) {
+    return (
+      <ClerkProvider publishableKey={resolvedClerkKey}>
+        <ClerkSyncedApp initialCourse={bootCourse} />
+      </ClerkProvider>
+    );
+  }
+
+  return <MasterclassApp clerkEnabled={false} initialCourse={bootCourse} />;
 }

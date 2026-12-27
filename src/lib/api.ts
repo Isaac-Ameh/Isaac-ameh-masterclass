@@ -20,9 +20,14 @@ import type {
 
 // Auth Bearer token is intentionally stored in memory only (never localStorage or sessionStorage).
 let authTokenInMemory: string | null = null;
+let authTokenProvider: (() => Promise<string | null>) | null = null;
 
 export function setAuthToken(token: string | null) {
   authTokenInMemory = token;
+}
+
+export function setAuthTokenProvider(provider: (() => Promise<string | null>) | null) {
+  authTokenProvider = provider;
 }
 
 export function getAuthToken(): string | null {
@@ -31,8 +36,21 @@ export function getAuthToken(): string | null {
 
 async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
-  if (authTokenInMemory && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${authTokenInMemory}`);
+  if (!headers.has('X-Requested-With')) {
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+  }
+
+  let bearer = authTokenInMemory;
+  if (!bearer && authTokenProvider) {
+    try {
+      bearer = await authTokenProvider();
+    } catch {
+      bearer = null;
+    }
+  }
+
+  if (bearer && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${bearer}`);
   }
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

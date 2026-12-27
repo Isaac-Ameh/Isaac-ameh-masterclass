@@ -398,5 +398,6 @@ export interface PublicCourseData {
   paystackConfigured: boolean;
   supabaseConfigured: boolean;
   clerkConfigured: boolean;
+  clerkPublishableKey?: string;
   adminClaimed: boolean;
 }

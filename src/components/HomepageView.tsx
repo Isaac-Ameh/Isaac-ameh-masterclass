@@ -538,7 +538,7 @@ export const HomepageView: React.FC<HomepageViewProps> = ({
               <ul className="space-y-3.5 text-sm text-slate-200 leading-relaxed">
                 {[
                   'Everything in Free Starter Access',
-                  'All 10 modules (21 full lessons) with lifetime updates',
+                  `All ${course.modules.length} modules (${totalLessons} full lessons) with lifetime updates`,
                   'Step-by-step Guided Builds (Barbing Salon, Restaurant, School Admissions, Client Portal)',
                   'Paystack server-side verification & Supabase RLS security templates',
                   'Capstone deployment review and verifiable Certificate of Completion',

@@ -72,6 +72,7 @@ const LESSON_FORMAT_BY_ID: Record<string, string> = {
   'les-3-1': 'Prompt Engineering Lab',
   'les-3-2': 'Prompt Teardown Lab',
   'les-3-3': 'Full-Experience Lab',
+  'les-3-4': 'Website Cloning Workflow',
   'les-4-1': 'Stitch Design Lab',
   'les-4-2': 'Design Handoff Guide',
   'les-5-1': 'AI Studio Playbook',

@@ -30,9 +30,9 @@ export const INITIAL_COUPONS: Coupon[] = [
   {
     id: 'cpn-jerryfx-10k',
     code: 'JERRYFX',
-    description: 'JERRYFX launch discount — special instructor promo code (unlimited until paused in Admin).',
+    description: 'JERRYFX promo code — reduces the ₦10,000 fee to ₦5,000 final price (unlimited until paused in Admin).',
     discountType: 'fixed_price',
-    value: 10000,
+    value: 5000,
     maxUses: 0,
     usedCount: 0,
     active: true,
@@ -153,6 +153,96 @@ Inspect and list concrete plain-English fixes ordered by severity for:
 2. Mobile layout clipping, horizontal overflow, or cramped tap targets
 3. Missing loading, empty, or network error states
 4. Security mistakes (secrets in frontend code, client-only paywalls, unvalidated API inputs, missing role checks).`,
+  },
+  {
+    id: 'pt-clone-1-extract',
+    title: 'Website Clone Stage 1: Forensic Design-System & Layout Extraction',
+    tool: 'ChatGPT',
+    useCase: 'Attach desktop (1440px) + mobile (375px) screenshots of a reference website to reverse-engineer its exact design tokens, typography, and section blueprint.',
+    prompt: `Act as a principal UI/UX systems architect performing a forensic visual teardown.
+I have attached full-page desktop (1440px) and mobile (375px) screenshots of a reference website I admire.
+
+DO NOT write any code yet. Extract a precision Design & Layout Specification covering:
+1. Colour System (60-30-10): Exact approximate hex codes for page canvas, elevated card surfaces, primary ink, muted ink, subtle borders, and primary/hover accents.
+2. Typography Hierarchy: Display font style (serif, grotesque sans, geometric), body font style, approximate desktop vs. mobile H1/H2/H3/body sizes, line-heights, letter-spacing, and numeric alignment rules.
+3. Spacing & Grid Cadence: Max container width, section vertical padding, column counts (desktop vs. mobile collapse), border radii, and shadow/elevation discipline.
+4. Section-by-Section Inventory (Top to Bottom): For every band (Navbar, Hero, Trust Bar, Feature/Service Grid, Proof, Pricing/CTA, Footer), document exact element hierarchy, alignment, imagery ratio, and interactive elements (tabs, accordions, sticky headers, modals).
+5. Motion & Micro-Interactions: Hover states, scroll reveals, transitions, and navigation behaviour.
+
+Output this as a clean, structured Markdown Design System Spec I can hand directly to Claude and Google Stitch.`,
+  },
+  {
+    id: 'pt-clone-2-adapt',
+    title: 'Website Clone Stage 2: Ethical Brand Adaptation & Full Architecture Spec',
+    tool: 'Claude',
+    useCase: 'Transform the extracted reference layout into an original, copyright-safe blueprint tailored to your client’s brand, copy, Naira pricing, and backend needs.',
+    prompt: `Act as a creative director and full-stack web architect.
+Below is a Design System & Layout Specification extracted from a reference website:
+[PASTE STAGE 1 DESIGN SPEC HERE]
+
+I am rebuilding this structural rhythm and level of visual craft for a DIFFERENT, original business:
+- Business Name & Niche: [E.G., AURELIA DENTAL STUDIO / LAGOS]
+- Target Audience & Core Offer: [DESCRIBE CLIENT OFFER & NAIRA PRICING]
+- Brand Voice & Palette Twist: [KEEP LAYOUT DISCIPLINE, ADAPT COLOURS TO CLIENT BRAND]
+
+Create a complete, copyright-safe Original Website Blueprint that:
+1. Preserves the proven layout rhythm, spacing balance, and visual polish of the reference WITHOUT copying any brand names, sentences, logos, or copyrighted photos.
+2. Writes crisp, high-converting original copy for EVERY section (Navbar, Hero headline + subheadline + CTAs, Services/Features, Social Proof, FAQ, and 4-column Footer).
+3. Specifies exact original photography subjects to shoot or generate for each hero and card slot.
+4. Defines any real interactive flows required (forms, booking/contact endpoints, Supabase tables, or Paystack checkout) so the site works for real users—not just static mockups.`,
+  },
+  {
+    id: 'pt-clone-3-stitch',
+    title: 'Website Clone Stage 3: High-Fidelity Visual Lock in Google Stitch',
+    tool: 'Google Stitch',
+    useCase: 'Lock down desktop and mobile visual fidelity before generating application code so layout proportions match the reference quality.',
+    prompt: `Generate bespoke desktop (1440px) and mobile (375px) UI screens for [CLIENT BRAND NAME] using this adapted specification:
+[PASTE STAGE 2 BLUEPRINT & DESIGN TOKENS HERE]
+
+Strict Visual Fidelity Rules:
+- Follow the exact colour tokens, typographic scale, container rhythm, and negative space documented in the spec.
+- Single-row navigation bar (wordmark left, 4 concise links, 1 primary CTA right — zero search bars or cluttered badge stacks).
+- Full-bleed atmospheric hero with legible contrast scrim and balanced visual anchor.
+- Crisp visual alignment on cards, pricing tables, and multi-column footer.
+- Zero generic AI clichés (no glowing neon gradients, no pill-badge overload, no awkward boxed left-text/right-image hero splits unless explicitly specified).`,
+  },
+  {
+    id: 'pt-clone-4-build',
+    title: 'Website Clone Stage 4: Staged Section-by-Section Build in Google AI Studio',
+    tool: 'Google AI Studio',
+    useCase: 'Build the full website cleanly in 4 disciplined milestones instead of one mega-prompt so AI never truncates sections or drops details.',
+    prompt: `We are building [CLIENT BRAND NAME] in React + TypeScript + Tailwind CSS using our locked Design Spec and Google Stitch visual reference.
+To guarantee studio-grade accuracy with zero skipped sections, we will build strictly in 4 staged milestones.
+
+GLOBAL RULES FOR ALL STAGES:
+- Use exact hex tokens, Google Fonts pairing, spacing cadence, and responsive 375px / 1440px rules from our spec.
+- Use semantic components, real interactive states (hover, active tab, loading, validation, success feedback), and subtle GPU-friendly scroll reveals.
+- Never replace detailed sections with "// TODO" or placeholder Lorem Ipsum.
+
+START WITH MILESTONE 1 ONLY (Wait for my approval before Milestone 2):
+- Configure typography, colour variables, responsive single-row Navbar (with working mobile drawer), and the complete Hero section + immediate trust/proof strip.
+
+(After Milestone 1 looks exact, send follow-up prompts for:
+- MILESTONE 2: Core showcase sections, service/feature grids, interactive tabs/accordions — DO NOT alter Navbar/Hero.
+- MILESTONE 3: Conversion/booking/contact forms, real Express API + Supabase persistence or Paystack flow, and 4-column Footer.
+- MILESTONE 4: Full mobile 375px polish, accessibility contrast check, and interactive edge-case testing.)`,
+  },
+  {
+    id: 'pt-clone-5-polish',
+    title: 'Website Clone Stage 5: Side-by-Side Visual Diff & Surgical Polish Audit',
+    tool: 'Gemini',
+    useCase: 'Compare screenshots of your live AI build against the original reference layout to catch subtle spacing, font-weight, and mobile flaws.',
+    prompt: `Act as a meticulous design engineer running a side-by-side visual QA diff.
+Image 1 is the reference layout whose visual quality and proportion we are matching.
+Image 2 is my current live build for [CLIENT BRAND NAME] (desktop 1440px and mobile 375px).
+
+Compare Image 2 strictly against Image 1’s craft level and output a prioritized Surgical Fix List covering:
+1. Typography & Hierarchy Gaps (headline scale, line-height tightness, weight contrast, cramped eyebrows).
+2. Spacing & Alignment Drift (inconsistent section padding, uneven card heights, misaligned grid baselines).
+3. Colour & Contrast Issues (washed-out muted text, weak button contrast, muddy overlays).
+4. Mobile 375px Defects (horizontal overflow, overflowing buttons, cramped tap targets under 44px).
+
+For each issue found, write a 2-line surgical follow-up instruction I can paste straight into Google AI Studio to fix ONLY that defect without touching working sections.`,
   },
 ];
 
@@ -930,13 +1020,14 @@ export const INITIAL_MODULES: Module[] = [
     number: 3,
     code: 'Module 3',
     title: 'AI Ideation and Prompt Engineering',
-    subtitle: 'Directing ChatGPT, Claude, and Gemini to plan architectures, write surgical prompts, and critique weak builds.',
+    subtitle: 'Directing ChatGPT, Claude, and Gemini to plan architectures, write surgical prompts, clone reference layouts cleanly, and critique weak builds.',
     description:
-      'Replace guesswork prompting with repeatable engineering communication. Learn when to reach for ChatGPT, Claude, or Gemini, how to turn client ideas into clear specs, and how to transform weak prompts into studio-grade outputs.',
+      'Replace guesswork prompting with repeatable engineering communication. Learn when to reach for ChatGPT, Claude, or Gemini, how to turn client ideas into clear specs, how to reverse-engineer and ethically rebuild any world-class reference website step-by-step, and how to transform weak prompts into studio-grade outputs.',
     learningObjectives: [
       'Choose effectively between ChatGPT, Claude, and Gemini across ideation, planning, and critique.',
       'Apply the 5-part structured prompt blueprint (Role, Context, Scope, Constraints, Guardrails).',
       'Rewrite weak prompts into clear, testable instructions.',
+      'Clone and ethically adapt any high-craft reference website using the 5-Stage Forensic AI Workflow.',
       'Use AI as a ruthless QA and UX reviewer before client demos.',
     ],
     videos: [
@@ -1271,6 +1362,203 @@ export const INITIAL_MODULES: Module[] = [
           takeaways: [
             'Always plan Navbar, Homepage, Dedicated Inner Pages, Matching Real Hero Photography, Scroll-Up List Animations, and Footer during Ideation.',
             'Every visual aesthetic in this masterclass is a customizable starting concept—tailor colours, mood, and layout freely to match your taste or client brand.',
+          ],
+        },
+      },
+      {
+        id: 'les-3-4',
+        moduleId: 'mod-3-prompting',
+        order: 4,
+        title: 'Cloning & Rebuilding Any Reference Website with AI: The 5-Stage Forensic Workflow',
+        description:
+          'The exact 5-stage prompt pipeline to reverse-engineer any world-class reference website’s design system, ethically adapt it to your client’s brand, build it section-by-section without truncation, and polish it to pixel-level precision.',
+        durationMinutes: 25,
+        isFree: false,
+        status: 'published',
+        learningObjectives: [
+          'Capture clean full-page desktop (1440px) and mobile (375px) visual references instead of pasting a raw URL and hoping AI guesses.',
+          'Extract exact hex tokens, typographic ratios, spacing cadence, and section hierarchy using a Forensic Design-System Prompt.',
+          'Ethically adapt a reference site’s craft and layout rhythm into 100% original client branding, copy, photography, and working backend flows.',
+          'Execute staged section-by-section builds in Google AI Studio followed by a side-by-side Visual Diff Audit in Gemini.',
+        ],
+        content: {
+          summary:
+            'One of the highest-leverage skills an AI website director can master is taking a world-class reference website a client sends (“We love how clean this site feels—can you build ours like this?”) and recreating that exact level of layout rhythm, typography, and polish for your client’s own original brand. Typing “Clone stripe.com for my salon” into AI always produces a messy, generic half-finished template. Instead, professionals use a disciplined 5-Stage Forensic Workflow—Extract → Adapt → Visual Lock → Staged Build → Visual Diff Polish—using the exact copy-paste prompts below.',
+          philosophy: {
+            whatItIs:
+              'A structured 5-stage reverse-engineering and ethical rebuilding workflow that turns screenshots of an inspiring reference website into a clean design-token spec, original client blueprint, Stitch visual lock, staged AI Studio build, and visual QA polish.',
+            whyItMatters:
+              'Real clients almost always communicate taste by sharing 1–2 reference websites they admire. Knowing how to extract why a reference site looks expensive (spacing, type scale, contrast discipline, section cadence) lets you deliver agency-grade results consistently without guessing.',
+            howItWorks:
+              'First, capture full-page desktop (1440px) and mobile (375px) screenshots of the reference site. Second, feed them to ChatGPT or Gemini Vision with the Stage 1 Forensic Prompt to extract tokens and section hierarchy. Third, use Claude (Stage 2) to replace every word, photo subject, and interactive flow with original client branding. Fourth, lock the visual hierarchy in Google Stitch (Stage 3), build in 4 focused milestones in Google AI Studio (Stage 4), and run a side-by-side screenshot diff audit (Stage 5).',
+            whereItIsUsed:
+              'Client redesigns, agency pitches, high-converting landing pages, SaaS marketing sites, luxury hospitality sites, and rapid MVP prototypes when a client has a clear visual benchmark.',
+            howAiHelps:
+              'Vision-capable models (ChatGPT, Gemini, Claude) can inspect real screenshots and quantify exact visual patterns—font proportions, colour ratios, card padding, and grid collapse—far faster than eyeballing CSS by hand.',
+            whatCanGoWrong:
+              'Two major traps: (1) Single-shot “clone this URL” prompts cause AI to hallucinate the layout, skip inner sections, or output bland generic Tailwind cards; (2) Copying another brand’s actual text, logos, trademarks, or copyrighted photography is illegal and damages your reputation.',
+            howToEvaluate:
+              'Place a 1440px desktop screenshot and 375px mobile screenshot of your live build side-by-side with the reference. Check whether your spacing rhythm, typography contrast, alignment, and responsiveness feel equally intentional—while 100% of the brand identity, copy, and media belong originally to your client.',
+            whenToUse:
+              'Whenever a client shares a benchmark site they admire, or when you want to study and internalize high-craft editorial layouts while building original client projects.',
+          },
+          keyConcepts: [
+            {
+              term: 'Forensic Design-System Extraction',
+              definition:
+                'Converting visual screenshots into an explicit written specification of colours (60-30-10), typography sizes/weights, container widths, padding rhythms, and section-by-section hierarchy BEFORE generating a single line of code.',
+              analogy:
+                'An architect measuring the ceiling heights, window proportions, and lighting balance of a building they admire before drawing original blueprints for a new client.',
+            },
+            {
+              term: 'Ethical Adaptation vs. Plagiarism',
+              definition:
+                'Layout grids, spacing systems, visual hierarchy, and UX patterns are universal design craft you can freely study and rebuild. Brand names, logos, written copy, proprietary illustrations, and photography are protected intellectual property that you must ALWAYS replace with original client assets.',
+            },
+            {
+              term: 'Staged Milestone Generation (Anti-Truncation Rule)',
+              definition:
+                'Never ask Google AI Studio to rebuild an entire 8-section website in one giant prompt. Splitting the build into 4 milestones (1: Shell & Hero → 2: Core Showcase Sections → 3: Forms, Backend & Footer → 4: Mobile 375px & Polish) forces AI to put full detail into every section.',
+            },
+            {
+              term: 'Side-by-Side Visual Diff Audit',
+              definition:
+                'Uploading screenshots of your live build alongside the reference inspiration into Gemini or ChatGPT Vision so the model flags exact micro-defects (oversized padding, weak muted-text contrast, uneven card heights, mobile overflow) and writes surgical 2-line fixes.',
+            },
+          ],
+          workflowSteps: [
+            {
+              step: 1,
+              title: 'Stage 1 — Capture Screenshots & Extract Design System (ChatGPT / Gemini Vision)',
+              description:
+                'Take full-page screenshots of the reference site at Desktop (1440px) and Mobile (375px) using Chrome DevTools (“Capture full size screenshot”). Attach both images and run the Stage 1 Forensic Extraction Prompt to generate a precision Markdown Design System Spec—no code yet.',
+            },
+            {
+              step: 2,
+              title: 'Stage 2 — Ethical Brand Adaptation & Original Copy Blueprint (Claude)',
+              description:
+                'Paste the Stage 1 Design Spec into Claude with the Stage 2 Adaptation Prompt. Replace 100% of the reference’s copy, brand identity, imagery subjects, and interactive flows with your client’s authentic business offer, Naira pricing, and real API/Supabase requirements.',
+            },
+            {
+              step: 3,
+              title: 'Stage 3 — Lock Desktop & Mobile Visual Hierarchy (Google Stitch)',
+              description:
+                'Feed the adapted Stage 2 spec into Google Stitch using the Stage 3 Visual Lock Prompt. Inspect the generated screens to confirm clean typography, generous negative space, and zero generic template clutter before writing application code.',
+            },
+            {
+              step: 4,
+              title: 'Stage 4 — Build Section-by-Section in 4 Milestones (Google AI Studio)',
+              description:
+                'Use the Stage 4 Staged Build Prompt in Google AI Studio. Build Milestone 1 (Navbar + Hero + Trust Bar) first, verify it live, then layer Milestone 2 (Core Sections), Milestone 3 (Forms, Backend & Footer), and Milestone 4 (Mobile 375px QA) without breaking earlier sections.',
+            },
+            {
+              step: 5,
+              title: 'Stage 5 — Side-by-Side Visual Diff & Surgical Polish (Gemini Vision)',
+              description:
+                'Screenshot your finished live site at 1440px and 375px. Upload both your build and the reference inspiration to Gemini with the Stage 5 Visual Diff Prompt to catch subtle spacing, font-weight, contrast, and alignment gaps—then apply each 2-line surgical fix.',
+            },
+          ],
+          promptComparison: {
+            title: 'Raw URL Clone Prompt vs. 5-Stage Forensic Workflow Prompt',
+            weakPrompt: 'Clone https://linear.app for my Nigerian logistics company and make it look exact.',
+            weakOutcome:
+              'AI cannot reliably browse live CSS/JS animations from a raw URL, hallucinates a generic dark purple SaaS template, copies awkward English phrases, truncates the bottom half of the page, and ships broken dummy forms.',
+            strongPrompt:
+              'Attach 1440px + 375px full-page screenshots → Stage 1 (ChatGPT Vision): Extract exact 60-30-10 hex palette, typography scale, spacing grid, and section-by-section inventory → Stage 2 (Claude): Adapt structure into 100% original Lagos logistics copy, brand palette, and shipment-tracking API spec → Stage 3 (Google Stitch): Lock desktop/mobile screens → Stage 4 (AI Studio): Build in 4 milestones → Stage 5 (Gemini Vision): Side-by-side visual diff polish.',
+            strongOutcome:
+              'Delivers a bespoke, legally clean, agency-grade website matching the reference’s visual discipline and polish—complete with original brand identity, crisp mobile responsiveness, and real working forms.',
+            whyItWorks:
+              'AI excels when given visual evidence (screenshots) plus clear separation of concerns: design-token extraction first, brand/copy adaptation second, staged engineering third, and visual QA last.',
+          },
+          prompts: [
+            INITIAL_PROMPT_LIBRARY[4],
+            INITIAL_PROMPT_LIBRARY[5],
+            INITIAL_PROMPT_LIBRARY[6],
+            INITIAL_PROMPT_LIBRARY[7],
+            INITIAL_PROMPT_LIBRARY[8],
+          ],
+          troubleshootingQA: [
+            {
+              id: 'qa-clone-1',
+              question: 'Why does AI always give me a cheap, generic template when I paste a website link and say “clone this site”?',
+              context: 'A student pasted a luxury hotel URL straight into Google AI Studio expecting an identical layout, but received a plain 3-card Bootstrap-style page.',
+              errorSnippet: 'Prompt used: "Rebuild https://example-luxury-hotel.com for my Abuja hotel with all sections."',
+              votes: 64,
+              tags: ['website-cloning', 'vision-prompts', 'ai-studio'],
+              askerRole: 'Freelance Web Builder',
+              acceptedAnswer:
+                'Most AI coding tools do not render live JavaScript, custom fonts, or responsive CSS when handed a bare URL—so the model guesses from memory and falls back to generic defaults. Always capture full-page 1440px and 375px screenshots first, extract the exact design tokens and section inventory in Stage 1, and build in 4 staged milestones in Stage 4.',
+              fixSteps: [
+                'Open the reference site in Chrome → press F12 → Cmd/Ctrl+Shift+P → type "Capture full size screenshot" at 1440px and again at 375px mobile.',
+                'Run the Stage 1 Forensic Extraction Prompt with those screenshots before opening Google AI Studio.',
+                'Build Milestone 1 (Navbar + Hero) first and approve it visually before generating the remaining sections.',
+              ],
+            },
+            {
+              id: 'qa-clone-2',
+              question: 'Is it legal and safe to clone a reference website a client sends me?',
+              context: 'A client sent a competitor’s website and asked for the exact same look, wording, and photos.',
+              votes: 52,
+              tags: ['ethics', 'copyright', 'client-delivery'],
+              askerRole: 'Agency Founder',
+              acceptedAnswer:
+                'Never copy another company’s wording, logo, trademark, proprietary illustrations, or copyrighted photographs—that is copyright infringement and exposes both you and your client to takedowns. What you CAN ethically study and rebuild are high-level layout patterns (grid structure, spacing discipline, typographic hierarchy, and clean conversion flows), while using Stage 2 to write 100% original copy, brand colours, and freshly shot or generated client photography.',
+              fixSteps: [
+                'Explain to the client upfront: "We will match this level of visual clarity and layout flow, while crafting 100% original copy, branding, and photography unique to your business."',
+                'Always run Stage 2 (Ethical Brand Adaptation) so zero sentences or assets carry over from the reference site.',
+                'Audit every image, icon, and font licence before publishing to production.',
+              ],
+            },
+          ],
+          warnings: [
+            'Copyright & Brand Boundary: Never copy logos, brand names, sentences, proprietary SVGs, or copyrighted photography from a reference website. Extract layout discipline and craft—ship 100% original brand identity and assets.',
+            'Never attempt to copy or scrape private backend APIs, paywalled data, or proprietary databases from any live website. Build your own clean Express + Supabase backend tailored to your client.',
+            'Always verify your rebuilt site at 375px mobile and audit every form, link, and server check—visual resemblance means nothing if buttons are dead or checkout is insecure.',
+          ],
+          practicalExercise: {
+            title: 'Hands-On Lab: Run the 5-Stage Forensic Workflow on Any Reference Site',
+            instructions: [
+              'Pick one high-craft website you genuinely admire (for example, an editorial restaurant, luxury studio, or modern SaaS homepage).',
+              'Capture a full-page desktop (1440px) and mobile (375px) screenshot using Chrome DevTools.',
+              'Copy Prompt #1 (Stage 1: Forensic Extraction) from this lesson and run it with your screenshots to produce your Design System Spec.',
+              'Copy Prompt #2 (Stage 2: Ethical Brand Adaptation) into Claude to turn that spec into an original Nigerian client business (e.g., an Abuja interior design studio or Lagos specialty café).',
+              'Use Prompts #3, #4, and #5 across Google Stitch, Google AI Studio, and Gemini Vision to build Milestone 1–4 and run your side-by-side Visual Diff Audit.',
+            ],
+            expectedResult:
+              'A production-ready, legally original client website that matches the typography, spacing, and visual confidence of your chosen benchmark—plus all 5 prompts saved permanently in your Student Dashboard Prompt Vault.',
+          },
+          knowledgeChecks: [
+            {
+              id: 'kc-3-4-1',
+              question: 'Why does the 5-Stage Forensic Workflow start with full-page screenshots and Design-System Extraction instead of pasting a URL directly into Google AI Studio?',
+              options: [
+                'Because AI tools cannot build React websites without PDFs.',
+                'Because raw URLs cause AI to guess layouts generically, whereas screenshots + token extraction lock exact colours, typography, spacing, and section hierarchy before coding.',
+                'Because screenshots automatically copy the reference site’s database tables.',
+                'Because Google Stitch only accepts raw SQL files.',
+              ],
+              correctIndex: 1,
+              explanation:
+                'Providing 1440px and 375px screenshots and extracting concrete design tokens and section cadence eliminates guesswork and prevents generic AI templates.',
+            },
+            {
+              id: 'kc-3-4-2',
+              question: 'When rebuilding a reference website for a paying client, what is the non-negotiable ethical and legal boundary in Stage 2?',
+              options: [
+                'Keep the reference site’s original text and just change the logo colour.',
+                'Scrape the reference site’s private photos so the build finishes faster.',
+                'Adopt the layout rhythm and visual craft discipline while replacing 100% of the copy, brand identity, logos, and photography with original client content.',
+                'Ask AI to copy the entire website in a single unreviewed prompt.',
+              ],
+              correctIndex: 2,
+              explanation:
+                'Layout grids, spacing balance, and visual hierarchy are shared design craft, whereas brand marks, wording, and photography belong to their original owners and must always be replaced with original client work.',
+            },
+          ],
+          takeaways: [
+            'Never ask AI to “clone a URL” in one shot—follow Extract (Vision) → Adapt (Claude) → Visual Lock (Stitch) → 4-Milestone Build (AI Studio) → Visual Diff Audit (Gemini).',
+            'Always separate visual craft inspiration (spacing, hierarchy, contrast) from protected brand IP (copy, logos, photos).',
+            'All 5 detailed website-cloning prompts are available right inside this lesson and permanently saved in your Student Dashboard Prompt Vault.',
           ],
         },
       },

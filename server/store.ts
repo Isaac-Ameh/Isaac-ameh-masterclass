@@ -70,7 +70,7 @@ interface PersistedState {
   claimedAdminEmail?: string;
 }
 
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 7;
 
 const CERTIFIED_SKILLS = [
   'Web Architecture & Client Discovery',
@@ -227,12 +227,23 @@ class AcademyStore {
             ? parsed.certificates
             : [];
 
-          // Upgrade seamlessly to v6 preserving users, claimed instructor credentials, coupons, payments, certificates, and pricing while refreshing lesson-matched videos
+          // Upgrade seamlessly to v7 preserving users, claimed instructor credentials, coupons, payments, certificates, and pricing while enforcing JERRYFX ₦5,000 and adding new curriculum lessons/prompts
           if ((parsed.schemaVersion ?? 1) < CURRENT_SCHEMA_VERSION) {
             const existingCoupons = Array.isArray(parsed.coupons) ? [...parsed.coupons] : [];
-            const filteredCoupons = existingCoupons.filter(
-              (c) => !(c.id === 'cpn-founding-10k' && c.usedCount === 0),
-            );
+            const filteredCoupons = existingCoupons
+              .filter((c) => !(c.id === 'cpn-founding-10k' && c.usedCount === 0))
+              .map((c) => {
+                if (c.code.toUpperCase() === 'JERRYFX') {
+                  return {
+                    ...c,
+                    discountType: 'fixed_price' as const,
+                    value: 5000,
+                    description:
+                      'JERRYFX promo code — reduces the ₦10,000 fee to ₦5,000 final price (unlimited until paused in Admin).',
+                  };
+                }
+                return c;
+              });
             const hasJerryfx = filteredCoupons.some((c) => c.code.toUpperCase() === 'JERRYFX');
             const mergedCoupons = hasJerryfx
               ? filteredCoupons
@@ -664,7 +675,10 @@ class AcademyStore {
       pricing: { ...this.state.pricing },
       modules: publicModules,
       projects: structuredClone(this.state.projects),
-      promptLibrary: structuredClone(this.state.promptLibrary),
+      promptLibrary: this.state.promptLibrary.map((p) => ({
+        ...p,
+        prompt: canViewPremium ? p.prompt : '',
+      })),
       faqs: structuredClone(this.state.faqs),
       paystackConfigured: Boolean((process.env.PAYSTACK_SECRET_KEY || '').trim()),
       supabaseConfigured: Boolean(
@@ -1079,6 +1093,17 @@ class AcademyStore {
         existing.expiresAt = payload.expiresAt ? payload.expiresAt : undefined;
         existing.active = Boolean(payload.active);
         this.saveState();
+        void syncRowToSupabase('coupons', {
+          id: existing.id,
+          code: existing.code,
+          description: existing.description,
+          discount_type: existing.discountType,
+          value: existing.value,
+          max_uses: existing.maxUses,
+          used_count: existing.usedCount,
+          expires_at: existing.expiresAt ?? null,
+          active: existing.active,
+        });
         return { ...existing };
       }
     }

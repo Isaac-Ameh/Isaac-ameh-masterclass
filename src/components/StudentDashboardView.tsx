@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Globe,
   Lock,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type {
@@ -18,6 +19,7 @@ import type {
   UserProfile,
 } from '../types/course';
 import { CertificateShowcase } from './CertificateShowcase';
+import { CopyablePromptCard } from './ReusableBlocks';
 
 interface StudentDashboardViewProps {
   course: PublicCourseData;
@@ -108,6 +110,19 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
   const [certLoading, setCertLoading] = useState(true);
   const [certEligibility, setCertEligibility] = useState<CertificateEligibility | null>(null);
   const [certificate, setCertificate] = useState<CertificateRecord | null>(null);
+  const [promptFilter, setPromptFilter] = useState<'cloning' | 'core' | 'all'>('cloning');
+
+  const allPrompts = course.promptLibrary || [];
+  const cloningPrompts = allPrompts.filter(
+    (p) => p.id.startsWith('pt-clone-') || p.title.toLowerCase().includes('clone'),
+  );
+  const corePrompts = allPrompts.filter((p) => !cloningPrompts.some((c) => c.id === p.id));
+  const visiblePrompts =
+    promptFilter === 'cloning'
+      ? cloningPrompts
+      : promptFilter === 'core'
+        ? corePrompts
+        : allPrompts;
 
   useEffect(() => {
     let cancelled = false;
@@ -238,8 +253,8 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
               {user.hasPremiumAccess
-                ? 'All 9 modules, 4 deep 6-stage client builds, and your Capstone Portfolio Assignment are unlocked.'
-                : 'Module 0 & Module 1 are open. Upgrade anytime for lifetime access to all 9 modules and guided builds.'}
+                ? `All ${course.modules.length} modules (${totalLessons} lessons), the 5-stage Website Cloning Prompt Vault, 4 client builds, and your Capstone Portfolio Assignment are unlocked.`
+                : `Introduction & Module 1 are open. Upgrade anytime for lifetime access to all ${course.modules.length} modules (${totalLessons} lessons), the Website Cloning Prompt Vault, and 4 guided builds.`}
             </p>
           </div>
         </div>
@@ -454,6 +469,102 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
             })}
           </div>
         </section>
+
+        {/* Prompt Vault: 5-Stage Website Cloning & Core AI Prompts */}
+        {allPrompts.length > 0 && (
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D9AE5F]">
+                  Prompt Vault · Copy-Paste Production Workflows
+                </p>
+                <h2 className="font-display text-2xl font-semibold text-white mt-0.5">
+                  Website Cloning &amp; AI Build Prompts
+                </h2>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                  Use the 5-stage Forensic Website Cloning pipeline (Extract → Adapt → Stitch Visual Lock → 4-Milestone AI Studio Build → Side-by-Side Visual Diff Polish) directly on real client projects.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenLesson('les-3-4')}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E8C276] hover:text-white cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Open Lesson 3.4: 5-Stage Cloning Guide
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { key: 'cloning' as const, label: `Website Cloning (${cloningPrompts.length})` },
+                { key: 'core' as const, label: `Core Workflow (${corePrompts.length})` },
+                { key: 'all' as const, label: `All Prompts (${allPrompts.length})` },
+              ].map((tab) => {
+                const active = promptFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setPromptFilter(tab.key)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#D9AE5F]/60 bg-[#D9AE5F]/15 text-[#E8C276]'
+                        : 'border-white/10 bg-[#0D1119] text-slate-300 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {user.hasPremiumAccess ? (
+              <div className="grid grid-cols-1 gap-4">
+                {visiblePrompts.map((template) => (
+                  <CopyablePromptCard key={template.id} template={template} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#D9AE5F]/35 bg-[#0D1119] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#E8C276] flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5" />
+                      Pro Prompt Vault · {visiblePrompts.length} Production Templates
+                    </p>
+                    <p className="text-sm text-slate-300">
+                      Unlock the Full Masterclass to copy all 5 Forensic Website Cloning prompts and core architecture templates.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenCheckout}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#D9AE5F] hover:bg-[#E8C276] text-[#07090D] font-semibold text-xs px-4 py-2.5 cursor-pointer shrink-0"
+                  >
+                    Unlock Full Access
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  {visiblePrompts.map((template) => (
+                    <div
+                      key={template.id}
+                      className="rounded-xl border border-white/10 bg-[#0A0D14] p-4 space-y-1"
+                    >
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#D9AE5F]">
+                        {template.tool}
+                      </p>
+                      <p className="text-sm font-medium text-white">{template.title}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2">{template.useCase}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Module-by-Module Progress */}
         <section className="space-y-4">
